@@ -1,0 +1,13 @@
+[project]
+name = "iviasense-analisis"
+version = "0.1.0"
+description = "Servicio de datos e inteligencia artificial de IVIASENSE"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["pruebas"]
+python_files = ["test_*.py"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100

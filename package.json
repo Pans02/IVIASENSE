@@ -11,7 +11,11 @@
   ],
   "scripts": {
     "base-de-datos": "docker compose up -d",
-    "base-de-datos:parar": "docker compose down"
+    "base-de-datos:parar": "docker compose down",
+    "servidor": "npm run desarrollo --workspace @iviasense/servidor",
+    "web": "npm run desarrollo --workspace @iviasense/web",
+    "pruebas": "npm run pruebas --workspace @iviasense/servidor && npm run pruebas --workspace @iviasense/web",
+    "revisar-tipos": "npm run revisar-tipos --workspace @iviasense/servidor && npm run revisar-tipos --workspace @iviasense/web"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Tokens de diseno de IVIASENSE.
+   Aqui se definen los colores, tipografia y radios de la marca. Cambiando
+   estos valores cambia el aspecto de toda la plataforma.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-marca-50: #eef4ff;
+  --color-marca-100: #d9e6ff;
+  --color-marca-200: #bcd3ff;
+  --color-marca-300: #8eb6ff;
+  --color-marca-400: #598eff;
+  --color-marca-500: #3366ff;
+  --color-marca-600: #1f47e6;
+  --color-marca-700: #1a37b4;
+  --color-marca-800: #1b3190;
+  --color-marca-900: #1c2f74;
+
+  --color-acento-400: #22d3ee;
+  --color-acento-500: #06b6d4;
+
+  --radius-tarjeta: 1rem;
+
+  --font-titulo: "Poppins", "Segoe UI", system-ui, sans-serif;
+  --font-texto: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+:root {
+  --fondo: #f7f8fb;
+  --texto: #16181d;
+  --superficie: #ffffff;
+  --borde: #e6e8ee;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0d0f14;
+    --texto: #e9ebf0;
+    --superficie: #161922;
+    --borde: #262a36;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--font-texto);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-titulo);
+}

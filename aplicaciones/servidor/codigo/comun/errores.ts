@@ -1,0 +1,45 @@
+// Errores conocidos de la aplicacion. Llevan un codigo corto y un estado HTTP,
+// para que el manejador central pueda responder de forma consistente.
+
+export class ErrorAplicacion extends Error {
+  public readonly codigo: string;
+  public readonly estadoHttp: number;
+  public readonly detalles?: unknown;
+
+  constructor(
+    codigo: string,
+    mensaje: string,
+    estadoHttp = 400,
+    detalles?: unknown,
+  ) {
+    super(mensaje);
+    this.name = "ErrorAplicacion";
+    this.codigo = codigo;
+    this.estadoHttp = estadoHttp;
+    this.detalles = detalles;
+  }
+}
+
+export class ErrorNoAutenticado extends ErrorAplicacion {
+  constructor(mensaje = "No autenticado") {
+    super("no_autenticado", mensaje, 401);
+  }
+}
+
+export class ErrorSinPermiso extends ErrorAplicacion {
+  constructor(mensaje = "Sin permiso para esta accion") {
+    super("sin_permiso", mensaje, 403);
+  }
+}
+
+export class ErrorNoEncontrado extends ErrorAplicacion {
+  constructor(mensaje = "Recurso no encontrado") {
+    super("no_encontrado", mensaje, 404);
+  }
+}
+
+export class ErrorDatosInvalidos extends ErrorAplicacion {
+  constructor(mensaje = "Datos invalidos", detalles?: unknown) {
+    super("datos_invalidos", mensaje, 422, detalles);
+  }
+}

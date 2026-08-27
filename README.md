@@ -35,13 +35,35 @@ Requisitos: Node 20 o superior, Python 3.11 o superior, Docker.
 cp .env.ejemplo .env
 
 # 2. Levantar la base de datos (PostgreSQL) y su visor web
-docker compose up -d
+docker compose up -d          # o: npm run base-de-datos
 
-# 3. Instalar dependencias (se añade en la siguiente etapa)
-# npm install
+# 3. Instalar dependencias de la web y el servidor
+npm install
+
+# 4. Arrancar el servidor (http://localhost:4000)
+npm run servidor
+
+# 5. En otra terminal, arrancar la web (http://localhost:5173)
+npm run web
 ```
 
-Visor de la base de datos: http://localhost:8080 (Adminer).
+Servicio de análisis (Python), en otra terminal:
+
+```bash
+cd aplicaciones/analisis
+python -m venv .venv
+.venv\Scripts\activate           # Windows
+pip install -r requisitos.txt
+uvicorn codigo.api.principal:app --reload --port 8000
+```
+
+Comprobaciones rápidas:
+
+- Servidor: http://localhost:4000/api/estado
+- Análisis: http://localhost:8000/estado
+- Visor de la base de datos: http://localhost:8080 (Adminer)
+
+Pruebas: `npm run pruebas` (web y servidor) · `pytest` dentro de `aplicaciones/analisis`.
 
 ## Metodología
 

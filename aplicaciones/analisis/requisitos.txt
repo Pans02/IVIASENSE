@@ -1,0 +1,21 @@
+# Dependencias del servicio de analisis.
+# Instalacion:
+#   python -m venv .venv
+#   .venv\Scripts\activate        (Windows)
+#   pip install -r requisitos.txt
+
+# --- Nucleo (necesario para arrancar) ---
+fastapi>=0.115,<0.116
+uvicorn[standard]>=0.34,<0.35
+pydantic-settings>=2.7,<3
+
+# --- Pruebas ---
+pytest>=8.3,<9
+httpx>=0.28,<0.29
+
+# --- Datos (se usan desde la Semana 6 del Mes 2) ---
+# Se activan cuando empiece la limpieza de datos (ETL):
+# pandas>=2.2
+# SQLAlchemy>=2.0
+# psycopg[binary]>=3.2
+# openpyxl>=3.1

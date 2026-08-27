@@ -20,14 +20,17 @@ límite de intentos de inicio de sesión.
 - [x] Documentación: ficha del proyecto, decisiones, arquitectura, modelo de datos.
 - [ ] Backlog con los requisitos RF-01…RF-18 (en GitHub cuando exista el remoto).
 
-### Semana 2 — Esqueletos que arrancan
-- [ ] Servidor (Node + Express + TypeScript): configuración, conexión a la base
-      de datos con Prisma, manejo de errores, registro de eventos, CORS,
-      validación de entrada, ruta `/estado`.
-- [ ] Web (React + Vite + TypeScript): Tailwind, componentes base, tokens de
-      diseño, navegación, cliente para llamar a la API.
-- [ ] Servicio de análisis (Python + FastAPI): esqueleto con ruta `/estado`.
-- [ ] Que los tres arranquen y se puedan abrir en el navegador.
+### Semana 2 — Esqueletos que arrancan  ← HECHO
+- [x] Servidor (Node + Express + TypeScript): configuración validada, manejo
+      central de errores, registro de eventos, cabeceras de seguridad (Helmet),
+      CORS con lista blanca, lectura de JSON con límite, ruta `/api/estado`.
+      Prisma se conecta en la Semana 3.
+- [x] Web (React + Vite + TypeScript): Tailwind 4 con tokens de diseño de marca,
+      navegación (react-router), cliente para llamar a la API, animaciones
+      (framer-motion), página de inicio que comprueba la conexión con el servidor.
+- [x] Servicio de análisis (Python + FastAPI): esqueleto con ruta `/estado` y
+      lectura de configuración.
+- [x] Los tres arrancan, responden y tienen una prueba automática cada uno.
 
 ### Semana 3 — Base de datos y migraciones
 - [ ] Esquema `gestion` completo (tablas del modelo operativo).

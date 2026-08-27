@@ -1,0 +1,11 @@
+{
+  "name": "@iviasense/tipos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./indice.ts",
+  "types": "./indice.ts",
+  "exports": {
+    ".": "./indice.ts"
+  }
+}

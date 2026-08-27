@@ -1,0 +1,44 @@
+// Arma la aplicacion Express con la seguridad y utilidades basicas.
+// Se separa de "principal.ts" para poder usarla en las pruebas sin abrir un puerto.
+
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { pinoHttp } from "pino-http";
+import { config } from "../configuracion/entorno.js";
+import { registro } from "../comun/registro.js";
+import {
+  manejadorErrores,
+  rutaNoEncontrada,
+} from "../comun/manejador-errores.js";
+import { rutasApi } from "./rutas.js";
+
+export function crearServidor() {
+  const app = express();
+
+  // Cabeceras de seguridad.
+  app.use(helmet());
+
+  // Solo se permiten peticiones desde los origenes de la lista blanca.
+  app.use(
+    cors({
+      origin: config.origenesPermitidos,
+      credentials: true,
+    }),
+  );
+
+  // Lectura de JSON en el cuerpo de las peticiones (con limite de tamano).
+  app.use(express.json({ limit: "1mb" }));
+
+  // Registro de cada peticion.
+  app.use(pinoHttp({ logger: registro }));
+
+  // Rutas de la API.
+  app.use("/api", rutasApi);
+
+  // Ruta desconocida y manejador central de errores (siempre al final).
+  app.use(rutaNoEncontrada);
+  app.use(manejadorErrores);
+
+  return app;
+}
