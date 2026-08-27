@@ -32,12 +32,21 @@ límite de intentos de inicio de sesión.
       lectura de configuración.
 - [x] Los tres arrancan, responden y tienen una prueba automática cada uno.
 
-### Semana 3 — Base de datos y migraciones
-- [ ] Esquema `gestion` completo (tablas del modelo operativo).
-- [ ] Esquema `analitica` mínimo (`dim_tiempo`, `dim_negocio`, `dim_producto`,
-      `fact_ventas`).
-- [ ] Primera migración aplicada.
-- [ ] Datos iniciales: calendario y un usuario + negocio de ejemplo.
+### Semana 3 — Base de datos y migraciones  ← HECHO
+- [x] Esquema `gestion` completo: usuarios, sesiones, intentos_login, negocios,
+      usuario_negocio, fuentes, archivos, importaciones, datos_en_bruto,
+      procesos, historial_negocio, auditoria, conversaciones, mensajes.
+- [x] Esquema `analitica` mínimo: `dim_tiempo`, `dim_negocio`, `dim_producto`,
+      `fact_ventas`.
+- [x] Prisma conectado en el servidor (cliente único + comprobación de salud).
+- [x] Primera migración creada y aplicada (`20260827_inicial`).
+- [x] Datos iniciales: calendario 2023–2027 (1826 días), usuario y negocio de
+      ejemplo, productos y ventas de muestra. Script que se puede repetir.
+- [x] Ruta `/api/estado` comprueba la base de datos; `/api/estado/resumen`
+      (solo desarrollo) cuenta filas para verificar el circuito completo.
+- [x] Arranque con un solo comando: `docker compose up --build` levanta web,
+      servidor, análisis y base de datos, aplica migraciones y carga datos.
+      Ver [como-ejecutar.md](como-ejecutar.md).
 
 ### Semana 4 — Usuarios, negocios y primera interfaz
 - [ ] Registro, inicio de sesión, cierre de sesión, refresco de sesión.

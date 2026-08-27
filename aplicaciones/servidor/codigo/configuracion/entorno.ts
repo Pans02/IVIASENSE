@@ -1,8 +1,15 @@
 // Lee y valida las variables de entorno una sola vez, al arrancar.
 // Si falta algo obligatorio, el servidor no arranca y avisa claramente.
 
-import "dotenv/config";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { config as cargarEnv } from "dotenv";
 import { z } from "zod";
+
+// El archivo .env vive en la raiz del repositorio.
+// (codigo/configuracion -> codigo -> servidor -> aplicaciones -> raiz)
+const aqui = dirname(fileURLToPath(import.meta.url));
+cargarEnv({ path: resolve(aqui, "../../../../.env") });
 
 const esquema = z.object({
   ENTORNO: z

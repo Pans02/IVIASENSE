@@ -1,0 +1,184 @@
+// Datos de arranque de la base de datos. Se puede ejecutar varias veces sin
+// duplicar nada (usa "upsert" y "skipDuplicates").
+//
+// Ejecutar:  npm run datos-iniciales --workspace @iviasense/servidor
+
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { hash } from "@node-rs/argon2";
+import { PrismaClient } from "@prisma/client";
+import { config as cargarEnv } from "dotenv";
+
+// El archivo .env vive en la raiz del repositorio.
+// (prisma -> servidor -> aplicaciones -> raiz)
+const aqui = dirname(fileURLToPath(import.meta.url));
+cargarEnv({ path: resolve(aqui, "../../../.env") });
+
+const prisma = new PrismaClient();
+
+// --- Calendario -----------------------------------------------------------
+
+const ANIO_DESDE = 2023;
+const ANIO_HASTA = 2027;
+
+/** Numero de semana ISO (1..53). */
+function semanaIso(fecha: Date): number {
+  const d = new Date(
+    Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()),
+  );
+  const dia = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dia);
+  const inicioAnio = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d.getTime() - inicioAnio.getTime()) / 86400000 + 1) / 7);
+}
+
+async function crearCalendario(): Promise<number> {
+  const yaHay = await prisma.dimTiempo.count();
+  if (yaHay > 0) return yaHay;
+
+  const filas: {
+    idTiempo: number;
+    fecha: Date;
+    dia: number;
+    mes: number;
+    trimestre: number;
+    ano: number;
+    semana: number;
+    esFinDeSemana: boolean;
+  }[] = [];
+
+  const cursor = new Date(Date.UTC(ANIO_DESDE, 0, 1));
+  const fin = new Date(Date.UTC(ANIO_HASTA, 11, 31));
+
+  while (cursor <= fin) {
+    const ano = cursor.getUTCFullYear();
+    const mes = cursor.getUTCMonth() + 1;
+    const dia = cursor.getUTCDate();
+    const diaSemana = cursor.getUTCDay();
+
+    filas.push({
+      idTiempo: ano * 10000 + mes * 100 + dia,
+      fecha: new Date(cursor),
+      dia,
+      mes,
+      trimestre: Math.floor((mes - 1) / 3) + 1,
+      ano,
+      semana: semanaIso(cursor),
+      esFinDeSemana: diaSemana === 0 || diaSemana === 6,
+    });
+
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  await prisma.dimTiempo.createMany({ data: filas, skipDuplicates: true });
+  return filas.length;
+}
+
+// --- Usuario y negocio de ejemplo ---------------------------------------
+
+async function crearEjemplo(): Promise<void> {
+  const claveHash = await hash("demo12345");
+
+  const usuario = await prisma.usuario.upsert({
+    where: { correo: "demo@iviasense.local" },
+    update: {},
+    create: {
+      nombre: "Usuario de ejemplo",
+      correo: "demo@iviasense.local",
+      claveHash,
+    },
+  });
+
+  let negocio = await prisma.negocio.findFirst({
+    where: { nombre: "Tienda de ejemplo" },
+  });
+  if (!negocio) {
+    negocio = await prisma.negocio.create({
+      data: {
+        nombre: "Tienda de ejemplo",
+        sector: "Comercio",
+        descripcion: "Negocio de demostracion para probar el panel",
+      },
+    });
+  }
+
+  await prisma.usuarioNegocio.upsert({
+    where: {
+      idUsuario_idNegocio: { idUsuario: usuario.id, idNegocio: negocio.id },
+    },
+    update: {},
+    create: {
+      idUsuario: usuario.id,
+      idNegocio: negocio.id,
+      rolNegocio: "administrador",
+    },
+  });
+
+  // Copia del negocio en el modelo analitico.
+  await prisma.dimNegocio.upsert({
+    where: { idNegocio: negocio.id },
+    update: { nombre: negocio.nombre, sector: negocio.sector },
+    create: {
+      idNegocio: negocio.id,
+      nombre: negocio.nombre,
+      sector: negocio.sector,
+      estado: negocio.estado,
+    },
+  });
+
+  // Productos y ventas de ejemplo.
+  const productos = ["Cafe molido", "Te verde", "Galletas"];
+  for (const nombre of productos) {
+    await prisma.dimProducto.upsert({
+      where: { idNegocio_nombre: { idNegocio: negocio.id, nombre } },
+      update: {},
+      create: { idNegocio: negocio.id, nombre, categoria: "Abarrotes" },
+    });
+  }
+
+  const yaHayVentas = await prisma.factVenta.count({
+    where: { idNegocio: negocio.id },
+  });
+  if (yaHayVentas === 0) {
+    const dims = await prisma.dimProducto.findMany({
+      where: { idNegocio: negocio.id },
+    });
+    const fechas = [20250106, 20250115, 20250203, 20250218, 20250305];
+    for (const idProducto of dims.map((d) => d.idProducto)) {
+      for (const idTiempo of fechas) {
+        const cantidad = 5 + Math.floor(Math.random() * 20);
+        const precio = 3 + Math.floor(Math.random() * 5);
+        const ingreso = cantidad * precio;
+        const costo = ingreso * 0.6;
+        await prisma.factVenta.create({
+          data: {
+            idTiempo,
+            idNegocio: negocio.id,
+            idProducto,
+            cantidad,
+            precioUnitario: precio,
+            ingreso,
+            costo,
+            margen: ingreso - costo,
+          },
+        });
+      }
+    }
+  }
+}
+
+// --- Ejecutar -----------------------------------------------------------
+
+async function principal(): Promise<void> {
+  const dias = await crearCalendario();
+  await crearEjemplo();
+  console.log(`Datos iniciales listos. Calendario: ${dias} dias.`);
+  console.log("Usuario de ejemplo: demo@iviasense.local / demo12345");
+}
+
+principal()
+  .catch((error) => {
+    console.error("Error al cargar los datos iniciales:", error);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

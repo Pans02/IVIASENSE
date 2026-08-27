@@ -6,14 +6,15 @@
   "workspaces": [
     "aplicaciones/web",
     "aplicaciones/servidor",
-    "compartido/tipos",
-    "compartido/contratos"
+    "compartido/tipos"
   ],
   "scripts": {
-    "base-de-datos": "docker compose up -d",
-    "base-de-datos:parar": "docker compose down",
+    "start": "docker compose up --build",
+    "parar": "docker compose down",
+    "base-de-datos": "docker compose up -d base-de-datos visor-base-de-datos",
     "servidor": "npm run desarrollo --workspace @iviasense/servidor",
     "web": "npm run desarrollo --workspace @iviasense/web",
+    "datos-iniciales": "npm run datos-iniciales --workspace @iviasense/servidor",
     "pruebas": "npm run pruebas --workspace @iviasense/servidor && npm run pruebas --workspace @iviasense/web",
     "revisar-tipos": "npm run revisar-tipos --workspace @iviasense/servidor && npm run revisar-tipos --workspace @iviasense/web"
   },

@@ -3,16 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "prisma": {
+    "seed": "tsx prisma/datos-iniciales.ts"
+  },
   "scripts": {
+    "postinstall": "prisma generate",
     "desarrollo": "tsx watch codigo/principal.ts",
     "construir": "tsc --project tsconfig.json",
     "iniciar": "node compilado/principal.js",
     "revisar-tipos": "tsc --noEmit",
     "pruebas": "vitest run",
-    "pruebas:observar": "vitest"
+    "pruebas:observar": "vitest",
+    "prisma:generar": "prisma generate",
+    "migrar": "dotenv -e ../../.env -- prisma migrate deploy",
+    "migrar:crear": "dotenv -e ../../.env -- prisma migrate dev",
+    "datos-iniciales": "tsx prisma/datos-iniciales.ts"
   },
   "dependencies": {
     "@iviasense/tipos": "*",
+    "@node-rs/argon2": "^2.0.2",
+    "@prisma/client": "^6.2.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
@@ -26,7 +36,9 @@
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.5",
     "@types/supertest": "^6.0.2",
+    "dotenv-cli": "^7.4.4",
     "pino-pretty": "^13.0.0",
+    "prisma": "^6.2.1",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",

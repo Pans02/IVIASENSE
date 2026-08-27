@@ -1,18 +1,27 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Activity, BarChart3, Bot, ShieldCheck } from "lucide-react";
-import type { RespuestaEstado } from "@iviasense/tipos";
+import { Activity, BarChart3, Bot, Database, ShieldCheck } from "lucide-react";
+import type { RespuestaEstado, ResumenDatos } from "@iviasense/tipos";
 import { pedir } from "../utilidades/cliente-api";
 
 type EstadoConexion = "comprobando" | "conectado" | "sin-conexion";
 
 export function Inicio() {
   const [conexion, setConexion] = useState<EstadoConexion>("comprobando");
+  const [baseDeDatos, setBaseDeDatos] = useState<string>("comprobando...");
+  const [resumen, setResumen] = useState<ResumenDatos | null>(null);
 
   useEffect(() => {
     pedir<RespuestaEstado>("/estado")
-      .then(() => setConexion("conectado"))
+      .then((r) => {
+        setConexion("conectado");
+        setBaseDeDatos(r.baseDeDatos ?? "desconocida");
+      })
       .catch(() => setConexion("sin-conexion"));
+
+    pedir<ResumenDatos>("/estado/resumen")
+      .then(setResumen)
+      .catch(() => setResumen(null));
   }, []);
 
   return (
@@ -57,14 +66,37 @@ export function Inicio() {
         ))}
       </section>
 
-      <footer className="text-sm opacity-70">
-        Conexion con el servidor:{" "}
-        <strong>
-          {conexion === "comprobando" && "comprobando..."}
-          {conexion === "conectado" && "conectado"}
-          {conexion === "sin-conexion" && "sin conexion (inicia el servidor)"}
-        </strong>
-      </footer>
+      <motion.section
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4, delay: 0.5 }}
+        className="rounded-[var(--radius-tarjeta)] border border-[var(--borde)] bg-[var(--superficie)] p-5 text-sm"
+      >
+        <div className="flex items-center gap-2 font-semibold">
+          <Database className="size-4 text-marca-500" />
+          Estado del sistema
+        </div>
+        <ul className="mt-3 space-y-1 opacity-80">
+          <li>
+            Servidor:{" "}
+            <strong>
+              {conexion === "comprobando" && "comprobando..."}
+              {conexion === "conectado" && "conectado"}
+              {conexion === "sin-conexion" && "sin conexion (inicia el servidor)"}
+            </strong>
+          </li>
+          <li>
+            Base de datos: <strong>{baseDeDatos}</strong>
+          </li>
+          {resumen && (
+            <li>
+              Datos de ejemplo: <strong>{resumen.negocios}</strong> negocio(s),{" "}
+              <strong>{resumen.diasEnCalendario}</strong> dias de calendario,{" "}
+              <strong>{resumen.ventasDeEjemplo}</strong> ventas.
+            </li>
+          )}
+        </ul>
+      </motion.section>
     </main>
   );
 }

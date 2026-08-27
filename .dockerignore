@@ -1,0 +1,12 @@
+**/node_modules
+**/compilado
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/cobertura
+**/coverage
+.git
+*.log
+almacenamiento
+datos-postgres

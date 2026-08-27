@@ -1,0 +1,384 @@
+// Definicion de la base de datos de IVIASENSE.
+// Un mismo servidor PostgreSQL con dos esquemas:
+//   - gestion:   datos operativos (fuente de verdad)
+//   - analitica: modelo estrella para el panel (datos derivados)
+// Ver documentacion/modelo-de-datos/
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["gestion", "analitica"]
+}
+
+// ===========================================================================
+//  ESQUEMA gestion  —  datos operativos
+// ===========================================================================
+
+enum RolGeneral {
+  normal
+  soporte
+
+  @@schema("gestion")
+}
+
+enum RolNegocio {
+  administrador
+  consulta
+
+  @@schema("gestion")
+}
+
+enum EstadoProceso {
+  pendiente
+  en_curso
+  completado
+  error
+
+  @@schema("gestion")
+}
+
+enum AutorMensaje {
+  usuario
+  ia
+
+  @@schema("gestion")
+}
+
+/// Personas que entran al sistema.
+model Usuario {
+  id               String     @id @default(cuid())
+  nombre           String
+  correo           String     @unique
+  claveHash        String     @map("clave_hash")
+  rolGeneral       RolGeneral @default(normal) @map("rol_general")
+  estado           String     @default("activo")
+  fechaCreacion    DateTime   @default(now()) @map("fecha_creacion")
+  // Para el limite de intentos de inicio de sesion.
+  intentosFallidos Int        @default(0) @map("intentos_fallidos")
+  bloqueadoHasta   DateTime?  @map("bloqueado_hasta")
+
+  sesiones       Sesion[]
+  negocios       UsuarioNegocio[]
+  auditorias     Auditoria[]
+  conversaciones Conversacion[]
+
+  @@map("usuarios")
+  @@schema("gestion")
+}
+
+/// Tokens de refresco activos. Permite revocar sesiones.
+model Sesion {
+  id            String   @id @default(cuid())
+  idUsuario     String   @map("id_usuario")
+  hashToken     String   @unique @map("hash_token")
+  dispositivo   String?
+  ip            String?
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+  fechaExpira   DateTime @map("fecha_expira")
+  revocada      Boolean  @default(false)
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+
+  @@index([idUsuario])
+  @@map("sesiones")
+  @@schema("gestion")
+}
+
+/// Registro de intentos de inicio de sesion (limite y auditoria).
+model IntentoLogin {
+  id     String   @id @default(cuid())
+  correo String
+  ip     String?
+  exito  Boolean
+  fecha  DateTime @default(now())
+
+  @@index([correo, fecha])
+  @@map("intentos_login")
+  @@schema("gestion")
+}
+
+/// Cada negocio / tienda / mini-empresa.
+model Negocio {
+  id            String   @id @default(cuid())
+  nombre        String
+  sector        String?
+  descripcion   String?
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+  estado        String   @default("activo")
+  configuracion Json     @default("{}")
+
+  usuarios       UsuarioNegocio[]
+  fuentes        Fuente[]
+  archivos       Archivo[]
+  procesos       Proceso[]
+  historial      HistorialNegocio[]
+  conversaciones Conversacion[]
+
+  @@map("negocios")
+  @@schema("gestion")
+}
+
+/// Que usuario tiene acceso a que negocio y con que rol.
+model UsuarioNegocio {
+  idUsuario       String     @map("id_usuario")
+  idNegocio       String     @map("id_negocio")
+  rolNegocio      RolNegocio @map("rol_negocio")
+  fechaAsignacion DateTime   @default(now()) @map("fecha_asignacion")
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  negocio Negocio @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+
+  @@id([idUsuario, idNegocio])
+  @@index([idNegocio])
+  @@map("usuario_negocio")
+  @@schema("gestion")
+}
+
+/// Origenes de datos configurados por un negocio (excel, csv, base de datos).
+model Fuente {
+  id          String  @id @default(cuid())
+  idNegocio   String  @map("id_negocio")
+  tipoFuente  String  @map("tipo_fuente")
+  nombre      String
+  conexion    String?
+  descripcion String?
+  estado      String  @default("activa")
+
+  negocio  Negocio   @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+  archivos Archivo[]
+
+  @@index([idNegocio])
+  @@map("fuentes")
+  @@schema("gestion")
+}
+
+/// Cada archivo subido.
+model Archivo {
+  id         String   @id @default(cuid())
+  idNegocio  String   @map("id_negocio")
+  idFuente   String?  @map("id_fuente")
+  nombre     String
+  formato    String
+  tamano     Int
+  ubicacion  String
+  hash       String
+  fechaCarga DateTime @default(now()) @map("fecha_carga")
+  estado     String   @default("cargado")
+
+  negocio       Negocio       @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+  fuente        Fuente?       @relation(fields: [idFuente], references: [id])
+  importaciones Importacion[]
+
+  @@index([idNegocio])
+  @@map("archivos")
+  @@schema("gestion")
+}
+
+/// Cada intento de cargar un archivo a la base.
+model Importacion {
+  id               String        @id @default(cuid())
+  idArchivo        String        @map("id_archivo")
+  fechaInicio      DateTime      @default(now()) @map("fecha_inicio")
+  fechaFin         DateTime?     @map("fecha_fin")
+  estado           EstadoProceso @default(pendiente)
+  registrosTotales Int           @default(0) @map("registros_totales")
+  registrosValidos Int           @default(0) @map("registros_validos")
+  registrosError   Int           @default(0) @map("registros_error")
+  observaciones    String?
+
+  archivo Archivo       @relation(fields: [idArchivo], references: [id], onDelete: Cascade)
+  datos   DatoEnBruto[]
+
+  @@index([idArchivo])
+  @@map("importaciones")
+  @@schema("gestion")
+}
+
+/// Filas del archivo tal cual llegaron, antes de limpiar.
+model DatoEnBruto {
+  id            String   @id @default(cuid())
+  idImportacion String   @map("id_importacion")
+  fila          Int
+  columna       String
+  valorOriginal String?  @map("valor_original")
+  tipoDetectado String?  @map("tipo_detectado")
+  estructura    Json?
+  error         String?
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+
+  importacion Importacion @relation(fields: [idImportacion], references: [id], onDelete: Cascade)
+
+  @@index([idImportacion])
+  @@map("datos_en_bruto")
+  @@schema("gestion")
+}
+
+/// Seguimiento de trabajos de fondo (limpieza de datos, predicciones).
+model Proceso {
+  id             String        @id @default(cuid())
+  idNegocio      String        @map("id_negocio")
+  tipoProceso    String        @map("tipo_proceso")
+  descripcion    String?
+  estado         EstadoProceso @default(pendiente)
+  fechaEjecucion DateTime      @default(now()) @map("fecha_ejecucion")
+  resultado      Json?
+  observaciones  String?
+
+  negocio Negocio @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+
+  @@index([idNegocio])
+  @@map("procesos")
+  @@schema("gestion")
+}
+
+/// Linea de tiempo de eventos de un negocio.
+model HistorialNegocio {
+  id          String   @id @default(cuid())
+  idNegocio   String   @map("id_negocio")
+  evento      String
+  descripcion String?
+  fecha       DateTime @default(now())
+
+  negocio Negocio @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+
+  @@index([idNegocio])
+  @@map("historial_negocio")
+  @@schema("gestion")
+}
+
+/// Quien hizo que y desde donde.
+model Auditoria {
+  id              String   @id @default(cuid())
+  idUsuario       String?  @map("id_usuario")
+  accion          String
+  entidadAfectada String?  @map("entidad_afectada")
+  idEntidad       String?  @map("id_entidad")
+  fecha           DateTime @default(now())
+  ipOrigen        String?  @map("ip_origen")
+  detalles        Json?
+
+  usuario Usuario? @relation(fields: [idUsuario], references: [id])
+
+  @@index([fecha])
+  @@map("auditoria")
+  @@schema("gestion")
+}
+
+/// Un hilo de chat de un usuario en un negocio. Se usa desde el Mes 3.
+model Conversacion {
+  id            String   @id @default(cuid())
+  idNegocio     String   @map("id_negocio")
+  idUsuario     String   @map("id_usuario")
+  titulo        String?
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+
+  negocio  Negocio   @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
+  usuario  Usuario   @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+  mensajes Mensaje[]
+
+  @@index([idNegocio])
+  @@map("conversaciones")
+  @@schema("gestion")
+}
+
+/// Cada mensaje del hilo (de la persona o de la IA).
+model Mensaje {
+  id                 String       @id @default(cuid())
+  idConversacion     String       @map("id_conversacion")
+  autor              AutorMensaje
+  contenido          String
+  herramientasUsadas Json?        @map("herramientas_usadas")
+  fecha              DateTime     @default(now())
+
+  conversacion Conversacion @relation(fields: [idConversacion], references: [id], onDelete: Cascade)
+
+  @@index([idConversacion])
+  @@map("mensajes")
+  @@schema("gestion")
+}
+
+// ===========================================================================
+//  ESQUEMA analitica  —  modelo estrella para el panel
+// ===========================================================================
+
+/// Calendario. Unica dimension compartida entre negocios.
+/// La clave es la fecha en formato AAAAMMDD (por ejemplo 20260827).
+model DimTiempo {
+  idTiempo      Int      @id @map("id_tiempo")
+  fecha         DateTime @db.Date
+  dia           Int
+  mes           Int
+  trimestre     Int
+  ano           Int
+  semana        Int
+  esFinDeSemana Boolean  @map("es_fin_de_semana")
+  esFeriado     Boolean  @default(false) @map("es_feriado")
+
+  ventas FactVenta[]
+
+  @@map("dim_tiempo")
+  @@schema("analitica")
+}
+
+/// Copia del negocio para el analisis. Misma clave que gestion.negocios.
+model DimNegocio {
+  idNegocio   String    @id @map("id_negocio")
+  nombre      String
+  sector      String?
+  region      String?
+  tamano      String?
+  fechaInicio DateTime? @map("fecha_inicio")
+  estado      String?
+
+  ventas FactVenta[]
+
+  @@map("dim_negocio")
+  @@schema("analitica")
+}
+
+/// Catalogo de productos de cada negocio.
+model DimProducto {
+  idProducto   String  @id @default(cuid()) @map("id_producto")
+  idNegocio    String  @map("id_negocio")
+  nombre       String
+  categoria    String?
+  subcategoria String?
+  marca        String?
+  unidadMedida String? @map("unidad_medida")
+  descripcion  String?
+
+  ventas FactVenta[]
+
+  @@unique([idNegocio, nombre])
+  @@index([idNegocio])
+  @@map("dim_producto")
+  @@schema("analitica")
+}
+
+/// Hecho principal: una fila por linea de venta.
+model FactVenta {
+  idVenta        String  @id @default(cuid()) @map("id_venta")
+  idTiempo       Int     @map("id_tiempo")
+  idNegocio      String  @map("id_negocio")
+  idProducto     String  @map("id_producto")
+  cantidad       Decimal @db.Decimal(14, 3)
+  precioUnitario Decimal @map("precio_unitario") @db.Decimal(14, 2)
+  descuento      Decimal @default(0) @db.Decimal(14, 2)
+  ingreso        Decimal @db.Decimal(14, 2)
+  costo          Decimal @default(0) @db.Decimal(14, 2)
+  margen         Decimal @default(0) @db.Decimal(14, 2)
+  impuesto       Decimal @default(0) @db.Decimal(14, 2)
+
+  tiempo   DimTiempo   @relation(fields: [idTiempo], references: [idTiempo])
+  negocio  DimNegocio  @relation(fields: [idNegocio], references: [idNegocio])
+  producto DimProducto @relation(fields: [idProducto], references: [idProducto])
+
+  @@index([idNegocio, idTiempo])
+  @@index([idProducto])
+  @@map("fact_ventas")
+  @@schema("analitica")
+}

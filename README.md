@@ -28,40 +28,21 @@ panel → el dueño decide.
 
 ## Poner en marcha (desarrollo)
 
-Requisitos: Node 20 o superior, Python 3.11 o superior, Docker.
+Requisitos: Docker Desktop. (Para el modo manual: Node 20+ y Python 3.11+.)
 
 ```bash
-# 1. Copiar la plantilla de variables de entorno
 cp .env.ejemplo .env
-
-# 2. Levantar la base de datos (PostgreSQL) y su visor web
-docker compose up -d          # o: npm run base-de-datos
-
-# 3. Instalar dependencias de la web y el servidor
-npm install
-
-# 4. Arrancar el servidor (http://localhost:4000)
-npm run servidor
-
-# 5. En otra terminal, arrancar la web (http://localhost:5173)
-npm run web
+docker compose up --build
 ```
 
-Servicio de análisis (Python), en otra terminal:
+Con eso arrancan la web (http://localhost:5173), el servidor
+(http://localhost:4000), el servicio de análisis (http://localhost:8000), la
+base de datos y su visor (http://localhost:8080). El servidor aplica las
+migraciones y carga datos de ejemplo al arrancar.
 
-```bash
-cd aplicaciones/analisis
-python -m venv .venv
-.venv\Scripts\activate           # Windows
-pip install -r requisitos.txt
-uvicorn codigo.api.principal:app --reload --port 8000
-```
+Usuario de ejemplo: `demo@iviasense.local` / `demo12345`
 
-Comprobaciones rápidas:
-
-- Servidor: http://localhost:4000/api/estado
-- Análisis: http://localhost:8000/estado
-- Visor de la base de datos: http://localhost:8080 (Adminer)
+Guía completa (y el modo manual sin Docker): [documentacion/como-ejecutar.md](documentacion/como-ejecutar.md).
 
 Pruebas: `npm run pruebas` (web y servidor) · `pytest` dentro de `aplicaciones/analisis`.
 

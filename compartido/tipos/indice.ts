@@ -16,6 +16,15 @@ export interface RespuestaEstado {
   estado: "ok";
   version: string;
   fechaHora: string;
+  baseDeDatos?: "conectada" | "sin conexion";
+}
+
+/** Resumen de datos (solo en desarrollo). Sirve para comprobar el extremo a extremo. */
+export interface ResumenDatos {
+  usuarios: number;
+  negocios: number;
+  diasEnCalendario: number;
+  ventasDeEjemplo: number;
 }
 
 /** Forma comun de los errores que devuelve la API. */
