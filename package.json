@@ -12,7 +12,8 @@
     "start": "docker compose up --build",
     "parar": "docker compose down",
     "base-de-datos": "docker compose up -d base-de-datos visor-base-de-datos",
-    "preparar": "npm install && npm run base-de-datos && npm run migrar && npm run datos-iniciales",
+    "preparar": "npm install && npm run migrar && npm run datos-iniciales",
+    "local": "concurrently -n servidor,web -c blue,green \"npm:servidor\" \"npm:web\"",
     "migrar": "npm run migrar --workspace @iviasense/servidor",
     "servidor": "npm run desarrollo --workspace @iviasense/servidor",
     "web": "npm run desarrollo --workspace @iviasense/web",
@@ -22,5 +23,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
   }
 }
