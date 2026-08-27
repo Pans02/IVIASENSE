@@ -1,6 +1,7 @@
 // Arma la aplicacion Express con la seguridad y utilidades basicas.
 // Se separa de "principal.ts" para poder usarla en las pruebas sin abrir un puerto.
 
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -29,6 +30,9 @@ export function crearServidor() {
 
   // Lectura de JSON en el cuerpo de las peticiones (con limite de tamano).
   app.use(express.json({ limit: "1mb" }));
+
+  // Lectura de cookies (token de refresco de sesion).
+  app.use(cookieParser());
 
   // Registro de cada peticion.
   app.use(pinoHttp({ logger: registro }));

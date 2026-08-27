@@ -45,15 +45,40 @@ if (!resultado.success) {
 }
 
 const datos = resultado.data;
+const esDesarrollo = datos.ENTORNO === "desarrollo";
+
+// Fuera de desarrollo, los secretos de sesion son obligatorios: sin ellos
+// cualquiera podria falsificar un token. En desarrollo se usa un valor fijo
+// para que el proyecto arranque sin configurar nada.
+const claveTokenAcceso = datos.CLAVE_TOKEN_ACCESO ?? "";
+const claveTokenRefresco = datos.CLAVE_TOKEN_REFRESCO ?? "";
+if (!esDesarrollo && (!claveTokenAcceso || !claveTokenRefresco)) {
+  console.error(
+    "Faltan CLAVE_TOKEN_ACCESO y/o CLAVE_TOKEN_REFRESCO (obligatorias fuera de desarrollo).",
+  );
+  process.exit(1);
+}
 
 export const config = {
   entorno: datos.ENTORNO,
   esProduccion: datos.ENTORNO === "produccion",
+  esDesarrollo,
   puerto: datos.SERVIDOR_PUERTO,
   urlBaseDeDatos: datos.DATABASE_URL,
   origenesPermitidos: datos.ORIGENES_PERMITIDOS.split(",").map((o) => o.trim()),
-  claveTokenAcceso: datos.CLAVE_TOKEN_ACCESO,
-  claveTokenRefresco: datos.CLAVE_TOKEN_REFRESCO,
+  claveTokenAcceso: claveTokenAcceso || "desarrollo-inseguro-acceso",
+  claveTokenRefresco: claveTokenRefresco || "desarrollo-inseguro-refresco",
   analisisUrl: datos.ANALISIS_URL,
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
+
+  // --- Sesiones ---
+  // El token de acceso dura poco; el de refresco, semanas. Al caducar el de
+  // acceso, la web pide uno nuevo con el de refresco (cookie).
+  duracionTokenAccesoSegundos: 15 * 60,
+  duracionTokenRefrescoDias: 30,
+
+  // --- Limite de intentos de inicio de sesion ---
+  maxIntentosLogin: 5,
+  ventanaIntentosMinutos: 15,
+  bloqueoLoginMinutos: 15,
 } as const;

@@ -35,3 +35,48 @@ export interface ErrorApi {
     detalles?: unknown;
   };
 }
+
+// ---------------------------------------------------------------------------
+//  Acceso (registro, inicio y cierre de sesion) — Mes 1, Semana 4
+// ---------------------------------------------------------------------------
+
+/** Datos publicos de una persona. Nunca incluye la clave. */
+export interface UsuarioPublico {
+  id: string;
+  nombre: string;
+  correo: string;
+  rolGeneral: RolGeneral;
+}
+
+/** Un negocio al que la persona tiene acceso, con su rol en el. */
+export interface NegocioConRol {
+  id: string;
+  nombre: string;
+  sector: string | null;
+  descripcion: string | null;
+  rolEnNegocio: RolNegocio;
+}
+
+/** Respuesta al registrarse o iniciar sesion. */
+export interface RespuestaAcceso {
+  usuario: UsuarioPublico;
+  /** Token de acceso (corto). Se envia en la cabecera Authorization. */
+  tokenAcceso: string;
+  /** Segundos que dura el token de acceso. */
+  duracionAcceso: number;
+}
+
+/** Respuesta de "quien soy": la persona y sus negocios. */
+export interface RespuestaSesion {
+  usuario: UsuarioPublico;
+  negocios: NegocioConRol[];
+}
+
+/** Un miembro de un negocio (para la pantalla de gestion de usuarios). */
+export interface MiembroNegocio {
+  idUsuario: string;
+  nombre: string;
+  correo: string;
+  rolEnNegocio: RolNegocio;
+  fechaAsignacion: string;
+}

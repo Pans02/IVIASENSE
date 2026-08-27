@@ -43,6 +43,7 @@ migraciones y carga datos de ejemplo al arrancar.
 Usuario de ejemplo: `demo@iviasense.local` / `demo12345`
 
 Guía completa (y el modo manual sin Docker): [documentacion/como-ejecutar.md](documentacion/como-ejecutar.md).
+Rutas de la API: [documentacion/api.md](documentacion/api.md).
 
 Pruebas: `npm run pruebas` (web y servidor) · `pytest` dentro de `aplicaciones/analisis`.
 
@@ -53,5 +54,8 @@ se ajusta con el usuario. Ver [documentacion/decisiones/0001-metodologia.md](doc
 
 ## Estado actual
 
-Mes 1 en curso — construyendo la base técnica (la "carcasa") del sistema.
+Mes 1, Semana 4 — ya se puede registrar una cuenta, iniciar sesión, crear
+negocios, invitar personas con roles (administrador / consulta) y ver un panel
+vacío. Autenticación con tokens, límite de intentos de inicio de sesión y
+aislamiento entre negocios en cada petición.
 Ver [documentacion/plan-mes-1-y-2.md](documentacion/plan-mes-1-y-2.md).

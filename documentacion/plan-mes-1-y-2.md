@@ -48,16 +48,29 @@ límite de intentos de inicio de sesión.
       servidor, análisis y base de datos, aplica migraciones y carga datos.
       Ver [como-ejecutar.md](como-ejecutar.md).
 
-### Semana 4 — Usuarios, negocios y primera interfaz
-- [ ] Registro, inicio de sesión, cierre de sesión, refresco de sesión.
-- [ ] Límite de intentos de inicio de sesión.
-- [ ] Comprobaciones de seguridad por petición (usuario → negocio → rol →
-      aislamiento).
-- [ ] Endpoints: crear/configurar negocio, invitar/asignar usuario, listar
-      negocios del usuario.
-- [ ] Interfaz: inicio de sesión, registro, lista de negocios, selector de
-      negocio activo, gestión de usuarios del negocio, panel vacío.
-- [ ] Registro en auditoría e historial de las acciones importantes.
+### Semana 4 — Usuarios, negocios y primera interfaz  ← HECHO
+- [x] Registro, inicio de sesión, cierre de sesión, refresco de sesión.
+      Token de acceso corto (JWT, cabecera Authorization) + token de refresco
+      largo y opaco (cookie httpOnly, hash en la tabla `sesiones`, rotación en
+      cada refresco).
+- [x] Límite de intentos de inicio de sesión: contador y bloqueo temporal por
+      cuenta (`usuarios.intentos_fallidos` / `bloqueado_hasta`) y registro
+      completo con IP en `intentos_login`.
+- [x] Comprobaciones de seguridad por petición: middleware `autenticado`
+      (usuario) → `contextoNegocio` (acceso al negocio + aislamiento en un solo
+      sitio) → `exigeRolNegocio` (rol).
+- [x] Endpoints: `GET/POST /api/negocios`, `GET/PATCH /api/negocios/:id`,
+      `GET/POST /api/negocios/:id/usuarios`,
+      `PATCH/DELETE /api/negocios/:id/usuarios/:idUsuario`,
+      `GET /api/acceso/yo`. Salvaguarda de "al menos un administrador".
+- [x] Interfaz: inicio de sesión, registro, lista de negocios con creación,
+      selector de negocio activo (barra superior + `localStorage`), gestión de
+      usuarios del negocio (añadir, cambiar rol, quitar) y panel vacío.
+      Rutas protegidas y renovación de sesión transparente.
+- [x] Registro en auditoría (`auditoria`) e historial (`historial_negocio`) de:
+      registro, inicio de sesión, crear/editar negocio y cambios de miembros.
+- [x] Pruebas: tokens, validación de datos de acceso y protección de rutas
+      (servidor); render de la interfaz pública (web). Verde sin base de datos.
 
 ### Cierre de Mes 1
 - [ ] Recorrido completo: registrar → iniciar sesión → crear negocio → invitar

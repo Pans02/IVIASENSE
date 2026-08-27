@@ -43,3 +43,15 @@ export class ErrorDatosInvalidos extends ErrorAplicacion {
     super("datos_invalidos", mensaje, 422, detalles);
   }
 }
+
+export class ErrorConflicto extends ErrorAplicacion {
+  constructor(mensaje = "El recurso ya existe") {
+    super("conflicto", mensaje, 409);
+  }
+}
+
+export class ErrorDemasiadosIntentos extends ErrorAplicacion {
+  constructor(mensaje = "Demasiados intentos, espera unos minutos") {
+    super("demasiados_intentos", mensaje, 429);
+  }
+}

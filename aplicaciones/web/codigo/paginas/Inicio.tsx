@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Activity, BarChart3, Bot, Database, ShieldCheck } from "lucide-react";
 import type { RespuestaEstado, ResumenDatos } from "@iviasense/tipos";
 import { pedir } from "../utilidades/cliente-api";
+import { useSesion } from "../contexto/SesionContexto";
 
 type EstadoConexion = "comprobando" | "conectado" | "sin-conexion";
 
 export function Inicio() {
+  const { usuario } = useSesion();
   const [conexion, setConexion] = useState<EstadoConexion>("comprobando");
   const [baseDeDatos, setBaseDeDatos] = useState<string>("comprobando...");
   const [resumen, setResumen] = useState<ResumenDatos | null>(null);
@@ -44,6 +47,32 @@ export function Inicio() {
           que responde en lenguaje sencillo, predice escenarios y sugiere
           acciones.
         </p>
+
+        <div className="flex flex-wrap gap-3 pt-2">
+          {usuario ? (
+            <Link
+              to="/negocios"
+              className="rounded-lg bg-marca-500 px-4 py-2 text-sm font-semibold text-white hover:bg-marca-600"
+            >
+              Ir a mis negocios
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/acceso"
+                className="rounded-lg bg-marca-500 px-4 py-2 text-sm font-semibold text-white hover:bg-marca-600"
+              >
+                Iniciar sesion
+              </Link>
+              <Link
+                to="/acceso/registro"
+                className="rounded-lg border border-[var(--borde)] px-4 py-2 text-sm font-semibold hover:bg-[var(--superficie)]"
+              >
+                Crear cuenta
+              </Link>
+            </>
+          )}
+        </div>
       </motion.header>
 
       <section className="grid gap-4 sm:grid-cols-3">
