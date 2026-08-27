@@ -1,0 +1,38 @@
+# Servicios para desarrollo local.
+# Por ahora solo la base de datos y su visor web.
+# Los contenedores del servidor, la web y el analisis se anaden mas adelante,
+# como dice el plan (Docker por partes).
+
+services:
+  base-de-datos:
+    image: postgres:16
+    container_name: iviasense-base-de-datos
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USUARIO:-iviasense}
+      POSTGRES_PASSWORD: ${POSTGRES_CLAVE:-cambiar_esta_clave}
+      POSTGRES_DB: ${POSTGRES_BASE:-iviasense}
+    ports:
+      - "${POSTGRES_PUERTO:-5432}:5432"
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+      - ./docker/postgres/inicio:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USUARIO:-iviasense}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  visor-base-de-datos:
+    image: adminer:4
+    container_name: iviasense-visor-base-de-datos
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: base-de-datos
+    depends_on:
+      - base-de-datos
+
+volumes:
+  datos-postgres:

@@ -1,0 +1,91 @@
+# Plan detallado — Mes 1 y Mes 2 (la "carcasa")
+
+Objetivo de estos dos meses: dejar la **base técnica** lista y funcionando de
+extremo a extremo, para luego construir encima las funciones principales.
+
+Las fechas son orientativas.
+
+---
+
+## MES 1 — Base de la plataforma
+
+**Meta:** que se pueda registrar un usuario, iniciar sesión, crear negocios,
+asignar accesos con roles y ver una primera interfaz. Autenticación básica y
+límite de intentos de inicio de sesión.
+
+### Semana 1 — Estructura y documentación  ← ESTAMOS AQUÍ
+- [x] Repositorio Git.
+- [x] Estructura de carpetas del proyecto.
+- [x] Base de datos PostgreSQL en Docker + visor.
+- [x] Documentación: ficha del proyecto, decisiones, arquitectura, modelo de datos.
+- [ ] Backlog con los requisitos RF-01…RF-18 (en GitHub cuando exista el remoto).
+
+### Semana 2 — Esqueletos que arrancan
+- [ ] Servidor (Node + Express + TypeScript): configuración, conexión a la base
+      de datos con Prisma, manejo de errores, registro de eventos, CORS,
+      validación de entrada, ruta `/estado`.
+- [ ] Web (React + Vite + TypeScript): Tailwind, componentes base, tokens de
+      diseño, navegación, cliente para llamar a la API.
+- [ ] Servicio de análisis (Python + FastAPI): esqueleto con ruta `/estado`.
+- [ ] Que los tres arranquen y se puedan abrir en el navegador.
+
+### Semana 3 — Base de datos y migraciones
+- [ ] Esquema `gestion` completo (tablas del modelo operativo).
+- [ ] Esquema `analitica` mínimo (`dim_tiempo`, `dim_negocio`, `dim_producto`,
+      `fact_ventas`).
+- [ ] Primera migración aplicada.
+- [ ] Datos iniciales: calendario y un usuario + negocio de ejemplo.
+
+### Semana 4 — Usuarios, negocios y primera interfaz
+- [ ] Registro, inicio de sesión, cierre de sesión, refresco de sesión.
+- [ ] Límite de intentos de inicio de sesión.
+- [ ] Comprobaciones de seguridad por petición (usuario → negocio → rol →
+      aislamiento).
+- [ ] Endpoints: crear/configurar negocio, invitar/asignar usuario, listar
+      negocios del usuario.
+- [ ] Interfaz: inicio de sesión, registro, lista de negocios, selector de
+      negocio activo, gestión de usuarios del negocio, panel vacío.
+- [ ] Registro en auditoría e historial de las acciones importantes.
+
+### Cierre de Mes 1
+- [ ] Recorrido completo: registrar → iniciar sesión → crear negocio → invitar
+      usuario → cambiar de negocio → ver panel vacío.
+- [ ] Ronda de pruebas del Mes 1.
+- [ ] Integración continua mínima.
+
+---
+
+## MES 2 — Datos + panel
+
+**Meta:** que un negocio pueda cargar sus datos y obtener información real.
+Seguridad del mes: validación de archivos.
+
+### Semana 5 — Carga de archivos
+- [ ] Subida de Excel y CSV.
+- [ ] Validación del archivo (formato, tamaño, estructura, columnas).
+- [ ] Guardado en `archivos` (con hash y ubicación local) e `importaciones`.
+- [ ] Detección de columnas y volcado a `datos_en_bruto`.
+- [ ] Pantalla de "resultado de la importación".
+
+### Semana 6 — Limpieza de datos (ETL)
+- [ ] Servicio de análisis: ruta `POST /etl/ejecutar`.
+- [ ] Limpieza, validación, normalización y transformación con Pandas.
+- [ ] Carga de dimensiones y de `fact_ventas`.
+- [ ] Actualización de `procesos` e `importaciones`.
+- [ ] Contenedor del servicio de análisis en Docker.
+
+### Semana 7 — Motor de indicadores
+- [ ] Vistas SQL de análisis.
+- [ ] Endpoints de indicadores: ingresos, gastos, ganancia/pérdida, márgenes,
+      productos más y menos vendidos, tendencias.
+- [ ] Todos filtrados por negocio. Diseñados como catálogo con lista blanca
+      (serán las herramientas de la IA en el Mes 3).
+
+### Semana 8 — Panel
+- [ ] Panel en React con Recharts y animaciones: tarjetas de indicadores,
+      gráficos, filtros (fechas, producto), tablas, alertas.
+- [ ] Contenedores del servidor y de la web en Docker.
+
+### Cierre de Mes 2
+- [ ] Recorrido completo: subir CSV → limpieza → indicadores → panel.
+- [ ] Ronda de pruebas del Mes 2.

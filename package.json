@@ -1,0 +1,19 @@
+{
+  "name": "iviasense",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de analisis de datos para negocios pequenos",
+  "workspaces": [
+    "aplicaciones/web",
+    "aplicaciones/servidor",
+    "compartido/tipos",
+    "compartido/contratos"
+  ],
+  "scripts": {
+    "base-de-datos": "docker compose up -d",
+    "base-de-datos:parar": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

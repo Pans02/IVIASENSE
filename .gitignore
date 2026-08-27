@@ -1,0 +1,47 @@
+# Dependencias
+node_modules/
+.pnp.*
+aplicaciones/analisis/.venv/
+aplicaciones/analisis/__pycache__/
+**/__pycache__/
+*.pyc
+
+# Compilados y builds
+dist/
+build/
+aplicaciones/web/dist/
+aplicaciones/servidor/compilado/
+*.tsbuildinfo
+
+# Variables de entorno (nunca subir secretos)
+.env
+.env.local
+.env.*.local
+!.env.ejemplo
+
+# Archivos subidos por los usuarios en desarrollo
+almacenamiento/
+aplicaciones/servidor/almacenamiento/
+
+# Base de datos local
+datos-postgres/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Editor / sistema operativo
+.vscode/*
+!.vscode/extensiones-recomendadas.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Cobertura de pruebas
+cobertura/
+coverage/
+.pytest_cache/
+
+# Prisma
+aplicaciones/servidor/prisma/*.db
