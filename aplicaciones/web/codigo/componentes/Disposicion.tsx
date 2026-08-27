@@ -2,7 +2,7 @@
 // enlaces de navegacion y el boton de cerrar sesion.
 
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { BarChart3, Building2, LogOut, Users } from "lucide-react";
+import { BarChart3, Building2, LogOut } from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
 
 export function Disposicion() {
@@ -62,17 +62,6 @@ export function Disposicion() {
               <Building2 className="size-4" />
               Negocios
             </NavLink>
-            {negocioActivo && (
-              <NavLink
-                to={`/negocios/${negocioActivo.id}/usuarios`}
-                className={({ isActive }) =>
-                  `${enlace} ${isActive ? activo : inactivo}`
-                }
-              >
-                <Users className="size-4" />
-                Usuarios
-              </NavLink>
-            )}
           </nav>
 
           <div className="ml-auto flex items-center gap-3 text-sm">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, Plus } from "lucide-react";
-import type { NegocioConRol } from "@iviasense/tipos";
+import type { NegocioResumen } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
@@ -26,7 +26,7 @@ export function ListaNegocios() {
     setError(null);
     setCargando(true);
     try {
-      const nuevo = await pedir<NegocioConRol>("/negocios", {
+      const nuevo = await pedir<NegocioResumen>("/negocios", {
         method: "POST",
         body: JSON.stringify({
           nombre,
@@ -112,11 +112,6 @@ export function ListaNegocios() {
               <Building2 className="size-6 text-marca-500" />
               <h3 className="mt-3 font-semibold">{n.nombre}</h3>
               <p className="text-sm opacity-60">{n.sector ?? "Sin sector"}</p>
-              <span className="mt-3 inline-block rounded-full bg-[var(--fondo)] px-2 py-0.5 text-xs">
-                {n.rolEnNegocio === "administrador"
-                  ? "Administrador"
-                  : "Consulta"}
-              </span>
             </button>
           ))}
         </div>

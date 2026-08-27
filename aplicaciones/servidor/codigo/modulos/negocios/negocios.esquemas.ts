@@ -1,4 +1,4 @@
-// Validacion de los datos de las rutas de negocios y de sus miembros.
+// Validacion de los datos de las rutas de negocios.
 
 import { z } from "zod";
 
@@ -20,12 +20,3 @@ export const esquemaActualizarNegocio = z
   .refine((v) => Object.keys(v).length > 0, {
     message: "No hay nada que actualizar",
   });
-
-export const esquemaRol = z.enum(["administrador", "consulta"]);
-
-export const esquemaAgregarMiembro = z.object({
-  correo: z.string().trim().toLowerCase().email("Correo no valido"),
-  rol: esquemaRol,
-});
-
-export const esquemaCambiarRol = z.object({ rol: esquemaRol });

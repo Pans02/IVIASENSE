@@ -55,20 +55,19 @@ Panel con indicadores y gráficos  →  El dueño decide
 
 ## 4. Modelo de usuarios y negocios
 
-- Una persona (**dueño**) entra con sus credenciales y ve **sus negocios**.
+- **Un solo tipo de usuario: el dueño.** Entra con sus credenciales y ve **sus
+  negocios**. No hay usuarios invitados, cuentas de equipo ni roles compartidos:
+  IVIASENSE es una herramienta de **análisis y apoyo a la decisión**, no un
+  sistema para administrar o gestionar el negocio.
 - Un mismo dueño puede tener **varios negocios** (tiendas, mini‑empresas), cada
-  uno con **sus propios datos y su propio historial**.
+  uno con **sus propios datos y su propio historial**. En la base de datos, cada
+  negocio guarda su `id_propietario`.
 - Puede **agregar un registro nuevo** (subir un archivo) o **consultar datos
   anteriores** mediante el panel o el chat.
-- Los datos de un negocio **no son visibles para otro** negocio que no esté
-  autorizado (aislamiento).
-
-### Roles dentro de un negocio
-
-| Rol | Qué puede hacer |
-|---|---|
-| Administrador del negocio | Crear y configurar el negocio, cargar datos, consultar análisis, revisar históricos y gestionar quién tiene acceso |
-| Usuario de consulta | Ver la información, paneles, análisis e históricos que le hayan autorizado |
+- Los datos de un negocio **solo los ve su dueño** (aislamiento): se comprueba en
+  cada petición contra `negocios.id_propietario`.
+- `rol_general` (`normal` / `soporte`) queda para soporte de la plataforma en el
+  futuro; hoy todos los usuarios son `normal`.
 
 ---
 
@@ -131,8 +130,8 @@ SQL libre y siempre reciben el `id_negocio` inyectado por el servidor.
 | Contraseñas | Guardadas con hash Argon2id (nunca en texto claro) |
 | Sesiones | Token de acceso corto + token de refresco rotatorio en cookie httpOnly; tabla de sesiones con opción de revocar |
 | Límite de intentos de inicio de sesión | Máximo de intentos por IP y por cuenta; tras varios fallos, bloqueo temporal con espera creciente; mensaje de error genérico; cada fallo queda en auditoría |
-| Permisos | RBAC por rol dentro del negocio (administrador / consulta) |
-| Aislamiento | Cada consulta filtra por `id_negocio`; en el Mes 4 se refuerza con reglas a nivel de fila en PostgreSQL |
+| Permisos | Un solo tipo de usuario (el dueño); cada persona solo accede a los negocios que ha creado |
+| Aislamiento | Cada petición comprueba `negocios.id_propietario` y cada consulta filtra por `id_negocio`; en el Mes 4 se refuerza con reglas a nivel de fila en PostgreSQL |
 | Entradas | Validación de todos los datos que llegan a la API |
 | Otras | HTTPS/TLS, CORS con lista blanca, límite de peticiones, protección contra inyección SQL y XSS, auditoría |
 | IA | Acceso limitado, herramientas autorizadas, sin SQL libre |
@@ -161,7 +160,7 @@ seguridad completa · Mes 5 pruebas de seguridad y copias de respaldo.
 
 | Mes | Tema | Objetivo |
 |---|---|---|
-| Mes 1 | Base de la plataforma | Plataforma funcionando de extremo a extremo, aunque básica: Git, estructura, base de datos, registro/inicio de sesión, negocios, roles y primera interfaz |
+| Mes 1 | Base de la plataforma | Plataforma funcionando de extremo a extremo, aunque básica: Git, estructura, base de datos, registro/inicio de sesión, negocios del dueño y primera interfaz |
 | Mes 2 | Datos + panel | Que un negocio pueda cargar sus datos (Excel/CSV), pasarlos por limpieza (ETL), calcular indicadores y verlos en un panel con gráficos y filtros |
 | Mes 3 | IA + predicciones | Preparar datos para machine learning, modelo de predicción, agente analista y chatbot |
 | Mes 4 | Escenarios + seguridad + Docker | Simulador "qué pasaría si", recomendaciones de IA, seguridad completa y contenedores para todos los servicios |
@@ -173,6 +172,10 @@ Las fechas son orientativas, no estrictas.
 
 ## 11. Estado actual
 
-**Mes 1 en curso.** Construyendo la base técnica: repositorio, estructura del
-proyecto, base de datos en Docker y documentación. Siguiente: esqueleto del
-servidor y de la web, y diseño de las tablas.
+**Mes 1, Semana 4 terminada.** Hecho: repositorio y estructura, base de datos
+(esquemas `gestion` y `analitica`) con migración y datos de ejemplo, los tres
+servicios arrancando, y cuentas + sesiones + negocios del dueño + primera
+interfaz privada (registro, inicio de sesión, lista de negocios, panel vacío).
+Pendiente del Mes 1: recorrido completo contra PostgreSQL real, ronda de
+pruebas e integración continua mínima. Detalle en
+[plan-mes-1-y-2.md](plan-mes-1-y-2.md) y en el README.

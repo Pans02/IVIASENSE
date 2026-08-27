@@ -40,33 +40,30 @@ Respuesta de registro / inicio / refresco:
 
 ## Negocios
 
-Todas requieren token de acceso. Las que actúan sobre un negocio concreto
-comprueban antes que la persona tiene acceso a él (aislamiento); las de
-escritura exigen además rol **administrador** en ese negocio.
+Cada negocio pertenece a **una sola persona** (su dueño). No hay usuarios
+invitados ni roles dentro del negocio. Todas las rutas requieren token de
+acceso; las que actúan sobre un negocio concreto comprueban antes que ese
+negocio es de quien hace la petición.
 
-| Método | Ruta | Rol | Descripción |
-|---|---|---|---|
-| GET | `/api/negocios` | miembro | Lista los negocios de la persona con su rol. |
-| POST | `/api/negocios` | — | Crea un negocio; quien lo crea queda como administrador. |
-| GET | `/api/negocios/:idNegocio` | miembro | Datos del negocio. |
-| PATCH | `/api/negocios/:idNegocio` | administrador | Edita nombre, sector, descripción o configuración. |
-| GET | `/api/negocios/:idNegocio/usuarios` | miembro | Lista de miembros y sus roles. |
-| POST | `/api/negocios/:idNegocio/usuarios` | administrador | `{ correo, rol }`. La persona debe estar registrada. |
-| PATCH | `/api/negocios/:idNegocio/usuarios/:idUsuario` | administrador | `{ rol }`. |
-| DELETE | `/api/negocios/:idNegocio/usuarios/:idUsuario` | administrador | Quita el acceso. |
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/negocios` | Lista los negocios de la persona. |
+| POST | `/api/negocios` | Crea un negocio a su nombre. `{ nombre, sector?, descripcion? }`. |
+| GET | `/api/negocios/:idNegocio` | Datos del negocio. |
+| PATCH | `/api/negocios/:idNegocio` | Edita nombre, sector, descripción o configuración. |
+| DELETE | `/api/negocios/:idNegocio` | Elimina el negocio y sus datos. |
 
-Un negocio nunca puede quedarse sin ningún administrador: cambiar el rol o
-quitar al último administrador devuelve `409 conflicto`.
+Si el negocio no existe **o es de otra persona**, la respuesta es la misma:
+`404 no_encontrado` (nunca se revela la existencia de negocios ajenos).
 
 ## Cadena de comprobaciones por petición
 
 1. `autenticado`: valida el token de acceso y carga `req.usuario`.
-2. `contextoNegocio`: busca `usuario_negocio` para `:idNegocio`; si no existe,
-   `404` (mismo error que si el negocio no existe: no se filtra su existencia).
-   Guarda `req.negocio` y `req.rolEnNegocio`.
-3. `exigeRolNegocio("administrador")`: comprueba el rol.
-4. Toda consulta de datos del negocio filtra por `idNegocio`.
-5. Las acciones sensibles se registran en `auditoria` y en `historial_negocio`.
+2. `negocioPropio`: busca el negocio `:idNegocio`; si no existe o su
+   `id_propietario` no es `req.usuario.id`, responde `404` (mismo error en
+   ambos casos). Guarda `req.negocio`.
+3. Toda consulta de datos del negocio filtra por `idNegocio`.
+4. Las acciones sensibles se registran en `auditoria` y en `historial_negocio`.
 
 ## Pendiente (endurecimiento posterior, ver decisión 0004)
 

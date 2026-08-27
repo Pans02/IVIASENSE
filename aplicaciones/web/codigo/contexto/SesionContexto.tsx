@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type {
-  NegocioConRol,
+  NegocioResumen,
   RespuestaAcceso,
   RespuestaSesion,
   UsuarioPublico,
@@ -27,8 +27,8 @@ const CLAVE_NEGOCIO = "iviasense.negocioActivo";
 interface ValorSesion {
   cargando: boolean;
   usuario: UsuarioPublico | null;
-  negocios: NegocioConRol[];
-  negocioActivo: NegocioConRol | null;
+  negocios: NegocioResumen[];
+  negocioActivo: NegocioResumen | null;
   elegirNegocio: (idNegocio: string) => void;
   iniciarSesion: (correo: string, clave: string) => Promise<void>;
   registrarse: (
@@ -45,7 +45,7 @@ const Contexto = createContext<ValorSesion | null>(null);
 export function SesionProvider({ children }: { children: ReactNode }) {
   const [cargando, setCargando] = useState(true);
   const [usuario, setUsuario] = useState<UsuarioPublico | null>(null);
-  const [negocios, setNegocios] = useState<NegocioConRol[]>([]);
+  const [negocios, setNegocios] = useState<NegocioResumen[]>([]);
   const [idNegocioActivo, setIdNegocioActivo] = useState<string | null>(() => {
     try {
       return localStorage.getItem(CLAVE_NEGOCIO);
@@ -132,7 +132,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   }, [limpiar]);
 
   const recargarNegocios = useCallback(async () => {
-    setNegocios(await pedir<NegocioConRol[]>("/negocios"));
+    setNegocios(await pedir<NegocioResumen[]>("/negocios"));
   }, []);
 
   const negocioActivo = useMemo(() => {

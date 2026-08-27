@@ -1,9 +1,6 @@
 // Tipos compartidos entre la web y el servidor.
 // Tener una sola definicion evita que se desincronicen.
 
-/** Rol de una persona dentro de un negocio concreto. */
-export type RolNegocio = "administrador" | "consulta";
-
 /** Rol general en la plataforma (para el futuro; por ahora todos "normal"). */
 export type RolGeneral = "normal" | "soporte";
 
@@ -48,13 +45,12 @@ export interface UsuarioPublico {
   rolGeneral: RolGeneral;
 }
 
-/** Un negocio al que la persona tiene acceso, con su rol en el. */
-export interface NegocioConRol {
+/** Un negocio del que la persona es dueña. */
+export interface NegocioResumen {
   id: string;
   nombre: string;
   sector: string | null;
   descripcion: string | null;
-  rolEnNegocio: RolNegocio;
 }
 
 /** Respuesta al registrarse o iniciar sesion. */
@@ -69,14 +65,5 @@ export interface RespuestaAcceso {
 /** Respuesta de "quien soy": la persona y sus negocios. */
 export interface RespuestaSesion {
   usuario: UsuarioPublico;
-  negocios: NegocioConRol[];
-}
-
-/** Un miembro de un negocio (para la pantalla de gestion de usuarios). */
-export interface MiembroNegocio {
-  idUsuario: string;
-  nombre: string;
-  correo: string;
-  rolEnNegocio: RolNegocio;
-  fechaAsignacion: string;
+  negocios: NegocioResumen[];
 }

@@ -90,29 +90,18 @@ async function crearEjemplo(): Promise<void> {
   });
 
   let negocio = await prisma.negocio.findFirst({
-    where: { nombre: "Tienda de ejemplo" },
+    where: { nombre: "Tienda de ejemplo", idPropietario: usuario.id },
   });
   if (!negocio) {
     negocio = await prisma.negocio.create({
       data: {
+        idPropietario: usuario.id,
         nombre: "Tienda de ejemplo",
         sector: "Comercio",
         descripcion: "Negocio de demostracion para probar el panel",
       },
     });
   }
-
-  await prisma.usuarioNegocio.upsert({
-    where: {
-      idUsuario_idNegocio: { idUsuario: usuario.id, idNegocio: negocio.id },
-    },
-    update: {},
-    create: {
-      idUsuario: usuario.id,
-      idNegocio: negocio.id,
-      rolNegocio: "administrador",
-    },
-  });
 
   // Copia del negocio en el modelo analitico.
   await prisma.dimNegocio.upsert({

@@ -2,7 +2,7 @@
 // Las rutas se encargan de las cookies y del formato HTTP; aqui solo datos.
 
 import type {
-  NegocioConRol,
+  NegocioResumen,
   RespuestaSesion,
   UsuarioPublico,
 } from "@iviasense/tipos";
@@ -195,22 +195,21 @@ export async function cerrarSesion(
   });
 }
 
-/** La persona y la lista de negocios a los que tiene acceso. */
+/** La persona y sus negocios. */
 export async function sesionActual(idUsuario: string): Promise<RespuestaSesion> {
   const usuario = await prisma.usuario.findUnique({
     where: { id: idUsuario },
     include: {
-      negocios: { include: { negocio: true } },
+      negocios: { orderBy: { fechaCreacion: "asc" } },
     },
   });
   if (!usuario) throw new ErrorNoAutenticado();
 
-  const negocios: NegocioConRol[] = usuario.negocios.map((un) => ({
-    id: un.negocio.id,
-    nombre: un.negocio.nombre,
-    sector: un.negocio.sector,
-    descripcion: un.negocio.descripcion,
-    rolEnNegocio: un.rolNegocio,
+  const negocios: NegocioResumen[] = usuario.negocios.map((n) => ({
+    id: n.id,
+    nombre: n.nombre,
+    sector: n.sector,
+    descripcion: n.descripcion,
   }));
 
   return { usuario: aPublico(usuario), negocios };

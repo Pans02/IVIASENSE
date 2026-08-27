@@ -5,6 +5,10 @@ Excel, CSV o bases de datos, los centralicen y obtengan un panel con informació
 clara, además de un asistente de inteligencia artificial que responde preguntas
 en lenguaje sencillo, hace predicciones y sugiere acciones.
 
+**Es una herramienta de apoyo para tomar decisiones, no un sistema para
+administrar o gestionar el negocio.** Solo entra el **dueño**: cada persona ve
+únicamente sus propios negocios. No hay usuarios invitados ni roles compartidos.
+
 > Este proyecto es la parte práctica de una tesis. La descripción completa está
 > en [documentacion/ficha-del-proyecto.md](documentacion/ficha-del-proyecto.md).
 
@@ -18,44 +22,173 @@ panel → el dueño decide.
 
 | Carpeta | Contenido |
 |---|---|
-| `aplicaciones/web/` | Interfaz web (React). Lo que ve y usa el dueño del negocio. |
-| `aplicaciones/servidor/` | Servidor y API (Node + Express + TypeScript). Usuarios, negocios, archivos, seguridad. |
-| `aplicaciones/analisis/` | Servicio de datos (Python). Limpieza de datos, cálculo de indicadores y los agentes de IA. |
-| `compartido/` | Código compartido entre la web y el servidor (tipos y contratos de la API). |
-| `base-de-datos/` | Vistas SQL de análisis y datos iniciales (calendario, ejemplos). |
+| `aplicaciones/web/` | Interfaz web (React + Vite + TypeScript). Lo que ve y usa el dueño. |
+| `aplicaciones/servidor/` | Servidor y API (Node + Express + TypeScript). Cuentas, sesiones, negocios, seguridad. |
+| `aplicaciones/analisis/` | Servicio de datos (Python + FastAPI). Limpieza de datos, indicadores y agentes de IA. |
+| `compartido/` | Código compartido entre la web y el servidor (tipos de la API). |
+| `base-de-datos/` | Vistas SQL de análisis y datos iniciales. |
 | `docker/` | Definiciones de contenedores. |
-| `documentacion/` | Ficha del proyecto, decisiones tomadas, arquitectura y modelo de datos. |
+| `documentacion/` | Ficha del proyecto, decisiones, arquitectura, modelo de datos y [rutas de la API](documentacion/api.md). |
 
-## Poner en marcha (desarrollo)
+---
 
-Requisitos: Docker Desktop. (Para el modo manual: Node 20+ y Python 3.11+.)
+## Cómo arrancar el sistema
+
+### Opción 1 — Un solo comando (Docker)
+
+Requisito: **Docker Desktop** instalado y funcionando.
 
 ```bash
 cp .env.ejemplo .env
-docker compose up --build
+docker compose up --build      # la primera vez
+docker compose up              # las siguientes
+docker compose down            # para parar
 ```
 
-Con eso arrancan la web (http://localhost:5173), el servidor
-(http://localhost:4000), el servicio de análisis (http://localhost:8000), la
-base de datos y su visor (http://localhost:8080). El servidor aplica las
-migraciones y carga datos de ejemplo al arrancar.
+Levanta todo en la misma red:
 
-Usuario de ejemplo: `demo@iviasense.local` / `demo12345`
+| Servicio | Dirección |
+|---|---|
+| Web (interfaz) | http://localhost:5173 |
+| Servidor / API | http://localhost:4000/api/estado |
+| Servicio de análisis | http://localhost:8000/estado |
+| Visor de la base de datos (Adminer) | http://localhost:8080 |
 
-Guía completa (y el modo manual sin Docker): [documentacion/como-ejecutar.md](documentacion/como-ejecutar.md).
-Rutas de la API: [documentacion/api.md](documentacion/api.md).
+El servidor, al arrancar, **aplica las migraciones** y **carga los datos de
+ejemplo** solo. Usuario de ejemplo: `demo@iviasense.local` / `demo12345`.
 
-Pruebas: `npm run pruebas` (web y servidor) · `pytest` dentro de `aplicaciones/analisis`.
+### Opción 2 — Manual (sin Docker para las aplicaciones)
+
+Solo la base de datos necesita Docker (o un PostgreSQL local).
+
+```bash
+cp .env.ejemplo .env
+docker compose up -d base-de-datos visor-base-de-datos   # o: npm run base-de-datos
+npm install
+npm run datos-iniciales        # migraciones + datos de ejemplo
+npm run servidor               # http://localhost:4000
+npm run web                    # en otra terminal, http://localhost:5173
+```
+
+Servicio de análisis (Python), en otra terminal:
+
+```bash
+cd aplicaciones/analisis
+python -m venv .venv
+.venv\Scripts\activate         # Windows
+pip install -r requisitos.txt
+uvicorn codigo.api.principal:app --reload --port 8000
+```
+
+Guía detallada: [documentacion/como-ejecutar.md](documentacion/como-ejecutar.md).
+
+### Comprobaciones
+
+```bash
+npm run revisar-tipos          # TypeScript (servidor + web)
+npm run pruebas                # pruebas de servidor y web
+cd aplicaciones/analisis && pytest
+```
+
+> Nota: en la máquina de desarrollo actual Docker Desktop ha estado inestable.
+> Las tres imágenes se construyen bien; si `docker compose up` falla, usa la
+> Opción 2 mientras tanto. La puerta de calidad son `revisar-tipos` + `pruebas`.
+
+---
+
+## Lo que hay hecho — Meses 1 y 2
+
+### Mes 1 — Base de la plataforma
+
+**Semana 1 — Estructura y documentación**
+- [x] Repositorio Git y estructura de carpetas del proyecto.
+- [x] Base de datos PostgreSQL en Docker + visor web.
+- [x] Documentación: ficha del proyecto, decisiones, arquitectura, modelo de datos.
+- [ ] Backlog RF-01…RF-18 en GitHub (pendiente del remoto).
+
+**Semana 2 — Esqueletos que arrancan**
+- [x] Servidor Node + Express + TypeScript: configuración validada, manejo
+      central de errores, registro de eventos, cabeceras de seguridad (Helmet),
+      CORS con lista blanca, `/api/estado`.
+- [x] Web React + Vite + TypeScript: Tailwind 4 con tokens de marca, enrutado,
+      cliente de API, animaciones, página de inicio.
+- [x] Servicio de análisis Python + FastAPI: esqueleto con `/estado`.
+- [x] Los tres arrancan, responden y tienen una prueba automática.
+
+**Semana 3 — Base de datos y migraciones**
+- [x] Esquema `gestion` completo (usuarios, sesiones, intentos_login, negocios,
+      fuentes, archivos, importaciones, datos_en_bruto, procesos,
+      historial_negocio, auditoria, conversaciones, mensajes).
+- [x] Esquema `analitica` (dim_tiempo, dim_negocio, dim_producto, fact_ventas).
+- [x] Prisma conectado, primera migración creada y aplicada.
+- [x] Datos iniciales repetibles: calendario 2023–2027, dueño y negocio de
+      ejemplo, productos y ventas de muestra.
+- [x] `/api/estado` comprueba la base de datos; `/api/estado/resumen` cuenta
+      filas (solo desarrollo).
+- [x] Arranque con un solo comando (`docker compose up --build`).
+
+**Semana 4 — Cuentas, negocios y primera interfaz**
+- [x] Registro, inicio, cierre y refresco de sesión. Token de acceso corto
+      (JWT, cabecera Authorization) + token de refresco opaco en cookie
+      httpOnly SameSite=Strict, con hash en la tabla `sesiones` y rotación en
+      cada refresco.
+- [x] Límite de intentos de inicio de sesión: bloqueo temporal por cuenta +
+      registro con IP en `intentos_login` + freno por IP para registro/inicio.
+- [x] Comprobaciones de seguridad por petición: `autenticado` (usuario) →
+      `negocioPropio` (el negocio es del dueño; **aislamiento en un solo sitio**).
+- [x] **Un solo tipo de usuario: el dueño.** Cada persona solo ve y usa sus
+      propios negocios. Sin invitaciones ni roles dentro del negocio.
+- [x] Endpoints de negocios: listar los míos, crear, ver, editar y eliminar
+      (`GET/POST /api/negocios`, `GET/PATCH/DELETE /api/negocios/:id`) y
+      `GET /api/acceso/yo`.
+- [x] Interfaz: iniciar sesión, registro, lista de negocios con creación,
+      selector de negocio activo, panel vacío. Rutas protegidas y renovación de
+      sesión transparente.
+- [x] Auditoría (`auditoria`) e historial (`historial_negocio`) de: registro,
+      inicio de sesión y crear/editar/eliminar negocio.
+- [x] Pruebas: tokens, validación de datos y protección de rutas (servidor);
+      render de la interfaz pública (web). Verde sin base de datos.
+
+**Cierre de Mes 1**
+- [ ] Recorrido completo: registrar → iniciar sesión → crear negocio →
+      cambiar de negocio → ver panel vacío (probado contra PostgreSQL real).
+- [ ] Ronda de pruebas del Mes 1.
+- [ ] Integración continua mínima.
+
+### Mes 2 — Datos + panel  *(no empezado)*
+
+**Semana 5 — Carga de archivos**
+- [ ] Subida de Excel y CSV.
+- [ ] Validación del archivo (formato, tamaño, estructura, columnas).
+- [ ] Guardado en `archivos` (con hash y ubicación) e `importaciones`.
+- [ ] Detección de columnas y volcado a `datos_en_bruto`.
+- [ ] Pantalla de "resultado de la importación".
+
+**Semana 6 — Limpieza de datos (ETL)**
+- [ ] Servicio de análisis: `POST /etl/ejecutar`.
+- [ ] Limpieza, validación, normalización y transformación con Pandas.
+- [ ] Carga de dimensiones y de `fact_ventas`.
+- [ ] Actualización de `procesos` e `importaciones`.
+
+**Semana 7 — Motor de indicadores**
+- [ ] Vistas SQL de análisis.
+- [ ] Endpoints de indicadores: ingresos, gastos, ganancia/pérdida, márgenes,
+      productos más y menos vendidos, tendencias. Todos filtrados por negocio.
+
+**Semana 8 — Panel**
+- [ ] Panel en React con Recharts: tarjetas de indicadores, gráficos, filtros
+      (fechas, producto), tablas y alertas.
+
+**Cierre de Mes 2**
+- [ ] Recorrido completo: subir CSV → limpieza → indicadores → panel.
+- [ ] Ronda de pruebas del Mes 2.
+
+Plan detallado: [documentacion/plan-mes-1-y-2.md](documentacion/plan-mes-1-y-2.md).
+
+---
 
 ## Metodología
 
 Desarrollo **incremental basado en RUP**: cada mes se entrega algo que funciona y
-se ajusta con el usuario. Ver [documentacion/decisiones/0001-metodologia.md](documentacion/decisiones/0001-metodologia.md).
-
-## Estado actual
-
-Mes 1, Semana 4 — ya se puede registrar una cuenta, iniciar sesión, crear
-negocios, invitar personas con roles (administrador / consulta) y ver un panel
-vacío. Autenticación con tokens, límite de intentos de inicio de sesión y
-aislamiento entre negocios en cada petición.
-Ver [documentacion/plan-mes-1-y-2.md](documentacion/plan-mes-1-y-2.md).
+se ajusta con el usuario. Ver
+[documentacion/decisiones/0001-metodologia.md](documentacion/decisiones/0001-metodologia.md).

@@ -8,9 +8,6 @@ CREATE SCHEMA IF NOT EXISTS "gestion";
 CREATE TYPE "gestion"."RolGeneral" AS ENUM ('normal', 'soporte');
 
 -- CreateEnum
-CREATE TYPE "gestion"."RolNegocio" AS ENUM ('administrador', 'consulta');
-
--- CreateEnum
 CREATE TYPE "gestion"."EstadoProceso" AS ENUM ('pendiente', 'en_curso', 'completado', 'error');
 
 -- CreateEnum
@@ -59,6 +56,7 @@ CREATE TABLE "gestion"."intentos_login" (
 -- CreateTable
 CREATE TABLE "gestion"."negocios" (
     "id" TEXT NOT NULL,
+    "id_propietario" TEXT NOT NULL,
     "nombre" TEXT NOT NULL,
     "sector" TEXT,
     "descripcion" TEXT,
@@ -67,16 +65,6 @@ CREATE TABLE "gestion"."negocios" (
     "configuracion" JSONB NOT NULL DEFAULT '{}',
 
     CONSTRAINT "negocios_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
-CREATE TABLE "gestion"."usuario_negocio" (
-    "id_usuario" TEXT NOT NULL,
-    "id_negocio" TEXT NOT NULL,
-    "rol_negocio" "gestion"."RolNegocio" NOT NULL,
-    "fecha_asignacion" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "usuario_negocio_pkey" PRIMARY KEY ("id_usuario","id_negocio")
 );
 
 -- CreateTable
@@ -272,7 +260,7 @@ CREATE INDEX "sesiones_id_usuario_idx" ON "gestion"."sesiones"("id_usuario");
 CREATE INDEX "intentos_login_correo_fecha_idx" ON "gestion"."intentos_login"("correo", "fecha");
 
 -- CreateIndex
-CREATE INDEX "usuario_negocio_id_negocio_idx" ON "gestion"."usuario_negocio"("id_negocio");
+CREATE INDEX "negocios_id_propietario_idx" ON "gestion"."negocios"("id_propietario");
 
 -- CreateIndex
 CREATE INDEX "fuentes_id_negocio_idx" ON "gestion"."fuentes"("id_negocio");
@@ -317,10 +305,7 @@ CREATE INDEX "fact_ventas_id_producto_idx" ON "analitica"."fact_ventas"("id_prod
 ALTER TABLE "gestion"."sesiones" ADD CONSTRAINT "sesiones_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "gestion"."usuarios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "gestion"."usuario_negocio" ADD CONSTRAINT "usuario_negocio_id_usuario_fkey" FOREIGN KEY ("id_usuario") REFERENCES "gestion"."usuarios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "gestion"."usuario_negocio" ADD CONSTRAINT "usuario_negocio_id_negocio_fkey" FOREIGN KEY ("id_negocio") REFERENCES "gestion"."negocios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "gestion"."negocios" ADD CONSTRAINT "negocios_id_propietario_fkey" FOREIGN KEY ("id_propietario") REFERENCES "gestion"."usuarios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "gestion"."fuentes" ADD CONSTRAINT "fuentes_id_negocio_fkey" FOREIGN KEY ("id_negocio") REFERENCES "gestion"."negocios"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -363,3 +348,4 @@ ALTER TABLE "analitica"."fact_ventas" ADD CONSTRAINT "fact_ventas_id_negocio_fke
 
 -- AddForeignKey
 ALTER TABLE "analitica"."fact_ventas" ADD CONSTRAINT "fact_ventas_id_producto_fkey" FOREIGN KEY ("id_producto") REFERENCES "analitica"."dim_producto"("id_producto") ON DELETE RESTRICT ON UPDATE CASCADE;
+

@@ -10,11 +10,14 @@ pasa. Está pensado para escribir con seguridad y mantener la consistencia.
 
 | Tabla | Para qué | Campos principales |
 |---|---|---|
-| `usuarios` | Personas que entran al sistema | id, nombre, correo, clave_hash, rol_general, estado, fecha_creacion, intentos_fallidos, bloqueado_hasta |
+| `usuarios` | Personas que entran al sistema (dueños) | id, nombre, correo, clave_hash, rol_general, estado, fecha_creacion, intentos_fallidos, bloqueado_hasta |
 | `sesiones` | Tokens de refresco activos (para poder revocarlos) | id, id_usuario, hash_token, dispositivo, ip, fecha_creacion, fecha_expira, revocada |
 | `intentos_login` | Registro de intentos de inicio de sesión (límite y auditoría) | id, correo, ip, exito, fecha |
-| `negocios` | Cada negocio / tienda / mini-empresa | id, nombre, sector, descripcion, fecha_creacion, estado, configuracion (JSON) |
-| `usuario_negocio` | Qué usuario tiene acceso a qué negocio y con qué rol | id_usuario, id_negocio, rol_negocio (administrador / consulta), fecha_asignacion |
+| `negocios` | Cada negocio / tienda / mini-empresa. Pertenece a un solo dueño | id, **id_propietario**, nombre, sector, descripcion, fecha_creacion, estado, configuracion (JSON) |
+
+> **Un solo tipo de usuario.** Cada negocio tiene un `id_propietario` y solo su
+> dueño puede verlo. No hay usuarios invitados ni roles dentro del negocio, así
+> que **no existe la tabla `usuario_negocio`** del diagrama original.
 
 ### Fuentes y archivos
 
@@ -43,8 +46,8 @@ pasa. Está pensado para escribir con seguridad y mantener la consistencia.
 ## Aislamiento
 
 Casi todas las tablas llevan `id_negocio` (directo o a través de una relación).
-Toda consulta se filtra por el `id_negocio` del usuario autenticado, comprobado
-contra `usuario_negocio`.
+En cada petición se comprueba que el `negocios.id_propietario` es el usuario
+autenticado, y toda consulta se filtra por ese `id_negocio`.
 
 ## Diferencias respecto al diagrama original de la tesis
 
@@ -52,3 +55,5 @@ contra `usuario_negocio`.
 - Se añaden: `sesiones`, `intentos_login`, `conversaciones`, `mensajes`.
 - `usuarios` gana los campos `intentos_fallidos` y `bloqueado_hasta` para el
   límite de intentos de inicio de sesión.
+- **Se elimina `usuario_negocio`**: no hay usuarios compartidos. Cada negocio
+  guarda su `id_propietario` (un dueño por negocio).

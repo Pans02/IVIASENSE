@@ -15,8 +15,8 @@
   nuevo e invalida el anterior. Si llega uno ya usado, se revoca toda la familia
   de sesiones.
 - El **negocio activo no va en el token**: se pasa en cada petición (por la ruta)
-  y se valida contra la tabla `usuario_negocio`. Ese es el punto único donde se
-  aplica el aislamiento.
+  y se comprueba que su `id_propietario` es el usuario autenticado. Ese es el
+  punto único donde se aplica el aislamiento.
 
 ### Límite de intentos de inicio de sesión
 - **Por IP:** ventana deslizante (ej. 10 intentos por minuto); al superarla,
@@ -30,22 +30,29 @@
 - En el Mes 1 el contador vive en la base de datos; en el Mes 4 se puede mover a
   Redis y añadir CAPTCHA tras el umbral.
 
-### Permisos (RBAC)
-- Dos roles dentro de un negocio: **administrador** y **consulta**.
-- Cada endpoint declara el rol mínimo que necesita.
+### Permisos
+
+- **Un solo tipo de usuario: el dueño.** No hay usuarios invitados ni roles
+  dentro de un negocio. IVIASENSE es una herramienta de análisis y apoyo a la
+  decisión, no un sistema para administrar el negocio ni para que trabaje un
+  equipo.
+- Cada persona solo puede ver y usar **los negocios que ha creado**
+  (`negocios.id_propietario`). No existe la tabla `usuario_negocio`.
+- `rol_general` en `usuarios` (`normal` / `soporte`) queda reservado para
+  soporte de la plataforma; hoy todos son `normal`.
 
 ### Aislamiento entre negocios
-- Toda consulta a datos de un negocio filtra por `id_negocio`, forzado en la capa
-  de acceso a datos.
+- Toda consulta a datos de un negocio filtra por `id_negocio`, y el acceso a
+  ese negocio se comprueba antes contra `negocios.id_propietario`.
 - En el Mes 4 se añade una segunda barrera con reglas a nivel de fila (RLS) de
   PostgreSQL.
 
 ### Cadena de comprobaciones por petición
-1. Verificar el token de acceso y cargar el usuario.
-2. Buscar la relación usuario–negocio; si no existe, 403.
-3. Comprobar que el rol permite la acción.
-4. Inyectar `id_negocio` en todas las consultas.
-5. Registrar en auditoría las acciones sensibles.
+1. Verificar el token de acceso y cargar el usuario (`autenticado`).
+2. Buscar el negocio `:idNegocio`; si no existe o no es del usuario, `404`
+   (mismo error en ambos casos) — middleware `negocioPropio`.
+3. Inyectar `id_negocio` en todas las consultas.
+4. Registrar en auditoría e historial las acciones sensibles.
 
 ### Endurecimiento transversal
 - Cabeceras seguras (Helmet), CORS con lista blanca, límite de peticiones,

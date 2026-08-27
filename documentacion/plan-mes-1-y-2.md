@@ -9,11 +9,13 @@ Las fechas son orientativas.
 
 ## MES 1 — Base de la plataforma
 
-**Meta:** que se pueda registrar un usuario, iniciar sesión, crear negocios,
-asignar accesos con roles y ver una primera interfaz. Autenticación básica y
-límite de intentos de inicio de sesión.
+**Meta:** que el dueño de un negocio pueda registrarse, iniciar sesión, crear
+sus negocios y ver una primera interfaz. Autenticación básica y límite de
+intentos de inicio de sesión. **Un solo tipo de usuario (el dueño); no hay
+usuarios compartidos ni roles dentro del negocio** — IVIASENSE es una
+herramienta de análisis y apoyo, no de gestión.
 
-### Semana 1 — Estructura y documentación  ← ESTAMOS AQUÍ
+### Semana 1 — Estructura y documentación  ← HECHO
 - [x] Repositorio Git.
 - [x] Estructura de carpetas del proyecto.
 - [x] Base de datos PostgreSQL en Docker + visor.
@@ -33,8 +35,8 @@ límite de intentos de inicio de sesión.
 - [x] Los tres arrancan, responden y tienen una prueba automática cada uno.
 
 ### Semana 3 — Base de datos y migraciones  ← HECHO
-- [x] Esquema `gestion` completo: usuarios, sesiones, intentos_login, negocios,
-      usuario_negocio, fuentes, archivos, importaciones, datos_en_bruto,
+- [x] Esquema `gestion` completo: usuarios, sesiones, intentos_login, negocios
+      (con `id_propietario`), fuentes, archivos, importaciones, datos_en_bruto,
       procesos, historial_negocio, auditoria, conversaciones, mensajes.
 - [x] Esquema `analitica` mínimo: `dim_tiempo`, `dim_negocio`, `dim_producto`,
       `fact_ventas`.
@@ -48,27 +50,27 @@ límite de intentos de inicio de sesión.
       servidor, análisis y base de datos, aplica migraciones y carga datos.
       Ver [como-ejecutar.md](como-ejecutar.md).
 
-### Semana 4 — Usuarios, negocios y primera interfaz  ← HECHO
+### Semana 4 — Cuentas, negocios y primera interfaz  ← HECHO
 - [x] Registro, inicio de sesión, cierre de sesión, refresco de sesión.
       Token de acceso corto (JWT, cabecera Authorization) + token de refresco
-      largo y opaco (cookie httpOnly, hash en la tabla `sesiones`, rotación en
-      cada refresco).
+      largo y opaco (cookie httpOnly SameSite=Strict, hash en la tabla
+      `sesiones`, rotación en cada refresco).
 - [x] Límite de intentos de inicio de sesión: contador y bloqueo temporal por
-      cuenta (`usuarios.intentos_fallidos` / `bloqueado_hasta`) y registro
-      completo con IP en `intentos_login`.
+      cuenta (`usuarios.intentos_fallidos` / `bloqueado_hasta`), registro
+      completo con IP en `intentos_login` y freno por IP en registro/inicio.
 - [x] Comprobaciones de seguridad por petición: middleware `autenticado`
-      (usuario) → `contextoNegocio` (acceso al negocio + aislamiento en un solo
-      sitio) → `exigeRolNegocio` (rol).
-- [x] Endpoints: `GET/POST /api/negocios`, `GET/PATCH /api/negocios/:id`,
-      `GET/POST /api/negocios/:id/usuarios`,
-      `PATCH/DELETE /api/negocios/:id/usuarios/:idUsuario`,
-      `GET /api/acceso/yo`. Salvaguarda de "al menos un administrador".
+      (usuario) → `negocioPropio` (el negocio es del dueño; **aislamiento en un
+      solo sitio**).
+- [x] **Un solo tipo de usuario: el dueño.** Cada persona solo ve y usa los
+      negocios que ha creado. Sin invitaciones ni roles dentro del negocio.
+      `negocios.id_propietario` sustituye a la antigua tabla `usuario_negocio`.
+- [x] Endpoints: `GET/POST /api/negocios`, `GET/PATCH/DELETE /api/negocios/:id`,
+      `GET /api/acceso/yo`.
 - [x] Interfaz: inicio de sesión, registro, lista de negocios con creación,
-      selector de negocio activo (barra superior + `localStorage`), gestión de
-      usuarios del negocio (añadir, cambiar rol, quitar) y panel vacío.
-      Rutas protegidas y renovación de sesión transparente.
+      selector de negocio activo (barra superior + `localStorage`) y panel
+      vacío. Rutas protegidas y renovación de sesión transparente.
 - [x] Registro en auditoría (`auditoria`) e historial (`historial_negocio`) de:
-      registro, inicio de sesión, crear/editar negocio y cambios de miembros.
+      registro, inicio de sesión y crear/editar/eliminar negocio.
 - [x] Pruebas: tokens, validación de datos de acceso y protección de rutas
       (servidor); render de la interfaz pública (web). Verde sin base de datos.
 

@@ -25,13 +25,6 @@ enum RolGeneral {
   @@schema("gestion")
 }
 
-enum RolNegocio {
-  administrador
-  consulta
-
-  @@schema("gestion")
-}
-
 enum EstadoProceso {
   pendiente
   en_curso
@@ -48,7 +41,8 @@ enum AutorMensaje {
   @@schema("gestion")
 }
 
-/// Personas que entran al sistema.
+/// Personas que entran al sistema. Cada persona es dueña de sus negocios;
+/// no se comparten con nadie mas.
 model Usuario {
   id               String     @id @default(cuid())
   nombre           String
@@ -62,7 +56,7 @@ model Usuario {
   bloqueadoHasta   DateTime?  @map("bloqueado_hasta")
 
   sesiones       Sesion[]
-  negocios       UsuarioNegocio[]
+  negocios       Negocio[]
   auditorias     Auditoria[]
   conversaciones Conversacion[]
 
@@ -101,9 +95,11 @@ model IntentoLogin {
   @@schema("gestion")
 }
 
-/// Cada negocio / tienda / mini-empresa.
+/// Cada negocio / tienda / mini-empresa. Pertenece a una sola persona (su
+/// dueño), que es la unica que puede verlo y usarlo.
 model Negocio {
   id            String   @id @default(cuid())
+  idPropietario String   @map("id_propietario")
   nombre        String
   sector        String?
   descripcion   String?
@@ -111,30 +107,15 @@ model Negocio {
   estado        String   @default("activo")
   configuracion Json     @default("{}")
 
-  usuarios       UsuarioNegocio[]
+  propietario    Usuario            @relation(fields: [idPropietario], references: [id], onDelete: Cascade)
   fuentes        Fuente[]
   archivos       Archivo[]
   procesos       Proceso[]
   historial      HistorialNegocio[]
   conversaciones Conversacion[]
 
+  @@index([idPropietario])
   @@map("negocios")
-  @@schema("gestion")
-}
-
-/// Que usuario tiene acceso a que negocio y con que rol.
-model UsuarioNegocio {
-  idUsuario       String     @map("id_usuario")
-  idNegocio       String     @map("id_negocio")
-  rolNegocio      RolNegocio @map("rol_negocio")
-  fechaAsignacion DateTime   @default(now()) @map("fecha_asignacion")
-
-  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
-  negocio Negocio @relation(fields: [idNegocio], references: [id], onDelete: Cascade)
-
-  @@id([idUsuario, idNegocio])
-  @@index([idNegocio])
-  @@map("usuario_negocio")
   @@schema("gestion")
 }
 
