@@ -1,7 +1,7 @@
 // Lee y valida las variables de entorno una sola vez, al arrancar.
 // Si falta algo obligatorio, el servidor no arranca y avisa claramente.
 
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config as cargarEnv } from "dotenv";
 import { z } from "zod";
@@ -9,7 +9,8 @@ import { z } from "zod";
 // El archivo .env vive en la raiz del repositorio.
 // (codigo/configuracion -> codigo -> servidor -> aplicaciones -> raiz)
 const aqui = dirname(fileURLToPath(import.meta.url));
-cargarEnv({ path: resolve(aqui, "../../../../.env") });
+const raizRepo = resolve(aqui, "../../../..");
+cargarEnv({ path: resolve(raizRepo, ".env") });
 
 const esquema = z.object({
   ENTORNO: z
@@ -82,7 +83,11 @@ export const config = {
   analisisUrl: datos.ANALISIS_URL,
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
   confiarEnProxy: datos.CONFIAR_EN_PROXY,
-  carpetaAlmacenamiento: datos.CARPETA_ALMACENAMIENTO,
+  // Si la ruta es relativa, se resuelve desde la raiz del repo, para que el
+  // servicio de analisis (Python) lea los archivos de la misma carpeta.
+  carpetaAlmacenamiento: isAbsolute(datos.CARPETA_ALMACENAMIENTO)
+    ? datos.CARPETA_ALMACENAMIENTO
+    : resolve(raizRepo, datos.CARPETA_ALMACENAMIENTO),
   maxArchivoBytes: datos.MAX_ARCHIVO_MB * 1024 * 1024,
 
   // --- Sesiones ---

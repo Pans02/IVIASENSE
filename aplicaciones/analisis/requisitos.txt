@@ -13,9 +13,8 @@ pydantic-settings>=2.7,<3
 pytest>=8.3,<9
 httpx>=0.28,<0.29
 
-# --- Datos (se usan desde la Semana 6 del Mes 2) ---
-# Se activan cuando empiece la limpieza de datos (ETL):
-# pandas>=2.2
-# SQLAlchemy>=2.0
-# psycopg[binary]>=3.2
-# openpyxl>=3.1
+# --- Datos: limpieza (ETL) y carga al modelo analitico (Semana 6) ---
+pandas>=2.2,<3
+SQLAlchemy>=2.0,<3
+psycopg[binary]>=3.2,<4
+openpyxl>=3.1,<4

@@ -2,22 +2,23 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, CircleAlert } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Sparkles } from "lucide-react";
 import type { ImportacionDetalle } from "@iviasense/tipos";
 import { Cargando } from "../../componentes/Cargando";
-import { Aviso } from "../../componentes/Formulario";
+import { Aviso, Boton } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
 function kb(bytes: number): string {
-  return bytes < 1024 * 1024
-    ? `${Math.round(bytes / 1024)} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 export function ResultadoImportacion() {
   const { idNegocio = "", id = "" } = useParams();
   const [imp, setImp] = useState<ImportacionDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [procesando, setProcesando] = useState(false);
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -31,6 +32,23 @@ export function ResultadoImportacion() {
       setError(err instanceof ErrorPeticion ? err.message : "No se pudo cargar");
     }
   }, [idNegocio, id]);
+
+  async function procesar() {
+    setError(null);
+    setProcesando(true);
+    try {
+      setImp(
+        await pedir<ImportacionDetalle>(
+          `/negocios/${idNegocio}/importaciones/${id}/procesar`,
+          { method: "POST" },
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof ErrorPeticion ? err.message : "No se pudo procesar");
+    } finally {
+      setProcesando(false);
+    }
+  }
 
   useEffect(() => {
     cargar();
@@ -80,7 +98,11 @@ export function ResultadoImportacion() {
         )}
         <div>
           <p className="font-semibold">
-            {ok ? "Archivo leido correctamente" : "No se pudo leer el archivo"}
+            {imp.procesado
+              ? "Datos cargados al panel"
+              : ok
+                ? "Archivo leido correctamente"
+                : "No se pudo leer el archivo"}
           </p>
           {imp.observaciones && (
             <p className="mt-0.5 text-[0.88rem] text-[var(--texto-tenue)]">
@@ -89,6 +111,40 @@ export function ResultadoImportacion() {
           )}
         </div>
       </div>
+
+      {ok && !imp.procesado && (
+        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="text-[0.9rem] text-[var(--texto-tenue)]">
+            El siguiente paso limpia los datos y los carga al panel y al
+            asistente.
+          </p>
+          <Boton type="button" onClick={procesar} cargando={procesando}>
+            <Sparkles className="size-4" strokeWidth={2} />
+            Procesar y cargar
+          </Boton>
+        </div>
+      )}
+
+      {imp.procesado && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="tarjeta p-4">
+            <div className="text-[0.72rem] font-medium uppercase tracking-wide text-[var(--texto-debil)]">
+              Cargadas al panel
+            </div>
+            <div className="mt-1 font-mono text-[0.95rem] text-[var(--positivo)]">
+              {imp.registrosValidos.toLocaleString("es-ES")}
+            </div>
+          </div>
+          <div className="tarjeta p-4">
+            <div className="text-[0.72rem] font-medium uppercase tracking-wide text-[var(--texto-debil)]">
+              Filas descartadas
+            </div>
+            <div className="mt-1 font-mono text-[0.95rem]">
+              {imp.registrosError.toLocaleString("es-ES")}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {[

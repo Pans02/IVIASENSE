@@ -80,7 +80,12 @@ export function Panel() {
     );
   }
 
-  const conDatos = importaciones.some((i) => i.estado === "completado");
+  const procesadas = importaciones.filter((i) => i.procesado);
+  const ventasCargadas = procesadas.reduce(
+    (n, i) => n + i.registrosValidos,
+    0,
+  );
+  const conDatos = importaciones.length > 0;
   const ejemplos = [
     "El 70 % de tu ganancia viene de 4 productos.",
     "Las tardes de martes venden un 40 % menos.",
@@ -105,6 +110,20 @@ export function Panel() {
           </Link>
         </div>
       </div>
+
+      {ventasCargadas > 0 && (
+        <div className="tarjeta flex items-center gap-3 border-[color-mix(in_srgb,var(--positivo)_30%,var(--borde))] p-4">
+          <CheckCircle2
+            className="size-5 shrink-0 text-[var(--positivo)]"
+            strokeWidth={1.75}
+          />
+          <p className="text-[0.9rem]">
+            <b>{ventasCargadas.toLocaleString("es-ES")} ventas</b> cargadas al
+            modelo de datos. El panel de indicadores y los graficos llegan en la
+            Semana 8.
+          </p>
+        </div>
+      )}
 
       {!conDatos && (
         <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">

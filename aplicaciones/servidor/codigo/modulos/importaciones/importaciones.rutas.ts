@@ -17,6 +17,7 @@ import {
   crearImportacion,
   listarImportaciones,
   obtenerImportacion,
+  procesarImportacion,
 } from "./importaciones.servicio.js";
 
 const subida = multer({
@@ -82,6 +83,35 @@ rutasImportaciones.get(
   async (req, res, next) => {
     try {
       res.json(await obtenerImportacion(req.negocio!.id, req.params.id!));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasImportaciones.post(
+  "/negocios/:idNegocio/importaciones/:id/procesar",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      const detalle = await procesarImportacion(
+        req.negocio!.id,
+        req.params.id!,
+      );
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "procesar_importacion",
+        entidadAfectada: "importacion",
+        idEntidad: detalle.id,
+        ip: ipDe(req),
+        detalles: {
+          idNegocio: req.negocio!.id,
+          cargados: detalle.registrosValidos,
+          conError: detalle.registrosError,
+        },
+      });
+      res.json(detalle);
     } catch (error) {
       next(error);
     }

@@ -120,12 +120,22 @@ Seguridad del mes: validación de archivos.
 - [x] Endpoints `POST/GET /api/negocios/:id/importaciones[/:idImp]`; pruebas de
       lectura y de protección de rutas. Verificado de extremo a extremo.
 
-### Semana 6 — Limpieza de datos (ETL)
-- [ ] Servicio de análisis: ruta `POST /etl/ejecutar`.
-- [ ] Limpieza, validación, normalización y transformación con Pandas.
-- [ ] Carga de dimensiones y de `fact_ventas`.
-- [ ] Actualización de `procesos` e `importaciones`.
-- [ ] Contenedor del servicio de análisis en Docker.
+### Semana 6 — Limpieza de datos (ETL)  ← HECHO
+- [x] Servicio de análisis (Python): ruta `POST /etl/ejecutar` protegida con el
+      token entre servicios.
+- [x] Mapeo automático de columnas (sinónimos: fecha/producto/cantidad/precio/
+      costo/descuento/total) y detección de las que faltan.
+- [x] Limpieza con Pandas: números en varios formatos (`1.234,56`, `$1.500`),
+      fechas día/mes/año e ISO; filas sin fecha/producto/cantidad se descartan.
+- [x] Carga de `analitica.dim_producto`, `analitica.dim_negocio` y
+      `analitica.fact_ventas` (con ingreso, costo y margen calculados).
+- [x] Actualización de `importaciones` (`procesado`, `registros_validos`,
+      `registros_error`) y registro en `procesos` (tipo `etl`, resultado JSON).
+- [x] Botón "Procesar y cargar" en la web; el servidor Node orquesta la llamada.
+- [x] Pruebas del mapeo y de la limpieza (Python); verificado de extremo a
+      extremo con los tres servicios.
+- [ ] Contenedor del servicio de análisis en Docker (ya está el Dockerfile;
+      falta probarlo con Docker Desktop activo).
 
 ### Semana 7 — Motor de indicadores
 - [ ] Vistas SQL de análisis.

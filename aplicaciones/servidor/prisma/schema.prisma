@@ -185,6 +185,8 @@ model Importacion {
   registrosTotales Int           @default(0) @map("registros_totales")
   registrosValidos Int           @default(0) @map("registros_validos")
   registrosError   Int           @default(0) @map("registros_error")
+  // true cuando el ETL ya cargo los datos al modelo analitico.
+  procesado        Boolean       @default(false)
   observaciones    String?
 
   archivo Archivo       @relation(fields: [idArchivo], references: [id], onDelete: Cascade)

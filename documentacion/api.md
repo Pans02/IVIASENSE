@@ -77,11 +77,19 @@ Requieren sesión y ser dueño del negocio (`negocioPropio`).
 | POST | `/api/negocios/:idNegocio/importaciones` | Sube un archivo (`multipart/form-data`, campo `archivo`). `.csv`, `.xlsx`, `.xls`, hasta 10 MB. Devuelve el detalle con columnas y vista previa. |
 | GET | `/api/negocios/:idNegocio/importaciones` | Historial de importaciones del negocio. |
 | GET | `/api/negocios/:idNegocio/importaciones/:id` | Detalle: archivo, columnas detectadas, muestra de filas, estado. |
+| POST | `/api/negocios/:idNegocio/importaciones/:id/procesar` | Lanza el ETL: el servidor llama al servicio de análisis, que limpia el archivo y carga las ventas al modelo analítico. Idempotente. |
 
 Al subir: se valida el formato y el tamaño, se guarda el archivo en disco (con
 hash SHA-256), se registra en `archivos` e `importaciones`, se detectan las
-columnas y se vuelca una muestra a `datos_en_bruto`. La limpieza (ETL) y el
-cálculo de indicadores son la Semana 6.
+columnas y se vuelca una muestra a `datos_en_bruto`.
+
+Al procesar (Semana 6): el servidor Node hace `POST` a
+`ANALISIS_URL/etl/ejecutar` (con la cabecera `X-Token-Servicios`), y el servicio
+de análisis (Python + Pandas) mapea las columnas del usuario a los conceptos
+del modelo (fecha, producto, cantidad, precio, costo, descuento), limpia fila a
+fila, y carga `analitica.dim_producto`, `analitica.dim_negocio` y
+`analitica.fact_ventas`. Actualiza `importaciones` (`procesado`,
+`registros_validos`, `registros_error`) y registra el proceso en `procesos`.
 
 ## Cadena de comprobaciones por petición
 

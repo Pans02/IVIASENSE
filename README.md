@@ -178,10 +178,12 @@ cd aplicaciones/analisis && pytest
 - [x] Pantalla de "resultado de la importación" + historial en el Resumen.
 
 **Semana 6 — Limpieza de datos (ETL)**
-- [ ] Servicio de análisis: `POST /etl/ejecutar`.
-- [ ] Limpieza, validación, normalización y transformación con Pandas.
-- [ ] Carga de dimensiones y de `fact_ventas`.
-- [ ] Actualización de `procesos` e `importaciones`.
+- [x] Servicio de análisis (Python): `POST /etl/ejecutar` con token entre servicios.
+- [x] Mapeo automático de columnas + limpieza con Pandas (números y fechas en
+      varios formatos; filas incompletas se descartan).
+- [x] Carga de `dim_producto`, `dim_negocio` y `fact_ventas` (ingreso, costo,
+      margen). Actualiza `importaciones` y `procesos`.
+- [x] Botón "Procesar y cargar" en la web; verificado con los tres servicios.
 
 **Semana 7 — Motor de indicadores**
 - [ ] Vistas SQL de análisis.

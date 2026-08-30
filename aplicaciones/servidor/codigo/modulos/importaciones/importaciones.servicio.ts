@@ -29,6 +29,9 @@ function aResumen(i: {
   estado: string;
   fechaInicio: Date;
   registrosTotales: number;
+  registrosValidos: number;
+  registrosError: number;
+  procesado: boolean;
   archivo: { nombre: string; formato: string; tamano: number };
 }): ImportacionResumen {
   return {
@@ -39,6 +42,9 @@ function aResumen(i: {
     estado: i.estado as ImportacionResumen["estado"],
     fechaInicio: i.fechaInicio.toISOString(),
     registrosTotales: i.registrosTotales,
+    registrosValidos: i.registrosValidos,
+    registrosError: i.registrosError,
+    procesado: i.procesado,
   };
 }
 
@@ -128,6 +134,46 @@ export async function crearImportacion(
   }
 
   return obtenerImportacion(idNegocio, importacion.id);
+}
+
+/** Llama al servicio de analisis (Python) para limpiar y cargar la importacion. */
+export async function procesarImportacion(
+  idNegocio: string,
+  id: string,
+): Promise<ImportacionDetalle> {
+  const imp = await prisma.importacion.findFirst({
+    where: { id, archivo: { idNegocio } },
+    select: { id: true, estado: true, procesado: true },
+  });
+  if (!imp) throw new ErrorNoEncontrado("Importacion no encontrada");
+  if (imp.procesado) return obtenerImportacion(idNegocio, id);
+  if (imp.estado !== "completado") {
+    throw new ErrorDatosInvalidos("El archivo no se leyo correctamente");
+  }
+
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(`${config.analisisUrl}/etl/ejecutar`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Token-Servicios": config.tokenEntreServicios ?? "",
+      },
+      body: JSON.stringify({ id_importacion: id }),
+    });
+  } catch {
+    throw new ErrorDatosInvalidos(
+      "No se pudo contactar con el servicio de analisis. ¿Esta arrancado?",
+    );
+  }
+
+  if (!respuesta.ok) {
+    throw new ErrorDatosInvalidos(
+      `El servicio de analisis respondio ${respuesta.status}`,
+    );
+  }
+
+  return obtenerImportacion(idNegocio, id);
 }
 
 export async function listarImportaciones(

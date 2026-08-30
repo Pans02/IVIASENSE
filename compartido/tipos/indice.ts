@@ -120,6 +120,11 @@ export interface ImportacionResumen {
   estado: EstadoProceso;
   fechaInicio: string;
   registrosTotales: number;
+  /** Filas cargadas al modelo analitico y filas descartadas por el ETL. */
+  registrosValidos: number;
+  registrosError: number;
+  /** true si el ETL ya cargo los datos al panel. */
+  procesado: boolean;
 }
 
 /** Detalle de una importacion, con la vista previa del archivo. */
