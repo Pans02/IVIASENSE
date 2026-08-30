@@ -31,7 +31,17 @@ Prefijo: `/api`. Todas las respuestas son JSON. Los errores siguen la forma
 | POST | `/api/acceso/cierre` | — | Revoca la sesión actual. |
 | GET | `/api/acceso/yo` | — | Devuelve `{ usuario, negocios }`. Requiere token de acceso. |
 | PATCH | `/api/acceso/perfil` | `{ nombre?, correo? }` | Edita el perfil. Requiere token de acceso. |
-| POST | `/api/acceso/clave` | `{ claveActual, claveNueva }` | Cambia la contraseña y revoca las demás sesiones. Requiere token de acceso. |
+| POST | `/api/acceso/clave` | `{ claveActual, claveNueva }` | Cambia la contraseña y revoca las demás sesiones. Límite por IP. |
+| POST | `/api/acceso/2fa/iniciar` | — | Genera un secreto TOTP pendiente; devuelve `{ secreto, uri, qr }`. |
+| POST | `/api/acceso/2fa/activar` | `{ codigo }` | Confirma el código y activa la verificación en dos pasos. |
+| POST | `/api/acceso/2fa/desactivar` | `{ codigo }` | Desactiva la verificación en dos pasos (exige un código válido). |
+| GET | `/api/acceso/exportar` | — | Descarga todos los datos de la persona en JSON. |
+| DELETE | `/api/acceso/cuenta` | — | Elimina la cuenta y todos sus datos. |
+
+En `registro` el cuerpo incluye `consentimiento: true` (obligatorio). En
+`inicio`, si la cuenta tiene la verificación en dos pasos activa y falta el
+código, la respuesta es `401` con código `requiere_2fa`; se reintenta añadiendo
+`codigo2fa`.
 
 Respuesta de registro / inicio / refresco:
 

@@ -11,11 +11,12 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../base-de-datos/cliente.js";
 import { registro } from "./registro.js";
 
-/** IP de origen de la peticion (para la auditoria). */
+/** IP de origen de la peticion (para auditoria y limite por IP).
+ *  Usa req.ip, que respeta el ajuste "trust proxy" de Express: solo se hace
+ *  caso a la cabecera X-Forwarded-For cuando hay un proxy de confianza
+ *  configurado (CONFIAR_EN_PROXY). Asi un cliente no puede falsear su IP. */
 export function ipDe(req: Request): string | undefined {
-  const cabecera = req.headers["x-forwarded-for"];
-  if (typeof cabecera === "string") return cabecera.split(",")[0]?.trim();
-  return req.socket.remoteAddress ?? undefined;
+  return req.ip ?? req.socket.remoteAddress ?? undefined;
 }
 
 interface DatosAuditoria {

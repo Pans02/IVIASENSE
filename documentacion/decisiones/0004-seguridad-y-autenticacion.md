@@ -5,6 +5,22 @@
 ### Contraseñas
 - Hash con **Argon2id**. Nunca se guarda ni se registra la contraseña en claro.
 
+### Verificación en dos pasos (2FA) — implementada
+- **TOTP** (códigos de 6 dígitos, compatibles con Google Authenticator, Authy,
+  1Password…). El secreto se guarda en `usuarios.mfa_secreto`; solo cuenta como
+  activo si `usuarios.mfa_activo`.
+- Activación: `POST /api/acceso/2fa/iniciar` genera el secreto y el QR;
+  `POST /api/acceso/2fa/activar` lo confirma con un código.
+- En el inicio de sesión, si está activo y falta el código, se responde `401`
+  con código `requiere_2fa`; la web pide el código y reintenta.
+- Pendiente: códigos de respaldo de un solo uso.
+
+### Protección de datos (Chile)
+- Consentimiento explícito y con fecha en el registro; política de privacidad en
+  `/privacidad`; derecho de acceso (`GET /api/acceso/exportar`) y de supresión
+  (`DELETE /api/acceso/cuenta`). Detalle en
+  [proteccion-de-datos.md](../proteccion-de-datos.md).
+
 ### Sesiones
 - **Token de acceso** corto (~15 min), enviado en la cabecera `Authorization`.
   Contiene solo el identificador del usuario y su rol general.

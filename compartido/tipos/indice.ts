@@ -37,12 +37,24 @@ export interface ErrorApi {
 //  Acceso (registro, inicio y cierre de sesion) — Mes 1, Semana 4
 // ---------------------------------------------------------------------------
 
-/** Datos publicos de una persona. Nunca incluye la clave. */
+/** Datos publicos de una persona. Nunca incluye la clave ni el secreto MFA. */
 export interface UsuarioPublico {
   id: string;
   nombre: string;
   correo: string;
   rolGeneral: RolGeneral;
+  /** Si tiene activada la verificacion en dos pasos. */
+  mfaActivo: boolean;
+}
+
+/** Datos para configurar la verificacion en dos pasos. */
+export interface Datos2FA {
+  /** Secreto en base32, para introducir a mano en la app de autenticacion. */
+  secreto: string;
+  /** URI otpauth:// para la app de autenticacion. */
+  uri: string;
+  /** Imagen QR (data URI) del mismo enlace. */
+  qr: string;
 }
 
 /** Un negocio del que la persona es dueña. */
@@ -60,6 +72,11 @@ export interface RespuestaAcceso {
   tokenAcceso: string;
   /** Segundos que dura el token de acceso. */
   duracionAcceso: number;
+}
+
+/** El inicio de sesion pide el codigo de verificacion en dos pasos. */
+export interface RespuestaRequiere2FA {
+  requiere2fa: true;
 }
 
 /** Respuesta de "quien soy": la persona y sus negocios. */

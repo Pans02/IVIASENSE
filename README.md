@@ -154,11 +154,21 @@ cd aplicaciones/analisis && pytest
       sesión → crear/ver/editar/eliminar negocio → cambiar de negocio.
       Verificado también el aislamiento (un usuario no ve negocios de otro),
       el refresco de sesión y el bloqueo por intentos fallidos.
-- [x] Ronda de pruebas del Mes 1: 16 pruebas en verde (servidor, web, análisis).
+- [x] Ronda de pruebas del Mes 1: 20 pruebas en verde (servidor, web, análisis).
 - [x] Integración continua mínima: `.github/workflows/ci.yml` (tipos + pruebas
       en cada push/PR; se activa al añadir el remoto de GitHub).
 
-### Mes 2 — Datos + panel  *(no empezado)*
+### Adelantos de seguridad *(eran del Mes 4)*
+
+- [x] **Verificación en dos pasos (TOTP)**: activar con QR, exigir el código al
+      entrar, desactivar con código. Página *Mi cuenta*.
+- [x] **Protección de datos (Chile)**: consentimiento en el registro, política de
+      privacidad, descargar mis datos y eliminar mi cuenta. Ver
+      [documentacion/proteccion-de-datos.md](documentacion/proteccion-de-datos.md).
+- [x] Endurecimiento: límite en el cambio de clave, algoritmo del JWT fijado,
+      IP no falseable, CSP en la web.
+
+### Mes 2 — Datos + panel  *(siguiente)*
 
 **Semana 5 — Carga de archivos**
 - [ ] Subida de Excel y CSV.

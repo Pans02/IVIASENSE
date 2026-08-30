@@ -9,11 +9,16 @@ export const esquemaRegistro = z.object({
     .string()
     .min(8, "La clave debe tener al menos 8 caracteres")
     .max(200),
+  // Consentimiento explicito del tratamiento de datos (Ley 19.628 / 21.719).
+  consentimiento: z.literal(true, {
+    errorMap: () => ({ message: "Debes aceptar la politica de privacidad" }),
+  }),
 });
 
 export const esquemaInicioSesion = z.object({
   correo: z.string().trim().toLowerCase().email("Correo no valido"),
   clave: z.string().min(1, "Falta la clave"),
+  codigo2fa: z.string().trim().min(6).max(10).optional(),
 });
 
 export const esquemaEditarPerfil = z
@@ -31,6 +36,10 @@ export const esquemaCambiarClave = z.object({
     .string()
     .min(8, "La nueva clave debe tener al menos 8 caracteres")
     .max(200),
+});
+
+export const esquemaCodigo2FA = z.object({
+  codigo: z.string().trim().min(6, "El codigo tiene 6 digitos").max(10),
 });
 
 export type DatosRegistro = z.infer<typeof esquemaRegistro>;

@@ -18,16 +18,22 @@ import { autenticado } from "../../comun/middlewares/autenticado.js";
 import { limitePorIp } from "../../comun/middlewares/limite-peticiones.js";
 import {
   esquemaCambiarClave,
+  esquemaCodigo2FA,
   esquemaEditarPerfil,
   esquemaInicioSesion,
   esquemaRegistro,
 } from "./acceso.esquemas.js";
 import { hashTokenRefresco } from "./tokens.js";
 import {
+  activar2FA,
   cambiarClave,
   cerrarSesion,
+  desactivar2FA,
   duracionAcceso,
   editarPerfil,
+  eliminarCuenta,
+  exportarDatos,
+  iniciar2FA,
   iniciarSesion,
   refrescar,
   registrar,
@@ -154,21 +160,109 @@ rutasAcceso.patch("/acceso/perfil", autenticado, async (req, res, next) => {
   }
 });
 
-rutasAcceso.post("/acceso/clave", autenticado, async (req, res, next) => {
+rutasAcceso.post(
+  "/acceso/clave",
+  limiteAcceso,
+  autenticado,
+  async (req, res, next) => {
+    try {
+      const { claveActual, claveNueva } = esquemaCambiarClave.parse(req.body);
+      const cookie = req.cookies?.[NOMBRE_COOKIE] as string | undefined;
+      await cambiarClave(
+        req.usuario!.id,
+        claveActual,
+        claveNueva,
+        cookie ? hashTokenRefresco(cookie) : undefined,
+      );
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "cambiar_clave",
+        ip: ipDe(req),
+      });
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// --- Verificacion en dos pasos --------------------------------------------
+
+rutasAcceso.post("/acceso/2fa/iniciar", autenticado, async (req, res, next) => {
   try {
-    const { claveActual, claveNueva } = esquemaCambiarClave.parse(req.body);
-    const cookie = req.cookies?.[NOMBRE_COOKIE] as string | undefined;
-    await cambiarClave(
-      req.usuario!.id,
-      claveActual,
-      claveNueva,
-      cookie ? hashTokenRefresco(cookie) : undefined,
+    res.json(await iniciar2FA(req.usuario!.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+rutasAcceso.post(
+  "/acceso/2fa/activar",
+  limiteAcceso,
+  autenticado,
+  async (req, res, next) => {
+    try {
+      const { codigo } = esquemaCodigo2FA.parse(req.body);
+      await activar2FA(req.usuario!.id, codigo);
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "activar_2fa",
+        ip: ipDe(req),
+      });
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasAcceso.post(
+  "/acceso/2fa/desactivar",
+  limiteAcceso,
+  autenticado,
+  async (req, res, next) => {
+    try {
+      const { codigo } = esquemaCodigo2FA.parse(req.body);
+      await desactivar2FA(req.usuario!.id, codigo);
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "desactivar_2fa",
+        ip: ipDe(req),
+      });
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+// --- Derechos sobre los datos -------------------------------------------
+
+rutasAcceso.get("/acceso/exportar", autenticado, async (req, res, next) => {
+  try {
+    const datos = await exportarDatos(req.usuario!.id);
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="mis-datos-iviasense.json"',
     );
+    res.json(datos);
+  } catch (error) {
+    next(error);
+  }
+});
+
+rutasAcceso.delete("/acceso/cuenta", autenticado, async (req, res, next) => {
+  try {
+    const idUsuario = req.usuario!.id;
     await registrarAuditoria({
-      idUsuario: req.usuario!.id,
-      accion: "cambiar_clave",
+      idUsuario,
+      accion: "eliminar_cuenta",
+      entidadAfectada: "usuario",
+      idEntidad: idUsuario,
       ip: ipDe(req),
     });
+    await eliminarCuenta(idUsuario);
+    res.clearCookie(NOMBRE_COOKIE, { path: RUTA_COOKIE });
     res.status(204).end();
   } catch (error) {
     next(error);

@@ -32,7 +32,10 @@ export async function firmarTokenAcceso(idUsuario: string): Promise<string> {
 export async function verificarTokenAcceso(
   token: string,
 ): Promise<ContenidoTokenAcceso> {
-  const { payload } = await jwtVerify(token, claveAcceso);
+  // Se fija el algoritmo para evitar ataques de confusion de algoritmo.
+  const { payload } = await jwtVerify(token, claveAcceso, {
+    algorithms: ["HS256"],
+  });
   if (!payload.sub) throw new Error("token sin sujeto");
   return { sub: payload.sub };
 }

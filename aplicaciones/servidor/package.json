@@ -29,8 +29,10 @@
     "express": "^4.21.2",
     "helmet": "^8.0.0",
     "jose": "^6.2.10",
+    "otplib": "^13.5.0",
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
+    "qrcode": "^1.5.4",
     "zod": "^3.24.1"
   },
   "devDependencies": {
@@ -38,6 +40,7 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.5",
+    "@types/qrcode": "^1.5.6",
     "@types/supertest": "^6.0.2",
     "dotenv-cli": "^7.4.4",
     "pino-pretty": "^13.0.0",

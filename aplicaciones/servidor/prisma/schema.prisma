@@ -54,6 +54,11 @@ model Usuario {
   // Para el limite de intentos de inicio de sesion.
   intentosFallidos Int        @default(0) @map("intentos_fallidos")
   bloqueadoHasta   DateTime?  @map("bloqueado_hasta")
+  // Verificacion en dos pasos (TOTP).
+  mfaActivo        Boolean    @default(false) @map("mfa_activo")
+  mfaSecreto       String?    @map("mfa_secreto")
+  // Consentimiento de tratamiento de datos (Ley 19.628 / 21.719 de Chile).
+  fechaConsentimiento DateTime? @map("fecha_consentimiento")
 
   sesiones       Sesion[]
   negocios       Negocio[]

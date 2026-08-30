@@ -12,6 +12,7 @@ export function Registro() {
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
+  const [acepta, setAcepta] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -21,6 +22,10 @@ export function Registro() {
 
     if (clave.length < 8) {
       setError("La clave debe tener al menos 8 caracteres");
+      return;
+    }
+    if (!acepta) {
+      setError("Debes aceptar la politica de privacidad para continuar");
       return;
     }
 
@@ -84,6 +89,25 @@ export function Registro() {
             value={clave}
             onChange={(e) => setClave(e.target.value)}
           />
+          <label className="flex items-start gap-2.5 text-[0.82rem] text-[var(--texto-tenue)]">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-[var(--acento)]"
+              checked={acepta}
+              onChange={(e) => setAcepta(e.target.checked)}
+            />
+            <span>
+              He leido y acepto la{" "}
+              <Link
+                to="/privacidad"
+                target="_blank"
+                className="font-semibold text-[var(--acento-fuerte)]"
+              >
+                politica de privacidad
+              </Link>{" "}
+              y el tratamiento de mis datos.
+            </span>
+          </label>
           <Aviso texto={error} />
           <Boton type="submit" cargando={cargando} className="w-full">
             Crear cuenta

@@ -27,6 +27,15 @@ describe("POST /api/acceso/registro", () => {
       .send({ nombre: "Ana", correo: "no-es-correo", clave: "clave-larga" });
     expect(r.status).toBe(422);
   });
+
+  it("exige aceptar la politica de privacidad (consentimiento)", async () => {
+    const r = await request(app).post("/api/acceso/registro").send({
+      nombre: "Ana",
+      correo: "ana@ejemplo.com",
+      clave: "clave-larga-123",
+    });
+    expect(r.status).toBe(422);
+  });
 });
 
 describe("POST /api/acceso/inicio", () => {
@@ -55,5 +64,17 @@ describe("rutas protegidas", () => {
       .get("/api/acceso/yo")
       .set("Authorization", "Bearer esto.no.es-un-token");
     expect(r.status).toBe(401);
+  });
+
+  it("2FA, exportar y borrar cuenta exigen sesion (401)", async () => {
+    for (const [metodo, ruta] of [
+      ["post", "/api/acceso/2fa/iniciar"],
+      ["post", "/api/acceso/2fa/activar"],
+      ["get", "/api/acceso/exportar"],
+      ["delete", "/api/acceso/cuenta"],
+    ] as const) {
+      const r = await request(app)[metodo](ruta);
+      expect(r.status).toBe(401);
+    }
   });
 });

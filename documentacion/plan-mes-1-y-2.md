@@ -86,6 +86,19 @@ herramienta de análisis y apoyo, no de gestión.
       `revisar-tipos` + `pruebas` (Node) y `pytest` (Python) en cada push y PR.
       Se activará al añadir el remoto en GitHub.
 
+### Adelantos de seguridad (eran del Mes 4, hechos antes a petición del usuario)
+- [x] **Verificación en dos pasos (TOTP)**: activar con QR, exigir el código al
+      iniciar sesión, desactivar con código. Endpoints `/api/acceso/2fa/*`.
+- [x] **Protección de datos (Ley 19.628 / 21.719 de Chile)**: consentimiento con
+      fecha en el registro, política de privacidad (`/privacidad`), descarga de
+      datos (`GET /api/acceso/exportar`) y borrado de cuenta
+      (`DELETE /api/acceso/cuenta`). Ver [proteccion-de-datos.md](proteccion-de-datos.md).
+- [x] Endurecimiento: límite por IP también en el cambio de clave, algoritmo del
+      JWT fijado, `trust proxy` explícito (IP no falseable), CSP en la web,
+      página de "Mi cuenta" (perfil, contraseña, 2FA, datos).
+- [ ] Pendiente: verificación de correo, códigos de respaldo de 2FA, cifrado en
+      reposo y copias — quedan para los Meses 4–5.
+
 ---
 
 ## MES 2 — Datos + panel

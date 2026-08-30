@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   LogOut,
   Sparkles,
+  Store,
   UserRound,
 } from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
@@ -60,19 +61,34 @@ export function Disposicion() {
             IVIASENSE
           </Link>
 
-          {negocios.length > 0 && (
-            <select
-              aria-label="Negocio activo"
-              value={negocioActivo?.id ?? ""}
-              onChange={(e) => cambiarNegocio(e.target.value)}
-              className="select-oscuro max-w-[12rem]"
+          {negocioActivo && (
+            <span
+              className="flex items-center gap-1.5 rounded-lg px-1 text-[0.78rem]"
+              style={{ color: "var(--oscuro-tenue)" }}
             >
-              {negocios.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.nombre}
-                </option>
-              ))}
-            </select>
+              <Store className="size-3.5" strokeWidth={1.75} />
+              {negocios.length > 1 ? (
+                <select
+                  aria-label="Cambiar de negocio"
+                  value={negocioActivo.id}
+                  onChange={(e) => cambiarNegocio(e.target.value)}
+                  className="select-oscuro max-w-[11rem]"
+                >
+                  {negocios.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.nombre}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span
+                  className="font-medium"
+                  style={{ color: "var(--oscuro-texto)" }}
+                >
+                  {negocioActivo.nombre}
+                </span>
+              )}
+            </span>
           )}
 
           <nav className="ml-auto flex items-center gap-1">

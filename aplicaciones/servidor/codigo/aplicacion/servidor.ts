@@ -17,7 +17,11 @@ import { rutasApi } from "./rutas.js";
 export function crearServidor() {
   const app = express();
 
-  // Cabeceras de seguridad.
+  // La IP del cliente (req.ip) solo hace caso a X-Forwarded-For si hay un
+  // proxy de confianza. Por defecto no, para que nadie falsee su IP.
+  app.set("trust proxy", config.confiarEnProxy ? 1 : false);
+
+  // Cabeceras de seguridad (incluye una politica de contenido por defecto).
   app.use(helmet());
 
   // Solo se permiten peticiones desde los origenes de la lista blanca.

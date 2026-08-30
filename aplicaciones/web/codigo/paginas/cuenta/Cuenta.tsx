@@ -1,13 +1,21 @@
-// Mi cuenta: datos del perfil, contrasena y verificacion en dos pasos.
+// Mi cuenta: perfil, contrasena, verificacion en dos pasos y derechos sobre
+// los datos (descargar / eliminar).
 
 import { useState } from "react";
-import { KeyRound, ShieldCheck, UserRound } from "lucide-react";
-import type { UsuarioPublico } from "@iviasense/tipos";
+import { useNavigate } from "react-router-dom";
+import {
+  Download,
+  KeyRound,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+import type { Datos2FA, UsuarioPublico } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
-function Nota({ texto }: { texto: string | null }) {
+function Ok({ texto }: { texto: string | null }) {
   if (!texto) return null;
   return (
     <p className="rounded-lg border border-[color-mix(in_srgb,var(--positivo)_30%,var(--borde))] bg-[color-mix(in_srgb,var(--positivo)_8%,var(--superficie))] px-3 py-2 text-[0.83rem] text-[var(--positivo)]">
@@ -21,16 +29,30 @@ function Bloque({
   titulo,
   descripcion,
   children,
+  peligro = false,
 }: {
   icono: typeof UserRound;
   titulo: string;
   descripcion: string;
   children: React.ReactNode;
+  peligro?: boolean;
 }) {
   return (
-    <div className="tarjeta p-5">
+    <div
+      className={`tarjeta p-5 ${peligro ? "border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))]" : ""}`}
+    >
       <div className="flex items-start gap-3">
-        <span className="insignia">
+        <span
+          className="insignia"
+          style={
+            peligro
+              ? {
+                  background: "color-mix(in srgb, var(--negativo) 12%, #fff)",
+                  color: "var(--negativo)",
+                }
+              : undefined
+          }
+        >
           <Icono className="size-5" strokeWidth={1.75} />
         </span>
         <div>
@@ -46,19 +68,33 @@ function Bloque({
 }
 
 export function Cuenta() {
-  const { usuario, actualizarUsuario } = useSesion();
+  const { usuario, actualizarUsuario, cerrarSesion } = useSesion();
+  const navegar = useNavigate();
 
+  // --- perfil ---
   const [nombre, setNombre] = useState(usuario?.nombre ?? "");
   const [correo, setCorreo] = useState(usuario?.correo ?? "");
   const [ePerfil, setEPerfil] = useState<string | null>(null);
   const [okPerfil, setOkPerfil] = useState<string | null>(null);
   const [cargPerfil, setCargPerfil] = useState(false);
 
+  // --- clave ---
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [eClave, setEClave] = useState<string | null>(null);
   const [okClave, setOkClave] = useState<string | null>(null);
   const [cargClave, setCargClave] = useState(false);
+
+  // --- 2FA ---
+  const [config2fa, setConfig2fa] = useState<Datos2FA | null>(null);
+  const [codigo2fa, setCodigo2fa] = useState("");
+  const [e2fa, setE2fa] = useState<string | null>(null);
+  const [carg2fa, setCarg2fa] = useState(false);
+  const [desactivando, setDesactivando] = useState(false);
+
+  // --- datos ---
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const [eDatos, setEDatos] = useState<string | null>(null);
 
   async function guardarPerfil(e: React.FormEvent) {
     e.preventDefault();
@@ -73,9 +109,7 @@ export function Cuenta() {
       actualizarUsuario(u);
       setOkPerfil("Perfil actualizado");
     } catch (err) {
-      setEPerfil(
-        err instanceof ErrorPeticion ? err.message : "No se pudo guardar",
-      );
+      setEPerfil(err instanceof ErrorPeticion ? err.message : "No se pudo guardar");
     } finally {
       setCargPerfil(false);
     }
@@ -99,26 +133,95 @@ export function Cuenta() {
       setNueva("");
       setOkClave("Contrasena cambiada. Se cerraron las otras sesiones.");
     } catch (err) {
-      setEClave(
-        err instanceof ErrorPeticion ? err.message : "No se pudo cambiar",
-      );
+      setEClave(err instanceof ErrorPeticion ? err.message : "No se pudo cambiar");
     } finally {
       setCargClave(false);
     }
   }
 
+  async function empezar2fa() {
+    setE2fa(null);
+    setCarg2fa(true);
+    try {
+      setConfig2fa(await pedir<Datos2FA>("/acceso/2fa/iniciar", { method: "POST" }));
+    } catch (err) {
+      setE2fa(err instanceof ErrorPeticion ? err.message : "No se pudo iniciar");
+    } finally {
+      setCarg2fa(false);
+    }
+  }
+
+  async function confirmar2fa(e: React.FormEvent) {
+    e.preventDefault();
+    setE2fa(null);
+    setCarg2fa(true);
+    try {
+      const ruta = desactivando ? "/acceso/2fa/desactivar" : "/acceso/2fa/activar";
+      await pedir<void>(ruta, {
+        method: "POST",
+        body: JSON.stringify({ codigo: codigo2fa }),
+      });
+      if (usuario) actualizarUsuario({ ...usuario, mfaActivo: !desactivando });
+      setConfig2fa(null);
+      setCodigo2fa("");
+      setDesactivando(false);
+    } catch (err) {
+      setE2fa(err instanceof ErrorPeticion ? err.message : "Codigo incorrecto");
+    } finally {
+      setCarg2fa(false);
+    }
+  }
+
+  async function descargarDatos() {
+    setEDatos(null);
+    try {
+      const datos = await pedir<unknown>("/acceso/exportar");
+      const blob = new Blob([JSON.stringify(datos, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mis-datos-iviasense.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setEDatos(err instanceof ErrorPeticion ? err.message : "No se pudo descargar");
+    }
+  }
+
+  async function eliminarCuenta() {
+    setEDatos(null);
+    try {
+      await pedir<void>("/acceso/cuenta", { method: "DELETE" });
+      await cerrarSesion();
+      navegar("/", { replace: true });
+    } catch (err) {
+      setEDatos(err instanceof ErrorPeticion ? err.message : "No se pudo eliminar");
+    }
+  }
+
+  const codigoInput = (
+    <input
+      className="campo text-center text-lg tracking-[0.35em]"
+      inputMode="numeric"
+      maxLength={6}
+      autoFocus
+      value={codigo2fa}
+      onChange={(e) =>
+        setCodigo2fa(e.target.value.replace(/\D/g, "").slice(0, 6))
+      }
+    />
+  );
+
   return (
     <section className="mx-auto flex max-w-[42rem] flex-col gap-5">
       <div>
         <h1 className="titulo-pagina">Mi cuenta</h1>
-        <p className="sub-pagina">Tus datos, tu contrasena y tu seguridad.</p>
+        <p className="sub-pagina">Tus datos, tu seguridad y tu privacidad.</p>
       </div>
 
-      <Bloque
-        icono={UserRound}
-        titulo="Perfil"
-        descripcion="Como apareces en la plataforma."
-      >
+      <Bloque icono={UserRound} titulo="Perfil" descripcion="Como apareces en la plataforma.">
         <form onSubmit={guardarPerfil} className="flex flex-col gap-4">
           <Campo
             etiqueta="Nombre"
@@ -134,7 +237,7 @@ export function Cuenta() {
             onChange={(e) => setCorreo(e.target.value)}
           />
           <Aviso texto={ePerfil} />
-          <Nota texto={okPerfil} />
+          <Ok texto={okPerfil} />
           <div>
             <Boton type="submit" cargando={cargPerfil}>
               Guardar cambios
@@ -146,7 +249,7 @@ export function Cuenta() {
       <Bloque
         icono={KeyRound}
         titulo="Contrasena"
-        descripcion="Cambiala cuando quieras. Al hacerlo se cierran tus otras sesiones."
+        descripcion="Al cambiarla se cierran tus otras sesiones."
       >
         <form onSubmit={cambiarClave} className="flex flex-col gap-4">
           <Campo
@@ -166,7 +269,7 @@ export function Cuenta() {
             onChange={(e) => setNueva(e.target.value)}
           />
           <Aviso texto={eClave} />
-          <Nota texto={okClave} />
+          <Ok texto={okClave} />
           <div>
             <Boton type="submit" cargando={cargClave}>
               Cambiar contrasena
@@ -178,17 +281,135 @@ export function Cuenta() {
       <Bloque
         icono={ShieldCheck}
         titulo="Verificacion en dos pasos"
-        descripcion="Un codigo extra al iniciar sesion, para mas seguridad."
+        descripcion="Un codigo de tu app de autenticacion, ademas de la contrasena."
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="chip">Desactivada</span>
-          <Boton type="button" variante="secundario" disabled>
-            Activar
-          </Boton>
-        </div>
-        <p className="mt-3 text-[0.82rem] text-[var(--texto-debil)]">
-          Disponible mas adelante (app de autenticacion o codigo por correo).
-        </p>
+        {usuario?.mfaActivo && !desactivando && !config2fa && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="chip chip-acento">Activada</span>
+            <Boton
+              type="button"
+              variante="secundario"
+              onClick={() => setDesactivando(true)}
+            >
+              Desactivar
+            </Boton>
+          </div>
+        )}
+
+        {!usuario?.mfaActivo && !config2fa && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="chip">Desactivada</span>
+            <Boton type="button" onClick={empezar2fa} cargando={carg2fa}>
+              Activar
+            </Boton>
+          </div>
+        )}
+
+        {config2fa && (
+          <form onSubmit={confirmar2fa} className="flex flex-col gap-3">
+            <p className="text-[0.88rem] text-[var(--texto-tenue)]">
+              1. Escanea este codigo con Google Authenticator, Authy o similar.
+            </p>
+            <img
+              src={config2fa.qr}
+              alt="Codigo QR para la app de autenticacion"
+              className="rounded-lg border border-[var(--borde)]"
+              width={180}
+              height={180}
+            />
+            <p className="text-[0.8rem] text-[var(--texto-debil)]">
+              O introduce esta clave a mano:{" "}
+              <code className="rounded bg-[var(--superficie-2)] px-1.5 py-0.5 font-mono text-[var(--texto)]">
+                {config2fa.secreto}
+              </code>
+            </p>
+            <p className="mt-1 text-[0.88rem] text-[var(--texto-tenue)]">
+              2. Escribe el codigo de 6 digitos que muestra la app.
+            </p>
+            {codigoInput}
+            <Aviso texto={e2fa} />
+            <div className="flex gap-2">
+              <Boton type="submit" cargando={carg2fa}>
+                Confirmar
+              </Boton>
+              <Boton
+                type="button"
+                variante="fantasma"
+                onClick={() => {
+                  setConfig2fa(null);
+                  setCodigo2fa("");
+                  setE2fa(null);
+                }}
+              >
+                Cancelar
+              </Boton>
+            </div>
+          </form>
+        )}
+
+        {desactivando && (
+          <form onSubmit={confirmar2fa} className="flex flex-col gap-3">
+            <p className="text-[0.88rem] text-[var(--texto-tenue)]">
+              Escribe un codigo actual para confirmar que quieres desactivarla.
+            </p>
+            {codigoInput}
+            <Aviso texto={e2fa} />
+            <div className="flex gap-2">
+              <Boton type="submit" cargando={carg2fa} variante="secundario">
+                Desactivar
+              </Boton>
+              <Boton
+                type="button"
+                variante="fantasma"
+                onClick={() => {
+                  setDesactivando(false);
+                  setCodigo2fa("");
+                  setE2fa(null);
+                }}
+              >
+                Cancelar
+              </Boton>
+            </div>
+          </form>
+        )}
+      </Bloque>
+
+      <Bloque
+        icono={Download}
+        titulo="Tus datos"
+        descripcion="Descarga una copia de todo lo que guardamos de ti."
+      >
+        <Aviso texto={eDatos} />
+        <Boton type="button" variante="secundario" onClick={descargarDatos}>
+          <Download className="size-4" strokeWidth={1.75} />
+          Descargar mis datos (JSON)
+        </Boton>
+      </Bloque>
+
+      <Bloque
+        icono={Trash2}
+        titulo="Eliminar mi cuenta"
+        descripcion="Se borran tu cuenta, tus negocios y sus datos. No se puede deshacer."
+        peligro
+      >
+        <label className="flex items-center gap-2.5 text-[0.85rem] text-[var(--texto-tenue)]">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--negativo)]"
+            checked={confirmarBorrado}
+            onChange={(e) => setConfirmarBorrado(e.target.checked)}
+          />
+          Entiendo que esta accion es permanente.
+        </label>
+        <button
+          type="button"
+          disabled={!confirmarBorrado}
+          onClick={eliminarCuenta}
+          className="boton mt-3 border-[var(--negativo)] text-[var(--negativo)] hover:bg-[color-mix(in_srgb,var(--negativo)_10%,#fff)] disabled:opacity-50"
+        >
+          <Trash2 className="size-4" strokeWidth={1.75} />
+          Eliminar mi cuenta
+        </button>
       </Bloque>
     </section>
   );

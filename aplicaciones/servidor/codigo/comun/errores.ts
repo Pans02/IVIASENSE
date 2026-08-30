@@ -55,3 +55,10 @@ export class ErrorDemasiadosIntentos extends ErrorAplicacion {
     super("demasiados_intentos", mensaje, 429);
   }
 }
+
+/** El inicio de sesion necesita ademas el codigo de verificacion en dos pasos. */
+export class ErrorRequiere2FA extends ErrorAplicacion {
+  constructor() {
+    super("requiere_2fa", "Introduce el codigo de verificacion", 401);
+  }
+}

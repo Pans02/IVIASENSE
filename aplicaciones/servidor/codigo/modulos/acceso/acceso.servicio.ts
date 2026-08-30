@@ -10,11 +10,19 @@ import { prisma } from "../../base-de-datos/cliente.js";
 import { config } from "../../configuracion/entorno.js";
 import {
   ErrorConflicto,
+  ErrorDatosInvalidos,
   ErrorDemasiadosIntentos,
   ErrorNoAutenticado,
   ErrorNoEncontrado,
+  ErrorRequiere2FA,
 } from "../../comun/errores.js";
 import { cifrarContrasena, contrasenaCoincide } from "./contrasenas.js";
+import {
+  crearSecreto,
+  qrDataUri,
+  uriOtpauth,
+  verificarCodigo,
+} from "./dos-factores.js";
 import {
   cuentaBloqueada,
   limpiarFallos,
@@ -44,12 +52,14 @@ function aPublico(u: {
   nombre: string;
   correo: string;
   rolGeneral: "normal" | "soporte";
+  mfaActivo: boolean;
 }): UsuarioPublico {
   return {
     id: u.id,
     nombre: u.nombre,
     correo: u.correo,
     rolGeneral: u.rolGeneral,
+    mfaActivo: u.mfaActivo,
   };
 }
 
@@ -93,6 +103,8 @@ export async function registrar(
       nombre: datos.nombre,
       correo: datos.correo,
       claveHash: await cifrarContrasena(datos.clave),
+      // Consentimiento del tratamiento de datos, con fecha (Ley 19.628/21.719).
+      fechaConsentimiento: new Date(),
     },
   });
 
@@ -101,7 +113,7 @@ export async function registrar(
 }
 
 export async function iniciarSesion(
-  datos: { correo: string; clave: string },
+  datos: { correo: string; clave: string; codigo2fa?: string },
   ctx: Contexto,
 ): Promise<ResultadoAcceso> {
   const usuario = await prisma.usuario.findUnique({
@@ -135,6 +147,17 @@ export async function iniciarSesion(
     await sumarFallo(usuario.id);
     await registrarIntento(datos.correo, false, ctx.ip);
     throw credencialesInvalidas;
+  }
+
+  // Segundo factor: si esta activo, exige el codigo TOTP.
+  if (usuario.mfaActivo && usuario.mfaSecreto) {
+    if (!datos.codigo2fa) {
+      throw new ErrorRequiere2FA();
+    }
+    if (!verificarCodigo(usuario.mfaSecreto, datos.codigo2fa)) {
+      await registrarIntento(datos.correo, false, ctx.ip);
+      throw new ErrorNoAutenticado("Codigo de verificacion incorrecto");
+    }
   }
 
   await limpiarFallos(usuario.id);
@@ -265,6 +288,120 @@ export async function cambiarClave(
     },
     data: { revocada: true },
   });
+}
+
+// --- Verificacion en dos pasos ----------------------------------------------
+
+/** Genera un secreto pendiente y devuelve los datos para configurarlo. */
+export async function iniciar2FA(idUsuario: string) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: idUsuario },
+    select: { correo: true, mfaActivo: true },
+  });
+  if (!usuario) throw new ErrorNoEncontrado("Cuenta no encontrada");
+  if (usuario.mfaActivo) {
+    throw new ErrorConflicto("La verificacion en dos pasos ya esta activa");
+  }
+
+  const secreto = crearSecreto();
+  await prisma.usuario.update({
+    where: { id: idUsuario },
+    data: { mfaSecreto: secreto },
+  });
+
+  const uri = uriOtpauth(usuario.correo, secreto);
+  return { secreto, uri, qr: await qrDataUri(uri) };
+}
+
+/** Confirma el secreto pendiente con un codigo y activa el segundo factor. */
+export async function activar2FA(
+  idUsuario: string,
+  codigo: string,
+): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: idUsuario },
+    select: { mfaSecreto: true, mfaActivo: true },
+  });
+  if (!usuario?.mfaSecreto) {
+    throw new ErrorDatosInvalidos("Primero genera un codigo QR");
+  }
+  if (usuario.mfaActivo) return;
+  if (!verificarCodigo(usuario.mfaSecreto, codigo)) {
+    throw new ErrorNoAutenticado("El codigo no es correcto");
+  }
+  await prisma.usuario.update({
+    where: { id: idUsuario },
+    data: { mfaActivo: true },
+  });
+}
+
+/** Desactiva el segundo factor (exige un codigo valido). */
+export async function desactivar2FA(
+  idUsuario: string,
+  codigo: string,
+): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: idUsuario },
+    select: { mfaSecreto: true, mfaActivo: true },
+  });
+  if (!usuario?.mfaActivo || !usuario.mfaSecreto) return;
+  if (!verificarCodigo(usuario.mfaSecreto, codigo)) {
+    throw new ErrorNoAutenticado("El codigo no es correcto");
+  }
+  await prisma.usuario.update({
+    where: { id: idUsuario },
+    data: { mfaActivo: false, mfaSecreto: null },
+  });
+}
+
+// --- Derechos sobre los datos (acceso y supresion) ------------------------
+
+/** Todo lo que la plataforma guarda de esta persona, en un objeto. */
+export async function exportarDatos(idUsuario: string): Promise<unknown> {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: idUsuario },
+    select: {
+      id: true,
+      nombre: true,
+      correo: true,
+      rolGeneral: true,
+      estado: true,
+      fechaCreacion: true,
+      fechaConsentimiento: true,
+      mfaActivo: true,
+      negocios: true,
+      sesiones: {
+        select: {
+          dispositivo: true,
+          ip: true,
+          fechaCreacion: true,
+          fechaExpira: true,
+          revocada: true,
+        },
+      },
+      auditorias: {
+        select: { accion: true, entidadAfectada: true, fecha: true, ipOrigen: true },
+      },
+    },
+  });
+  if (!usuario) throw new ErrorNoEncontrado("Cuenta no encontrada");
+  return { exportado: new Date().toISOString(), datos: usuario };
+}
+
+/** Borra la cuenta y todo lo que cuelga de ella (derecho de supresion). */
+export async function eliminarCuenta(idUsuario: string): Promise<void> {
+  const negocios = await prisma.negocio.findMany({
+    where: { idPropietario: idUsuario },
+    select: { id: true },
+  });
+  await prisma.$transaction([
+    ...negocios.flatMap((n) => [
+      prisma.factVenta.deleteMany({ where: { idNegocio: n.id } }),
+      prisma.dimProducto.deleteMany({ where: { idNegocio: n.id } }),
+      prisma.dimNegocio.deleteMany({ where: { idNegocio: n.id } }),
+    ]),
+    prisma.usuario.delete({ where: { id: idUsuario } }),
+  ]);
 }
 
 export const duracionAcceso = config.duracionTokenAccesoSegundos;

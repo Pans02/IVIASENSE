@@ -32,6 +32,13 @@ const esquema = z.object({
   // Servicio de analisis (Python).
   ANALISIS_URL: z.string().default("http://localhost:8000"),
   TOKEN_ENTRE_SERVICIOS: z.string().optional(),
+
+  // Poner en "true" solo si el servidor esta detras de un proxy de confianza
+  // (nginx, balanceador). Entonces se hace caso a X-Forwarded-For para la IP.
+  CONFIAR_EN_PROXY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -70,6 +77,7 @@ export const config = {
   claveTokenRefresco: claveTokenRefresco || "desarrollo-inseguro-refresco",
   analisisUrl: datos.ANALISIS_URL,
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
+  confiarEnProxy: datos.CONFIAR_EN_PROXY,
 
   // --- Sesiones ---
   // El token de acceso dura poco; el de refresco, semanas. Al caducar el de

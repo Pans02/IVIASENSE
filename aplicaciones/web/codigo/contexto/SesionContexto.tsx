@@ -30,7 +30,11 @@ interface ValorSesion {
   negocios: NegocioResumen[];
   negocioActivo: NegocioResumen | null;
   elegirNegocio: (idNegocio: string) => void;
-  iniciarSesion: (correo: string, clave: string) => Promise<void>;
+  iniciarSesion: (
+    correo: string,
+    clave: string,
+    codigo2fa?: string,
+  ) => Promise<void>;
   registrarse: (
     nombre: string,
     correo: string,
@@ -103,10 +107,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   );
 
   const iniciarSesion = useCallback(
-    async (correo: string, clave: string) => {
+    async (correo: string, clave: string, codigo2fa?: string) => {
       const acceso = await pedir<RespuestaAcceso>("/acceso/inicio", {
         method: "POST",
-        body: JSON.stringify({ correo, clave }),
+        body: JSON.stringify({ correo, clave, codigo2fa }),
       });
       await trasAcceder(acceso);
     },
@@ -117,7 +121,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     async (nombre: string, correo: string, clave: string) => {
       const acceso = await pedir<RespuestaAcceso>("/acceso/registro", {
         method: "POST",
-        body: JSON.stringify({ nombre, correo, clave }),
+        body: JSON.stringify({ nombre, correo, clave, consentimiento: true }),
       });
       await trasAcceder(acceso);
     },
