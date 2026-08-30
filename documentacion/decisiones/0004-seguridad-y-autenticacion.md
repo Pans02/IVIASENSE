@@ -74,6 +74,19 @@
 - Cabeceras seguras (Helmet), CORS con lista blanca, límite de peticiones,
   validación de entrada en todos los endpoints, protección contra inyección SQL
   (consultas parametrizadas) y XSS (React escapa por defecto + CSP).
+- **Secretos de sesión y del canal entre servicios** (`CLAVE_TOKEN_ACCESO`,
+  `CLAVE_TOKEN_REFRESCO`, `TOKEN_ENTRE_SERVICIOS`): mínimo 32 caracteres
+  aleatorios. `entorno.ts` los valida al arrancar: en producción **no arranca**
+  si falta alguno o sigue con el valor de ejemplo; fuera de producción avisa.
+- **Logs sin datos sensibles**: el registrador (`registro.ts`) borra
+  `Authorization`, `Cookie`, `Set-Cookie` y los campos de contraseña/código
+  antes de escribir cada línea (`redact`), para que ningún token quede guardado.
+- **Cuenta de demostración** (`demo@iviasense.local`): el script de datos
+  iniciales solo la crea cuando `ENTORNO` ≠ `produccion`.
+- **Repositorio GitHub**: privado, sin colaboradores externos, alertas de
+  dependencias (Dependabot) y arreglos automáticos activados. El fichero `.env`
+  nunca se versiona (`.gitignore`); en el repo solo está `.env.ejemplo` con
+  plantillas.
 
 ## Calendario
 

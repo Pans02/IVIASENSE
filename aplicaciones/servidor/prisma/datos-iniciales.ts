@@ -160,8 +160,15 @@ async function crearEjemplo(): Promise<void> {
 
 async function principal(): Promise<void> {
   const dias = await crearCalendario();
-  await crearEjemplo();
   console.log(`Datos iniciales listos. Calendario: ${dias} dias.`);
+
+  // El usuario y el negocio de demostracion (con clave conocida) solo se crean
+  // fuera de produccion. En un despliegue real no debe existir esa cuenta.
+  if (process.env.ENTORNO === "produccion") {
+    console.log("ENTORNO=produccion: se omite el usuario de demostracion.");
+    return;
+  }
+  await crearEjemplo();
   console.log("Usuario de ejemplo: demo@iviasense.local / demo12345");
 }
 

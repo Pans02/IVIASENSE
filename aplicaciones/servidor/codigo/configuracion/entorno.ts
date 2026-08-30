@@ -58,17 +58,40 @@ if (!resultado.success) {
 
 const datos = resultado.data;
 const esDesarrollo = datos.ENTORNO === "desarrollo";
+const esProduccion = datos.ENTORNO === "produccion";
 
-// Fuera de desarrollo, los secretos de sesion son obligatorios: sin ellos
-// cualquiera podria falsificar un token. En desarrollo se usa un valor fijo
-// para que el proyecto arranque sin configurar nada.
+// Un secreto es "fuerte" si tiene al menos 32 caracteres y no es uno de los
+// valores de ejemplo de .env.ejemplo.
+function secretoFuerte(valor: string | undefined): boolean {
+  if (!valor || valor.length < 32) return false;
+  const v = valor.toLowerCase();
+  return !v.startsWith("cambiar") && !v.startsWith("desarrollo-inseguro");
+}
+
+// Estos tres secretos protegen la firma de los tokens de sesion y la llamada
+// entre el servidor y el servicio de analisis. Con valores debiles o de
+// ejemplo, cualquiera podria falsificar un token de acceso.
 const claveTokenAcceso = datos.CLAVE_TOKEN_ACCESO ?? "";
 const claveTokenRefresco = datos.CLAVE_TOKEN_REFRESCO ?? "";
-if (!esDesarrollo && (!claveTokenAcceso || !claveTokenRefresco)) {
-  console.error(
-    "Faltan CLAVE_TOKEN_ACCESO y/o CLAVE_TOKEN_REFRESCO (obligatorias fuera de desarrollo).",
-  );
-  process.exit(1);
+const tokenEntreServicios = datos.TOKEN_ENTRE_SERVICIOS ?? "";
+
+const secretos: Record<string, string> = {
+  CLAVE_TOKEN_ACCESO: claveTokenAcceso,
+  CLAVE_TOKEN_REFRESCO: claveTokenRefresco,
+  TOKEN_ENTRE_SERVICIOS: tokenEntreServicios,
+};
+const debiles = Object.keys(secretos).filter((k) => !secretoFuerte(secretos[k]));
+
+if (debiles.length > 0) {
+  const mensaje =
+    `secretos ausentes o debiles (minimo 32 caracteres aleatorios): ` +
+    `${debiles.join(", ")}. Genera cada uno con:  ` +
+    `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`;
+  if (esProduccion) {
+    console.error("No se arranca en produccion por " + mensaje);
+    process.exit(1);
+  }
+  console.warn("Aviso de seguridad: " + mensaje);
 }
 
 export const config = {
