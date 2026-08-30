@@ -1,20 +1,39 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Building2, Plus, Store } from "lucide-react";
-import type { NegocioResumen } from "@iviasense/tipos";
+import type { DatosNegocio, NegocioResumen } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
-import { Aviso, Boton, Campo } from "../../componentes/Formulario";
+import { Aviso, Boton, Campo, Selector } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
+import {
+  MONEDAS,
+  REGIONES_CHILE,
+  TAMANOS_NEGOCIO,
+} from "../../utilidades/chile";
+
+const VACIO = {
+  nombre: "",
+  sector: "",
+  area: "",
+  tamano: "",
+  region: "",
+  comuna: "",
+  anioInicio: "",
+  moneda: "CLP",
+  descripcion: "",
+};
 
 export function ListaNegocios() {
   const { negocios, elegirNegocio, recargarNegocios } = useSesion();
   const navegar = useNavigate();
 
   const [abierto, setAbierto] = useState(false);
-  const [nombre, setNombre] = useState("");
-  const [sector, setSector] = useState("");
+  const [f, setF] = useState({ ...VACIO });
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+
+  const set = (k: keyof typeof VACIO) => (v: string) =>
+    setF((prev) => ({ ...prev, [k]: v }));
 
   function abrir(id: string) {
     elegirNegocio(id);
@@ -25,15 +44,25 @@ export function ListaNegocios() {
     e.preventDefault();
     setError(null);
     setCargando(true);
+
+    const cuerpo: DatosNegocio = { nombre: f.nombre.trim() };
+    if (f.sector.trim()) cuerpo.sector = f.sector.trim();
+    if (f.area.trim()) cuerpo.area = f.area.trim();
+    if (f.tamano) cuerpo.tamano = f.tamano;
+    if (f.region) cuerpo.region = f.region;
+    if (f.comuna.trim()) cuerpo.comuna = f.comuna.trim();
+    if (f.anioInicio) cuerpo.anioInicio = Number(f.anioInicio);
+    if (f.moneda) cuerpo.moneda = f.moneda;
+    if (f.descripcion.trim()) cuerpo.descripcion = f.descripcion.trim();
+
     try {
       const nuevo = await pedir<NegocioResumen>("/negocios", {
         method: "POST",
-        body: JSON.stringify({ nombre, sector: sector.trim() || undefined }),
+        body: JSON.stringify(cuerpo),
       });
       await recargarNegocios();
       setAbierto(false);
-      setNombre("");
-      setSector("");
+      setF({ ...VACIO });
       abrir(nuevo.id);
     } catch (err) {
       setError(
@@ -43,6 +72,8 @@ export function ListaNegocios() {
       setCargando(false);
     }
   }
+
+  const anioActual = new Date().getFullYear();
 
   return (
     <section className="flex flex-col gap-6">
@@ -65,21 +96,91 @@ export function ListaNegocios() {
 
       {abierto && (
         <form onSubmit={crear} className="tarjeta flex flex-col gap-4 p-5">
+          <p className="text-[0.85rem] text-[var(--texto-tenue)]">
+            Solo el nombre es obligatorio. El resto ayuda al asistente a comparar
+            y predecir mejor; puedes completarlo despues.
+          </p>
+
+          <Campo
+            etiqueta="Nombre del negocio"
+            placeholder="Cafeteria Central"
+            required
+            value={f.nombre}
+            onChange={(e) => set("nombre")(e.target.value)}
+          />
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo
-              etiqueta="Nombre del negocio"
-              placeholder="Cafeteria Central"
-              required
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
+              etiqueta="Sector"
+              placeholder="Comercio, servicios, manufactura..."
+              value={f.sector}
+              onChange={(e) => set("sector")(e.target.value)}
             />
             <Campo
-              etiqueta="Sector (opcional)"
-              placeholder="Comercio, servicios..."
-              value={sector}
-              onChange={(e) => setSector(e.target.value)}
+              etiqueta="Rubro o actividad"
+              placeholder="Cafeteria, ferreteria, peluqueria..."
+              value={f.area}
+              onChange={(e) => set("area")(e.target.value)}
             />
+            <Selector
+              etiqueta="Tamano"
+              value={f.tamano}
+              onChange={(e) => set("tamano")(e.target.value)}
+            >
+              <option value="">Sin especificar</option>
+              {TAMANOS_NEGOCIO.map((t) => (
+                <option key={t.valor} value={t.valor}>
+                  {t.texto}
+                </option>
+              ))}
+            </Selector>
+            <Campo
+              etiqueta="Ano de inicio"
+              type="number"
+              min={1900}
+              max={anioActual}
+              placeholder={String(anioActual)}
+              value={f.anioInicio}
+              onChange={(e) => set("anioInicio")(e.target.value)}
+            />
+            <Selector
+              etiqueta="Region"
+              value={f.region}
+              onChange={(e) => set("region")(e.target.value)}
+            >
+              <option value="">Sin especificar</option>
+              {REGIONES_CHILE.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </Selector>
+            <Campo
+              etiqueta="Comuna"
+              placeholder="Providencia, Concepcion..."
+              value={f.comuna}
+              onChange={(e) => set("comuna")(e.target.value)}
+            />
+            <Selector
+              etiqueta="Moneda"
+              value={f.moneda}
+              onChange={(e) => set("moneda")(e.target.value)}
+            >
+              {MONEDAS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </Selector>
           </div>
+
+          <Campo
+            etiqueta="Descripcion (opcional)"
+            placeholder="Que vende, a quien, algo que lo distinga..."
+            value={f.descripcion}
+            onChange={(e) => set("descripcion")(e.target.value)}
+          />
+
           <Aviso texto={error} />
           <div className="flex gap-2">
             <Boton type="submit" cargando={cargando}>
@@ -125,7 +226,9 @@ export function ListaNegocios() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{n.nombre}</span>
                 <span className="block truncate text-[0.82rem] text-[var(--texto-debil)]">
-                  {n.sector ?? "Sin sector"}
+                  {[n.area ?? n.sector, n.comuna ?? n.region]
+                    .filter(Boolean)
+                    .join(" · ") || "Sin datos aun"}
                 </span>
               </span>
               <ArrowRight

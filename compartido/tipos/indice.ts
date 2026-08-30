@@ -45,6 +45,9 @@ export interface UsuarioPublico {
   rolGeneral: RolGeneral;
   /** Si tiene activada la verificacion en dos pasos. */
   mfaActivo: boolean;
+  /** Datos de contacto opcionales. */
+  telefono: string | null;
+  direccion: string | null;
 }
 
 /** Datos para configurar la verificacion en dos pasos. */
@@ -62,7 +65,26 @@ export interface NegocioResumen {
   id: string;
   nombre: string;
   sector: string | null;
+  area: string | null;
+  tamano: string | null;
+  region: string | null;
+  comuna: string | null;
+  anioInicio: number | null;
+  moneda: string;
   descripcion: string | null;
+}
+
+/** Campos que se pueden enviar al crear o editar un negocio. */
+export interface DatosNegocio {
+  nombre: string;
+  sector?: string;
+  area?: string;
+  tamano?: string;
+  region?: string;
+  comuna?: string;
+  anioInicio?: number;
+  moneda?: string;
+  descripcion?: string;
 }
 
 /** Respuesta al registrarse o iniciar sesion. */

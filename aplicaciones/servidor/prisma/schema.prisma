@@ -59,6 +59,9 @@ model Usuario {
   mfaSecreto       String?    @map("mfa_secreto")
   // Consentimiento de tratamiento de datos (Ley 19.628 / 21.719 de Chile).
   fechaConsentimiento DateTime? @map("fecha_consentimiento")
+  // Datos de contacto opcionales.
+  telefono         String?
+  direccion        String?
 
   sesiones       Sesion[]
   negocios       Negocio[]
@@ -107,6 +110,14 @@ model Negocio {
   idPropietario String   @map("id_propietario")
   nombre        String
   sector        String?
+  // Actividad concreta (rubro): cafeteria, ferreteria, peluqueria...
+  area          String?
+  // Tamano por numero de personas: "1-5", "6-20", "21-50", "51+".
+  tamano        String?
+  region        String?
+  comuna        String?
+  anioInicio    Int?     @map("anio_inicio")
+  moneda        String   @default("CLP")
   descripcion   String?
   fechaCreacion DateTime @default(now()) @map("fecha_creacion")
   estado        String   @default("activo")

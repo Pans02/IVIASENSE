@@ -10,10 +10,10 @@ pasa. Está pensado para escribir con seguridad y mantener la consistencia.
 
 | Tabla | Para qué | Campos principales |
 |---|---|---|
-| `usuarios` | Personas que entran al sistema (dueños) | id, nombre, correo, clave_hash, rol_general, estado, fecha_creacion, intentos_fallidos, bloqueado_hasta |
+| `usuarios` | Personas que entran al sistema (dueños) | id, nombre, correo, clave_hash, rol_general, estado, fecha_creacion, intentos_fallidos, bloqueado_hasta, mfa_activo, mfa_secreto, fecha_consentimiento, telefono, direccion |
 | `sesiones` | Tokens de refresco activos (para poder revocarlos) | id, id_usuario, hash_token, dispositivo, ip, fecha_creacion, fecha_expira, revocada |
 | `intentos_login` | Registro de intentos de inicio de sesión (límite y auditoría) | id, correo, ip, exito, fecha |
-| `negocios` | Cada negocio / tienda / mini-empresa. Pertenece a un solo dueño | id, **id_propietario**, nombre, sector, descripcion, fecha_creacion, estado, configuracion (JSON) |
+| `negocios` | Cada negocio / tienda / mini-empresa. Pertenece a un solo dueño | id, **id_propietario**, nombre, sector, area, tamano, region, comuna, anio_inicio, moneda, descripcion, fecha_creacion, estado, configuracion (JSON) |
 
 > **Un solo tipo de usuario.** Cada negocio tiene un `id_propietario` y solo su
 > dueño puede verlo. No hay usuarios invitados ni roles dentro del negocio, así

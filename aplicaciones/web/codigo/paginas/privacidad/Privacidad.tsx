@@ -54,11 +54,14 @@ export function Privacidad() {
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <b>Datos de la cuenta</b> (nombre, correo, contrasena cifrada): para
-            crear tu cuenta, identificarte y protegerla.
+            crear tu cuenta, identificarte y protegerla. El telefono y la
+            direccion son <b>opcionales</b> y solo se piden si tu quieres darlos.
           </li>
           <li>
-            <b>Datos de tus negocios</b> (nombre, sector y los archivos de ventas
-            que subas): para generar el analisis y el panel que solicitas.
+            <b>Datos de tus negocios</b> (nombre, rubro, tamano, ubicacion, ano
+            de inicio y los archivos de ventas que subas): para generar el
+            analisis, las predicciones y el panel que solicitas. Todos salvo el
+            nombre son opcionales.
           </li>
           <li>
             <b>Datos de uso y seguridad</b> (fecha e IP de inicio de sesion,

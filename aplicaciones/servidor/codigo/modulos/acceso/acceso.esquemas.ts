@@ -25,8 +25,10 @@ export const esquemaEditarPerfil = z
   .object({
     nombre: z.string().trim().min(2, "El nombre es muy corto").max(120).optional(),
     correo: z.string().trim().toLowerCase().email("Correo no valido").optional(),
+    telefono: z.string().trim().max(40).nullable().optional(),
+    direccion: z.string().trim().max(250).nullable().optional(),
   })
-  .refine((v) => v.nombre !== undefined || v.correo !== undefined, {
+  .refine((v) => Object.keys(v).length > 0, {
     message: "No hay nada que actualizar",
   });
 

@@ -53,6 +53,8 @@ function aPublico(u: {
   correo: string;
   rolGeneral: "normal" | "soporte";
   mfaActivo: boolean;
+  telefono: string | null;
+  direccion: string | null;
 }): UsuarioPublico {
   return {
     id: u.id,
@@ -60,6 +62,8 @@ function aPublico(u: {
     correo: u.correo,
     rolGeneral: u.rolGeneral,
     mfaActivo: u.mfaActivo,
+    telefono: u.telefono,
+    direccion: u.direccion,
   };
 }
 
@@ -233,16 +237,27 @@ export async function sesionActual(idUsuario: string): Promise<RespuestaSesion> 
     id: n.id,
     nombre: n.nombre,
     sector: n.sector,
+    area: n.area,
+    tamano: n.tamano,
+    region: n.region,
+    comuna: n.comuna,
+    anioInicio: n.anioInicio,
+    moneda: n.moneda,
     descripcion: n.descripcion,
   }));
 
   return { usuario: aPublico(usuario), negocios };
 }
 
-/** Edita el nombre y/o el correo de la persona. */
+/** Edita los datos de perfil de la persona (nombre, correo, contacto). */
 export async function editarPerfil(
   idUsuario: string,
-  cambios: { nombre?: string; correo?: string },
+  cambios: {
+    nombre?: string;
+    correo?: string;
+    telefono?: string | null;
+    direccion?: string | null;
+  },
 ): Promise<UsuarioPublico> {
   if (cambios.correo) {
     const otro = await prisma.usuario.findUnique({
@@ -256,7 +271,12 @@ export async function editarPerfil(
 
   const usuario = await prisma.usuario.update({
     where: { id: idUsuario },
-    data: { nombre: cambios.nombre, correo: cambios.correo },
+    data: {
+      nombre: cambios.nombre,
+      correo: cambios.correo,
+      telefono: cambios.telefono,
+      direccion: cambios.direccion,
+    },
   });
   return aPublico(usuario);
 }
@@ -364,6 +384,8 @@ export async function exportarDatos(idUsuario: string): Promise<unknown> {
       id: true,
       nombre: true,
       correo: true,
+      telefono: true,
+      direccion: true,
       rolGeneral: true,
       estado: true,
       fechaCreacion: true,

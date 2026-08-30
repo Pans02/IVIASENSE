@@ -4,6 +4,7 @@ import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
+  SelectHTMLAttributes,
 } from "react";
 import { TriangleAlert } from "lucide-react";
 
@@ -15,6 +16,21 @@ export function Campo({
     <label className="campo-label">
       <span>{etiqueta}</span>
       <input {...props} className="campo" />
+    </label>
+  );
+}
+
+export function Selector({
+  etiqueta,
+  children,
+  ...props
+}: { etiqueta: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <label className="campo-label">
+      <span>{etiqueta}</span>
+      <select {...props} className="campo">
+        {children}
+      </select>
     </label>
   );
 }

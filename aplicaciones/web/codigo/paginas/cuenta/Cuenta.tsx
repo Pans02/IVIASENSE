@@ -74,6 +74,8 @@ export function Cuenta() {
   // --- perfil ---
   const [nombre, setNombre] = useState(usuario?.nombre ?? "");
   const [correo, setCorreo] = useState(usuario?.correo ?? "");
+  const [telefono, setTelefono] = useState(usuario?.telefono ?? "");
+  const [direccion, setDireccion] = useState(usuario?.direccion ?? "");
   const [ePerfil, setEPerfil] = useState<string | null>(null);
   const [okPerfil, setOkPerfil] = useState<string | null>(null);
   const [cargPerfil, setCargPerfil] = useState(false);
@@ -104,7 +106,12 @@ export function Cuenta() {
     try {
       const u = await pedir<UsuarioPublico>("/acceso/perfil", {
         method: "PATCH",
-        body: JSON.stringify({ nombre, correo }),
+        body: JSON.stringify({
+          nombre,
+          correo,
+          telefono: telefono.trim() || null,
+          direccion: direccion.trim() || null,
+        }),
       });
       actualizarUsuario(u);
       setOkPerfil("Perfil actualizado");
@@ -221,7 +228,11 @@ export function Cuenta() {
         <p className="sub-pagina">Tus datos, tu seguridad y tu privacidad.</p>
       </div>
 
-      <Bloque icono={UserRound} titulo="Perfil" descripcion="Como apareces en la plataforma.">
+      <Bloque
+        icono={UserRound}
+        titulo="Perfil"
+        descripcion="Como apareces en la plataforma. El telefono y la direccion son opcionales."
+      >
         <form onSubmit={guardarPerfil} className="flex flex-col gap-4">
           <Campo
             etiqueta="Nombre"
@@ -236,6 +247,21 @@ export function Cuenta() {
             value={correo}
             onChange={(e) => setCorreo(e.target.value)}
           />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo
+              etiqueta="Telefono (opcional)"
+              type="tel"
+              placeholder="+56 9 ..."
+              value={telefono}
+              onChange={(e) => setTelefono(e.target.value)}
+            />
+            <Campo
+              etiqueta="Direccion (opcional)"
+              placeholder="Calle, numero, comuna"
+              value={direccion}
+              onChange={(e) => setDireccion(e.target.value)}
+            />
+          </div>
           <Aviso texto={ePerfil} />
           <Ok texto={okPerfil} />
           <div>

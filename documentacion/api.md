@@ -30,7 +30,7 @@ Prefijo: `/api`. Todas las respuestas son JSON. Los errores siguen la forma
 | POST | `/api/acceso/refresco` | — (usa la cookie) | Renueva el token de acceso y rota el de refresco. |
 | POST | `/api/acceso/cierre` | — | Revoca la sesión actual. |
 | GET | `/api/acceso/yo` | — | Devuelve `{ usuario, negocios }`. Requiere token de acceso. |
-| PATCH | `/api/acceso/perfil` | `{ nombre?, correo? }` | Edita el perfil. Requiere token de acceso. |
+| PATCH | `/api/acceso/perfil` | `{ nombre?, correo?, telefono?, direccion? }` | Edita el perfil. Requiere token de acceso. |
 | POST | `/api/acceso/clave` | `{ claveActual, claveNueva }` | Cambia la contraseña y revoca las demás sesiones. Límite por IP. |
 | POST | `/api/acceso/2fa/iniciar` | — | Genera un secreto TOTP pendiente; devuelve `{ secreto, uri, qr }`. |
 | POST | `/api/acceso/2fa/activar` | `{ codigo }` | Confirma el código y activa la verificación en dos pasos. |
@@ -60,7 +60,7 @@ negocio es de quien hace la petición.
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/negocios` | Lista los negocios de la persona. |
-| POST | `/api/negocios` | Crea un negocio a su nombre. `{ nombre, sector?, descripcion? }`. |
+| POST | `/api/negocios` | Crea un negocio. `{ nombre, sector?, area?, tamano?, region?, comuna?, anioInicio?, moneda?, descripcion? }` (solo `nombre` es obligatorio). |
 | GET | `/api/negocios/:idNegocio` | Datos del negocio. |
 | PATCH | `/api/negocios/:idNegocio` | Edita nombre, sector, descripción o configuración. |
 | DELETE | `/api/negocios/:idNegocio` | Elimina el negocio y sus datos. |
