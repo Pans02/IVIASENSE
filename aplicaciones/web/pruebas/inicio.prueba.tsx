@@ -16,30 +16,32 @@ vi.stubGlobal(
   ),
 );
 
+function montar() {
+  return render(
+    <MemoryRouter>
+      <SesionProvider>
+        <Inicio />
+      </SesionProvider>
+    </MemoryRouter>,
+  );
+}
+
 describe("Pagina de inicio", () => {
-  it("muestra el nombre de la plataforma", () => {
-    render(
-      <MemoryRouter>
-        <SesionProvider>
-          <Inicio />
-        </SesionProvider>
-      </MemoryRouter>,
-    );
+  it("muestra la marca y el titular", () => {
+    montar();
+    expect(screen.getAllByText("IVIASENSE").length).toBeGreaterThan(0);
     expect(
-      screen.getByRole("heading", { name: "IVIASENSE" }),
+      screen.getByRole("heading", { name: /convertidos en decisiones/i }),
     ).toBeInTheDocument();
   });
 
-  it("ofrece iniciar sesion cuando no hay usuario", () => {
-    render(
-      <MemoryRouter>
-        <SesionProvider>
-          <Inicio />
-        </SesionProvider>
-      </MemoryRouter>,
-    );
+  it("ofrece crear cuenta e iniciar sesion cuando no hay usuario", () => {
+    montar();
     expect(
-      screen.getByRole("link", { name: /iniciar sesion/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("link", { name: /crear cuenta/i }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("link", { name: /iniciar sesion/i }).length,
+    ).toBeGreaterThan(0);
   });
 });

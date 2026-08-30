@@ -34,11 +34,12 @@ export function IniciarSesion() {
   }
 
   return (
-    <main className="trama flex min-h-screen flex-col items-center justify-center px-6 py-16">
-      <div className="w-full max-w-[22rem]">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 py-16">
+      <div className="malla" aria-hidden="true" />
+      <div className="relative w-full max-w-[22rem]">
         <Link
           to="/"
-          className="eyebrow inline-flex items-center gap-1.5 hover:text-[var(--texto)]"
+          className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] hover:text-[var(--texto)]"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} />
           Inicio
@@ -49,8 +50,8 @@ export function IniciarSesion() {
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
           </span>
-          <h1 className="titulo-pagina mt-4">Iniciar sesion</h1>
-          <p className="sub-pagina">Entra para ver tus negocios y tu panel.</p>
+          <h1 className="titulo-pagina mt-4">Bienvenido de nuevo</h1>
+          <p className="sub-pagina">Entra para ver el resumen de tus negocios.</p>
         </div>
 
         <form onSubmit={enviar} className="tarjeta mt-5 flex flex-col gap-4 p-5">
@@ -77,9 +78,12 @@ export function IniciarSesion() {
         </form>
 
         <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
-          No tienes cuenta?{" "}
-          <Link to="/acceso/registro" className="text-[var(--acento)]">
-            Crear una
+          ¿Primera vez aqui?{" "}
+          <Link
+            to="/acceso/registro"
+            className="font-semibold text-[var(--acento-fuerte)]"
+          >
+            Crea tu cuenta
           </Link>
         </p>
       </div>

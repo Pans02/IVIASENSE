@@ -38,11 +38,12 @@ export function Registro() {
   }
 
   return (
-    <main className="trama flex min-h-screen flex-col items-center justify-center px-6 py-16">
-      <div className="w-full max-w-[22rem]">
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 py-16">
+      <div className="malla" aria-hidden="true" />
+      <div className="relative w-full max-w-[22rem]">
         <Link
           to="/"
-          className="eyebrow inline-flex items-center gap-1.5 hover:text-[var(--texto)]"
+          className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] hover:text-[var(--texto)]"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} />
           Inicio
@@ -53,9 +54,9 @@ export function Registro() {
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
           </span>
-          <h1 className="titulo-pagina mt-4">Crear cuenta</h1>
+          <h1 className="titulo-pagina mt-4">Crea tu cuenta</h1>
           <p className="sub-pagina">
-            Una cuenta por persona. Cada quien administra sus propios negocios.
+            Gratis. En un minuto puedes subir tu primer archivo.
           </p>
         </div>
 
@@ -90,8 +91,11 @@ export function Registro() {
         </form>
 
         <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
-          Ya tienes cuenta?{" "}
-          <Link to="/acceso" className="text-[var(--acento)]">
+          ¿Ya tienes cuenta?{" "}
+          <Link
+            to="/acceso"
+            className="font-semibold text-[var(--acento-fuerte)]"
+          >
             Iniciar sesion
           </Link>
         </p>
