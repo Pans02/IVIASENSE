@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   FileSpreadsheet,
-  LineChart,
   Lock,
   MessageSquareText,
   Sparkles,
@@ -294,18 +293,27 @@ export function Inicio() {
         </div>
       </section>
 
-      {/* asistente */}
-      <section className="relative z-10 mx-auto max-w-[1120px] px-6 py-16">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
+      {/* asistente — banda oscura verdinegra */}
+      <section
+        className="relative z-10 border-y border-[var(--oscuro-borde)]"
+        style={{ background: "var(--oscuro)", color: "var(--oscuro-texto)" }}
+      >
+        <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-6 py-16 lg:grid-cols-2">
           <Seccion>
-            <span className="kicker">
+            <span
+              className="kicker"
+              style={{ color: "var(--oscuro-acento)" }}
+            >
               <MessageSquareText className="size-4" strokeWidth={2} />
               El asistente
             </span>
-            <h2 className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]">
+            <h2
+              className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]"
+              style={{ color: "var(--oscuro-texto)" }}
+            >
               Preguntale a tu negocio con tus palabras
             </h2>
-            <p className="mt-4 text-[var(--texto-tenue)]">
+            <p className="mt-4" style={{ color: "var(--oscuro-tenue)" }}>
               No hace falta saber de graficos ni de formulas. Escribes una
               pregunta normal y recibes una respuesta corta, con el numero y con
               la recomendacion.
@@ -317,7 +325,10 @@ export function Inicio() {
                 "Solo ve los datos de tu negocio",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--acento)]" />
+                  <span
+                    className="mt-1.5 size-1.5 shrink-0 rounded-full"
+                    style={{ background: "var(--oscuro-acento)" }}
+                  />
                   {t}
                 </li>
               ))}
@@ -325,23 +336,39 @@ export function Inicio() {
           </Seccion>
 
           <Seccion>
-            <div className="tarjeta space-y-3 p-5">
-              <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-[var(--acento)] px-3.5 py-2.5 text-[0.88rem] text-white">
+            <div
+              className="space-y-3 rounded-xl border p-5"
+              style={{
+                background: "var(--oscuro-2)",
+                borderColor: "var(--oscuro-borde)",
+              }}
+            >
+              <div
+                className="ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-[0.88rem]"
+                style={{ background: "var(--oscuro-acento)", color: "#06322c" }}
+              >
                 ¿Que producto me deja menos ganancia?
               </div>
-              <div className="max-w-[88%] rounded-2xl rounded-bl-md bg-[var(--superficie-2)] px-3.5 py-2.5 text-[0.88rem]">
+              <div
+                className="max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[0.88rem]"
+                style={{ background: "#0c1a17", color: "var(--oscuro-texto)" }}
+              >
                 El <b>combo desayuno</b>. Se vende mucho, pero tras restar
                 insumos su margen es del <b>6&nbsp;%</b>. Si subes el precio un
                 8&nbsp;% las ventas casi no bajan y ganarias unos{" "}
                 <b>120&nbsp;$ mas al mes</b>.
               </div>
-              <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-[var(--acento)] px-3.5 py-2.5 text-[0.88rem] text-white">
-                ¿Y si mejor cambio el proveedor de pan?
-              </div>
-              <div className="flex items-center gap-1.5 pl-1 text-[var(--texto-debil)]">
-                <span className="size-1.5 animate-pulse rounded-full bg-[var(--texto-debil)]" />
-                <span className="size-1.5 animate-pulse rounded-full bg-[var(--texto-debil)] [animation-delay:.2s]" />
-                <span className="size-1.5 animate-pulse rounded-full bg-[var(--texto-debil)] [animation-delay:.4s]" />
+              <div className="flex items-center gap-1.5 pl-1">
+                {[0, 0.2, 0.4].map((d) => (
+                  <span
+                    key={d}
+                    className="size-1.5 animate-pulse rounded-full"
+                    style={{
+                      background: "var(--oscuro-tenue)",
+                      animationDelay: `${d}s`,
+                    }}
+                  />
+                ))}
               </div>
             </div>
           </Seccion>
@@ -412,10 +439,16 @@ export function Inicio() {
         </Seccion>
       </section>
 
-      <footer className="relative z-10 border-t border-[var(--borde)] bg-[var(--superficie)]">
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-2 px-6 py-6 text-[0.82rem] text-[var(--texto-debil)]">
-          <span className="flex items-center gap-2">
-            <LineChart className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
+      <footer
+        className="relative z-10"
+        style={{ background: "var(--oscuro)", color: "var(--oscuro-tenue)" }}
+      >
+        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-2 px-6 py-7 text-[0.82rem]">
+          <span
+            className="flex items-center gap-2 font-semibold"
+            style={{ color: "var(--oscuro-texto)" }}
+          >
+            <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
           </span>
           <span>Plataforma de analisis para negocios pequenos · 2026</span>

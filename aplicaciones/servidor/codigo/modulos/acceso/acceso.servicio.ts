@@ -12,6 +12,7 @@ import {
   ErrorConflicto,
   ErrorDemasiadosIntentos,
   ErrorNoAutenticado,
+  ErrorNoEncontrado,
 } from "../../comun/errores.js";
 import { cifrarContrasena, contrasenaCoincide } from "./contrasenas.js";
 import {
@@ -213,6 +214,57 @@ export async function sesionActual(idUsuario: string): Promise<RespuestaSesion> 
   }));
 
   return { usuario: aPublico(usuario), negocios };
+}
+
+/** Edita el nombre y/o el correo de la persona. */
+export async function editarPerfil(
+  idUsuario: string,
+  cambios: { nombre?: string; correo?: string },
+): Promise<UsuarioPublico> {
+  if (cambios.correo) {
+    const otro = await prisma.usuario.findUnique({
+      where: { correo: cambios.correo },
+      select: { id: true },
+    });
+    if (otro && otro.id !== idUsuario) {
+      throw new ErrorConflicto("Ese correo ya esta en uso");
+    }
+  }
+
+  const usuario = await prisma.usuario.update({
+    where: { id: idUsuario },
+    data: { nombre: cambios.nombre, correo: cambios.correo },
+  });
+  return aPublico(usuario);
+}
+
+/** Cambia la contrasena tras comprobar la actual. Revoca las demas sesiones. */
+export async function cambiarClave(
+  idUsuario: string,
+  claveActual: string,
+  claveNueva: string,
+  sesionEnCurso?: string,
+): Promise<void> {
+  const usuario = await prisma.usuario.findUnique({ where: { id: idUsuario } });
+  if (!usuario) throw new ErrorNoEncontrado("Cuenta no encontrada");
+
+  const ok = await contrasenaCoincide(usuario.claveHash, claveActual);
+  if (!ok) throw new ErrorNoAutenticado("La contrasena actual no es correcta");
+
+  await prisma.usuario.update({
+    where: { id: idUsuario },
+    data: { claveHash: await cifrarContrasena(claveNueva) },
+  });
+
+  // Cierra el resto de sesiones abiertas (mantiene la actual si se indica).
+  await prisma.sesion.updateMany({
+    where: {
+      idUsuario,
+      revocada: false,
+      ...(sesionEnCurso ? { hashToken: { not: sesionEnCurso } } : {}),
+    },
+    data: { revocada: true },
+  });
 }
 
 export const duracionAcceso = config.duracionTokenAccesoSegundos;

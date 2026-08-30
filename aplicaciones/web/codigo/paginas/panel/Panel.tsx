@@ -32,17 +32,12 @@ export function Panel() {
   ];
 
   return (
-    <section className="flex flex-col gap-7">
-      <div>
-        <h1 className="titulo-pagina">
-          Resumen{negocioActivo ? ` · ${negocioActivo.nombre}` : ""}
-        </h1>
-        <p className="sub-pagina">
-          Aqui veras lo esencial de tu negocio en cuanto cargues tus ventas.
-        </p>
-      </div>
+    <section className="flex flex-col gap-6">
+      <h1 className="titulo-pagina">
+        Resumen{negocioActivo ? ` de ${negocioActivo.nombre}` : ""}
+      </h1>
 
-      {/* estado vacio, sin repeticiones */}
+      {/* estado vacio, unico mensaje */}
       <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">
         <span className="insignia">
           <FileSpreadsheet className="size-5" strokeWidth={1.75} />

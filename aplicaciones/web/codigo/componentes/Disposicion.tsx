@@ -1,12 +1,22 @@
-// Marco de la zona privada: barra superior con la marca, la navegacion, el
-// selector de negocio, el asistente y el cierre de sesion.
+// Marco de la zona privada: barra superior verdinegra con la marca, el
+// selector de negocio, la navegacion (Negocios, Asistente) y el menu de cuenta.
 
 import { useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { motion } from "framer-motion";
-import { LayoutGrid, LineChart, LogOut, Sparkles } from "lucide-react";
+import {
+  LayoutGrid,
+  LogOut,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
-import { Asistente } from "./Asistente";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -22,11 +32,17 @@ export function Disposicion() {
     useSesion();
   const navegar = useNavigate();
   const ubicacion = useLocation();
-  const [asistente, setAsistente] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   async function salir() {
+    setMenu(false);
     await cerrarSesion();
     navegar("/acceso", { replace: true });
+  }
+
+  function cambiarNegocio(id: string) {
+    elegirNegocio(id);
+    navegar("/panel");
   }
 
   const claseEnlace = ({ isActive }: { isActive: boolean }) =>
@@ -34,65 +50,94 @@ export function Disposicion() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-[var(--borde)] bg-[color-mix(in_srgb,var(--superficie)_86%,transparent)] backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-5 px-6">
-          <span className="marca">
+      <header className="barra-nav sticky top-0 z-30">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-4 px-6">
+          <Link
+            to={negocioActivo ? "/panel" : "/negocios"}
+            className="marca text-[var(--oscuro-texto)]"
+          >
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
-          </span>
+          </Link>
 
-          <nav className="hidden items-center gap-1 sm:flex">
-            <NavLink to="/panel" className={claseEnlace}>
-              <LineChart className="size-4" strokeWidth={1.75} />
-              Resumen
-            </NavLink>
+          {negocios.length > 0 && (
+            <select
+              aria-label="Negocio activo"
+              value={negocioActivo?.id ?? ""}
+              onChange={(e) => cambiarNegocio(e.target.value)}
+              className="select-oscuro max-w-[12rem]"
+            >
+              {negocios.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.nombre}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <nav className="ml-auto flex items-center gap-1">
             <NavLink to="/negocios" className={claseEnlace}>
               <LayoutGrid className="size-4" strokeWidth={1.75} />
-              Negocios
+              <span className="hidden sm:inline">Negocios</span>
+            </NavLink>
+            <NavLink to="/asistente" className={claseEnlace}>
+              <Sparkles className="size-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Asistente</span>
             </NavLink>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2.5">
-            {negocios.length > 0 && (
-              <select
-                aria-label="Negocio activo"
-                value={negocioActivo?.id ?? ""}
-                onChange={(e) => elegirNegocio(e.target.value)}
-                className="select-minimo max-w-[12rem]"
-              >
-                {negocios.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.nombre}
-                  </option>
-                ))}
-              </select>
-            )}
-
+          <div className="relative">
             <button
               type="button"
-              onClick={() => setAsistente(true)}
-              className="boton boton-secundario h-9 px-3"
+              onClick={() => setMenu((v) => !v)}
+              className="avatar"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              title={usuario?.nombre}
             >
-              <Sparkles
-                className="size-4 text-[var(--acento)]"
-                strokeWidth={1.75}
-              />
-              <span className="hidden md:inline">Asistente</span>
-            </button>
-
-            <span className="hidden h-6 w-px bg-[var(--borde)] sm:block" aria-hidden="true" />
-            <span className="avatar" title={usuario?.nombre}>
               {usuario ? iniciales(usuario.nombre) : "--"}
-            </span>
-            <button
-              type="button"
-              onClick={salir}
-              aria-label="Cerrar sesion"
-              className="boton boton-fantasma h-9 px-2"
-            >
-              <LogOut className="size-4" strokeWidth={1.75} />
-              <span className="hidden lg:inline">Salir</span>
             </button>
+
+            {menu && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setMenu(false)}
+                />
+                <div
+                  role="menu"
+                  className="tarjeta absolute right-0 top-11 z-50 w-56 overflow-hidden p-1.5 shadow-[var(--sombra-2)]"
+                >
+                  <div className="px-2.5 py-2">
+                    <p className="truncate text-sm font-semibold">
+                      {usuario?.nombre}
+                    </p>
+                    <p className="truncate text-xs text-[var(--texto-debil)]">
+                      {usuario?.correo}
+                    </p>
+                  </div>
+                  <div className="my-1 h-px bg-[var(--borde)]" />
+                  <Link
+                    to="/cuenta"
+                    role="menuitem"
+                    onClick={() => setMenu(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-[var(--superficie-2)]"
+                  >
+                    <UserRound className="size-4" strokeWidth={1.75} />
+                    Mi cuenta
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={salir}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[var(--negativo)] hover:bg-[var(--superficie-2)]"
+                  >
+                    <LogOut className="size-4" strokeWidth={1.75} />
+                    Cerrar sesion
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -106,8 +151,6 @@ export function Disposicion() {
       >
         <Outlet />
       </motion.main>
-
-      <Asistente abierto={asistente} onCerrar={() => setAsistente(false)} />
     </div>
   );
 }

@@ -38,6 +38,7 @@ interface ValorSesion {
   ) => Promise<void>;
   cerrarSesion: () => Promise<void>;
   recargarNegocios: () => Promise<void>;
+  actualizarUsuario: (usuario: UsuarioPublico) => void;
 }
 
 const Contexto = createContext<ValorSesion | null>(null);
@@ -152,6 +153,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     registrarse,
     cerrarSesion,
     recargarNegocios,
+    actualizarUsuario: setUsuario,
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

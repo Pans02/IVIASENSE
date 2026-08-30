@@ -30,6 +30,8 @@ Prefijo: `/api`. Todas las respuestas son JSON. Los errores siguen la forma
 | POST | `/api/acceso/refresco` | — (usa la cookie) | Renueva el token de acceso y rota el de refresco. |
 | POST | `/api/acceso/cierre` | — | Revoca la sesión actual. |
 | GET | `/api/acceso/yo` | — | Devuelve `{ usuario, negocios }`. Requiere token de acceso. |
+| PATCH | `/api/acceso/perfil` | `{ nombre?, correo? }` | Edita el perfil. Requiere token de acceso. |
+| POST | `/api/acceso/clave` | `{ claveActual, claveNueva }` | Cambia la contraseña y revoca las demás sesiones. Requiere token de acceso. |
 
 Respuesta de registro / inicio / refresco:
 

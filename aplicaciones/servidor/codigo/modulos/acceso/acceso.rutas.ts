@@ -17,12 +17,17 @@ import { ipDe, registrarAuditoria } from "../../comun/auditoria.js";
 import { autenticado } from "../../comun/middlewares/autenticado.js";
 import { limitePorIp } from "../../comun/middlewares/limite-peticiones.js";
 import {
+  esquemaCambiarClave,
+  esquemaEditarPerfil,
   esquemaInicioSesion,
   esquemaRegistro,
 } from "./acceso.esquemas.js";
+import { hashTokenRefresco } from "./tokens.js";
 import {
+  cambiarClave,
   cerrarSesion,
   duracionAcceso,
+  editarPerfil,
   iniciarSesion,
   refrescar,
   registrar,
@@ -126,6 +131,45 @@ rutasAcceso.get("/acceso/yo", autenticado, async (req, res, next) => {
   try {
     const datos = await sesionActual(req.usuario!.id);
     res.json(datos);
+  } catch (error) {
+    next(error);
+  }
+});
+
+rutasAcceso.patch("/acceso/perfil", autenticado, async (req, res, next) => {
+  try {
+    const cambios = esquemaEditarPerfil.parse(req.body);
+    const usuario = await editarPerfil(req.usuario!.id, cambios);
+    await registrarAuditoria({
+      idUsuario: usuario.id,
+      accion: "editar_perfil",
+      entidadAfectada: "usuario",
+      idEntidad: usuario.id,
+      ip: ipDe(req),
+      detalles: { campos: Object.keys(cambios) },
+    });
+    res.json(usuario);
+  } catch (error) {
+    next(error);
+  }
+});
+
+rutasAcceso.post("/acceso/clave", autenticado, async (req, res, next) => {
+  try {
+    const { claveActual, claveNueva } = esquemaCambiarClave.parse(req.body);
+    const cookie = req.cookies?.[NOMBRE_COOKIE] as string | undefined;
+    await cambiarClave(
+      req.usuario!.id,
+      claveActual,
+      claveNueva,
+      cookie ? hashTokenRefresco(cookie) : undefined,
+    );
+    await registrarAuditoria({
+      idUsuario: req.usuario!.id,
+      accion: "cambiar_clave",
+      ip: ipDe(req),
+    });
+    res.status(204).end();
   } catch (error) {
     next(error);
   }
