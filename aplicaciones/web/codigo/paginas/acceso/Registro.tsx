@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useSesion } from "../../contexto/SesionContexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion } from "../../utilidades/cliente-api";
@@ -37,53 +38,64 @@ export function Registro() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
-      <div className="space-y-2">
-        <Link to="/" className="text-sm text-marca-500">
-          &larr; Volver al inicio
+    <main className="trama flex min-h-screen flex-col items-center justify-center px-6 py-16">
+      <div className="w-full max-w-[22rem]">
+        <Link
+          to="/"
+          className="eyebrow inline-flex items-center gap-1.5 hover:text-[var(--texto)]"
+        >
+          <ArrowLeft className="size-3.5" strokeWidth={2} />
+          Inicio
         </Link>
-        <h1 className="text-3xl font-bold">Crear cuenta</h1>
-        <p className="opacity-70">
-          Con una cuenta puedes crear negocios e invitar a tu equipo.
+
+        <div className="mt-5">
+          <span className="marca text-[0.9rem]">
+            <span className="marca-glifo" aria-hidden="true" />
+            IVIASENSE
+          </span>
+          <h1 className="titulo-pagina mt-4">Crear cuenta</h1>
+          <p className="sub-pagina">
+            Una cuenta por persona. Cada quien administra sus propios negocios.
+          </p>
+        </div>
+
+        <form onSubmit={enviar} className="tarjeta mt-5 flex flex-col gap-4 p-5">
+          <Campo
+            etiqueta="Nombre"
+            autoComplete="name"
+            required
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+          />
+          <Campo
+            etiqueta="Correo"
+            type="email"
+            autoComplete="email"
+            required
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
+          />
+          <Campo
+            etiqueta="Clave — minimo 8 caracteres"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={clave}
+            onChange={(e) => setClave(e.target.value)}
+          />
+          <Aviso texto={error} />
+          <Boton type="submit" cargando={cargando} className="w-full">
+            Crear cuenta
+          </Boton>
+        </form>
+
+        <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
+          Ya tienes cuenta?{" "}
+          <Link to="/acceso" className="text-[var(--acento)]">
+            Iniciar sesion
+          </Link>
         </p>
       </div>
-
-      <form onSubmit={enviar} className="space-y-4">
-        <Campo
-          etiqueta="Nombre"
-          autoComplete="name"
-          required
-          value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
-        />
-        <Campo
-          etiqueta="Correo"
-          type="email"
-          autoComplete="email"
-          required
-          value={correo}
-          onChange={(e) => setCorreo(e.target.value)}
-        />
-        <Campo
-          etiqueta="Clave (minimo 8 caracteres)"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-        />
-        <Aviso texto={error} />
-        <Boton type="submit" cargando={cargando}>
-          Crear cuenta
-        </Boton>
-      </form>
-
-      <p className="text-sm opacity-70">
-        Ya tienes cuenta?{" "}
-        <Link to="/acceso" className="font-medium text-marca-500">
-          Iniciar sesion
-        </Link>
-      </p>
     </main>
   );
 }

@@ -1,38 +1,61 @@
-// Marco comun de la zona privada: barra superior con el selector de negocio,
-// enlaces de navegacion y el boton de cerrar sesion.
+// Marco de la zona privada: barra superior fija con la marca, el selector de
+// negocio, la navegacion y el cierre de sesion.
 
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { BarChart3, Building2, LogOut } from "lucide-react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { ChartNoAxesColumn, LayoutGrid, LogOut } from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
+
+function iniciales(nombre: string): string {
+  return nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export function Disposicion() {
   const { usuario, negocios, negocioActivo, elegirNegocio, cerrarSesion } =
     useSesion();
   const navegar = useNavigate();
+  const ubicacion = useLocation();
 
   async function salir() {
     await cerrarSesion();
     navegar("/acceso", { replace: true });
   }
 
-  const enlace =
-    "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors";
-  const activo = "bg-marca-500 text-white";
-  const inactivo = "hover:bg-[var(--fondo)]";
+  const claseEnlace = ({ isActive }: { isActive: boolean }) =>
+    `nav-enlace ${isActive ? "activo" : ""}`;
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-[var(--borde)] bg-[var(--superficie)]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-3">
-          <span className="text-lg font-bold text-marca-500">IVIASENSE</span>
+      <header className="sticky top-0 z-20 border-b border-[var(--borde)] bg-[color-mix(in_srgb,var(--fondo)_88%,transparent)] backdrop-blur">
+        <div className="mx-auto flex h-13 max-w-[1180px] items-center gap-5 px-6">
+          <span className="marca text-[0.9rem]">
+            <span className="marca-glifo" aria-hidden="true" />
+            IVIASENSE
+          </span>
 
-          {negocios.length > 0 && (
-            <label className="flex items-center gap-2 text-sm">
-              <Building2 className="size-4 opacity-60" />
+          <nav className="flex items-center gap-1">
+            <NavLink to="/panel" className={claseEnlace}>
+              <ChartNoAxesColumn className="size-4" strokeWidth={1.75} />
+              Panel
+            </NavLink>
+            <NavLink to="/negocios" className={claseEnlace}>
+              <LayoutGrid className="size-4" strokeWidth={1.75} />
+              Negocios
+            </NavLink>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3">
+            {negocios.length > 0 && (
               <select
+                aria-label="Negocio activo"
                 value={negocioActivo?.id ?? ""}
                 onChange={(e) => elegirNegocio(e.target.value)}
-                className="rounded-lg border border-[var(--borde)] bg-[var(--fondo)] px-2 py-1.5 text-sm"
+                className="select-minimo max-w-[13rem]"
               >
                 {negocios.map((n) => (
                   <option key={n.id} value={n.id}>
@@ -40,47 +63,34 @@ export function Disposicion() {
                   </option>
                 ))}
               </select>
-            </label>
-          )}
+            )}
 
-          <nav className="flex items-center gap-1">
-            <NavLink
-              to="/panel"
-              className={({ isActive }) =>
-                `${enlace} ${isActive ? activo : inactivo}`
-              }
-            >
-              <BarChart3 className="size-4" />
-              Panel
-            </NavLink>
-            <NavLink
-              to="/negocios"
-              className={({ isActive }) =>
-                `${enlace} ${isActive ? activo : inactivo}`
-              }
-            >
-              <Building2 className="size-4" />
-              Negocios
-            </NavLink>
-          </nav>
+            <span className="h-5 w-px bg-[var(--borde)]" aria-hidden="true" />
 
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="opacity-70">{usuario?.nombre}</span>
+            <span className="avatar" title={usuario?.nombre}>
+              {usuario ? iniciales(usuario.nombre) : "--"}
+            </span>
             <button
               type="button"
               onClick={salir}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--borde)] px-3 py-2 font-medium hover:bg-[var(--fondo)]"
+              className="boton boton-fantasma h-8 px-2"
             >
-              <LogOut className="size-4" />
+              <LogOut className="size-4" strokeWidth={1.75} />
               Salir
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <motion.main
+        key={ubicacion.pathname}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: "easeOut" }}
+        className="mx-auto max-w-[1180px] px-6 py-9"
+      >
         <Outlet />
-      </main>
+      </motion.main>
     </div>
   );
 }

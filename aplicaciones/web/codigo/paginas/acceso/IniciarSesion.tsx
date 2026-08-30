@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { useSesion } from "../../contexto/SesionContexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion } from "../../utilidades/cliente-api";
@@ -25,9 +26,7 @@ export function IniciarSesion() {
       navegar(destino, { replace: true });
     } catch (err) {
       setError(
-        err instanceof ErrorPeticion
-          ? err.message
-          : "No se pudo iniciar sesion",
+        err instanceof ErrorPeticion ? err.message : "No se pudo iniciar sesion",
       );
     } finally {
       setCargando(false);
@@ -35,44 +34,55 @@ export function IniciarSesion() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-16">
-      <div className="space-y-2">
-        <Link to="/" className="text-sm text-marca-500">
-          &larr; Volver al inicio
+    <main className="trama flex min-h-screen flex-col items-center justify-center px-6 py-16">
+      <div className="w-full max-w-[22rem]">
+        <Link
+          to="/"
+          className="eyebrow inline-flex items-center gap-1.5 hover:text-[var(--texto)]"
+        >
+          <ArrowLeft className="size-3.5" strokeWidth={2} />
+          Inicio
         </Link>
-        <h1 className="text-3xl font-bold">Iniciar sesion</h1>
-        <p className="opacity-70">Entra para ver tus negocios y tu panel.</p>
+
+        <div className="mt-5">
+          <span className="marca text-[0.9rem]">
+            <span className="marca-glifo" aria-hidden="true" />
+            IVIASENSE
+          </span>
+          <h1 className="titulo-pagina mt-4">Iniciar sesion</h1>
+          <p className="sub-pagina">Entra para ver tus negocios y tu panel.</p>
+        </div>
+
+        <form onSubmit={enviar} className="tarjeta mt-5 flex flex-col gap-4 p-5">
+          <Campo
+            etiqueta="Correo"
+            type="email"
+            autoComplete="email"
+            required
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
+          />
+          <Campo
+            etiqueta="Clave"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={clave}
+            onChange={(e) => setClave(e.target.value)}
+          />
+          <Aviso texto={error} />
+          <Boton type="submit" cargando={cargando} className="w-full">
+            Entrar
+          </Boton>
+        </form>
+
+        <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
+          No tienes cuenta?{" "}
+          <Link to="/acceso/registro" className="text-[var(--acento)]">
+            Crear una
+          </Link>
+        </p>
       </div>
-
-      <form onSubmit={enviar} className="space-y-4">
-        <Campo
-          etiqueta="Correo"
-          type="email"
-          autoComplete="email"
-          required
-          value={correo}
-          onChange={(e) => setCorreo(e.target.value)}
-        />
-        <Campo
-          etiqueta="Clave"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={clave}
-          onChange={(e) => setClave(e.target.value)}
-        />
-        <Aviso texto={error} />
-        <Boton type="submit" cargando={cargando}>
-          Entrar
-        </Boton>
-      </form>
-
-      <p className="text-sm opacity-70">
-        No tienes cuenta?{" "}
-        <Link to="/acceso/registro" className="font-medium text-marca-500">
-          Crear una
-        </Link>
-      </p>
     </main>
   );
 }

@@ -25,6 +25,7 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "concurrently": "^10.0.5"
+    "concurrently": "^10.0.5",
+    "playwright": "^1.62.1"
   }
 }
