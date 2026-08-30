@@ -140,12 +140,12 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     setNegocios(await pedir<NegocioResumen[]>("/negocios"));
   }, []);
 
-  const negocioActivo = useMemo(() => {
-    if (negocios.length === 0) return null;
-    return (
-      negocios.find((n) => n.id === idNegocioActivo) ?? negocios[0] ?? null
-    );
-  }, [negocios, idNegocioActivo]);
+  // No se elige un negocio por defecto: solo hay negocio activo si la persona
+  // lo escogio (y sigue existiendo).
+  const negocioActivo = useMemo(
+    () => negocios.find((n) => n.id === idNegocioActivo) ?? null,
+    [negocios, idNegocioActivo],
+  );
 
   const valor: ValorSesion = {
     cargando,

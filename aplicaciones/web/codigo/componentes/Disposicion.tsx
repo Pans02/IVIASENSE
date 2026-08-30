@@ -9,7 +9,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   LayoutGrid,
   LogOut,
@@ -46,8 +46,10 @@ export function Disposicion() {
     navegar("/panel");
   }
 
-  const claseEnlace = ({ isActive }: { isActive: boolean }) =>
-    `nav-enlace ${isActive ? "activo" : ""}`;
+  const ENLACES = [
+    { to: "/negocios", icono: LayoutGrid, texto: "Negocios" },
+    { to: "/asistente", icono: Sparkles, texto: "Asistente" },
+  ];
 
   return (
     <div className="min-h-screen">
@@ -92,14 +94,36 @@ export function Disposicion() {
           )}
 
           <nav className="ml-auto flex items-center gap-1">
-            <NavLink to="/negocios" className={claseEnlace}>
-              <LayoutGrid className="size-4" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Negocios</span>
-            </NavLink>
-            <NavLink to="/asistente" className={claseEnlace}>
-              <Sparkles className="size-4" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Asistente</span>
-            </NavLink>
+            {ENLACES.map((e) => (
+              <NavLink
+                key={e.to}
+                to={e.to}
+                className={({ isActive }) =>
+                  `nav-enlace ${isActive ? "activo" : ""}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="pastilla-nav"
+                        className="absolute inset-0 rounded-lg"
+                        style={{ background: "var(--oscuro-acento)" }}
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                        }}
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <e.icono className="size-4" strokeWidth={1.75} />
+                      <span className="hidden sm:inline">{e.texto}</span>
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            ))}
           </nav>
 
           <div className="relative">
@@ -114,46 +138,52 @@ export function Disposicion() {
               {usuario ? iniciales(usuario.nombre) : "--"}
             </button>
 
-            {menu && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setMenu(false)}
-                />
-                <div
-                  role="menu"
-                  className="tarjeta absolute right-0 top-11 z-50 w-56 overflow-hidden p-1.5 shadow-[var(--sombra-2)]"
-                >
-                  <div className="px-2.5 py-2">
-                    <p className="truncate text-sm font-semibold">
-                      {usuario?.nombre}
-                    </p>
-                    <p className="truncate text-xs text-[var(--texto-debil)]">
-                      {usuario?.correo}
-                    </p>
-                  </div>
-                  <div className="my-1 h-px bg-[var(--borde)]" />
-                  <Link
-                    to="/cuenta"
-                    role="menuitem"
+            <AnimatePresence>
+              {menu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
                     onClick={() => setMenu(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-[var(--superficie-2)]"
+                  />
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                    transition={{ duration: 0.15, ease: "easeOut" }}
+                    className="tarjeta absolute right-0 top-11 z-50 w-56 origin-top-right overflow-hidden p-1.5 shadow-[var(--sombra-2)]"
                   >
-                    <UserRound className="size-4" strokeWidth={1.75} />
-                    Mi cuenta
-                  </Link>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={salir}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[var(--negativo)] hover:bg-[var(--superficie-2)]"
-                  >
-                    <LogOut className="size-4" strokeWidth={1.75} />
-                    Cerrar sesion
-                  </button>
-                </div>
-              </>
-            )}
+                    <div className="px-2.5 py-2">
+                      <p className="truncate text-sm font-semibold">
+                        {usuario?.nombre}
+                      </p>
+                      <p className="truncate text-xs text-[var(--texto-debil)]">
+                        {usuario?.correo}
+                      </p>
+                    </div>
+                    <div className="my-1 h-px bg-[var(--borde)]" />
+                    <Link
+                      to="/cuenta"
+                      role="menuitem"
+                      onClick={() => setMenu(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-[var(--superficie-2)]"
+                    >
+                      <UserRound className="size-4" strokeWidth={1.75} />
+                      Mi cuenta
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={salir}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[var(--negativo)] transition-colors hover:bg-[var(--superficie-2)]"
+                    >
+                      <LogOut className="size-4" strokeWidth={1.75} />
+                      Cerrar sesion
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </header>

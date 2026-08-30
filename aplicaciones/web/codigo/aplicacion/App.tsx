@@ -3,6 +3,7 @@ import { Inicio } from "../paginas/Inicio";
 import { IniciarSesion } from "../paginas/acceso/IniciarSesion";
 import { Registro } from "../paginas/acceso/Registro";
 import { ListaNegocios } from "../paginas/negocios/ListaNegocios";
+import { ConfigNegocio } from "../paginas/negocios/ConfigNegocio";
 import { Panel } from "../paginas/panel/Panel";
 import { Asistente } from "../paginas/asistente/Asistente";
 import { Cuenta } from "../paginas/cuenta/Cuenta";
@@ -23,6 +24,7 @@ export function App() {
       <Route element={<RutaProtegida />}>
         <Route element={<Disposicion />}>
           <Route path="/negocios" element={<ListaNegocios />} />
+          <Route path="/negocios/:idNegocio" element={<ConfigNegocio />} />
           <Route path="/panel" element={<Panel />} />
           <Route path="/asistente" element={<Asistente />} />
           <Route path="/cuenta" element={<Cuenta />} />

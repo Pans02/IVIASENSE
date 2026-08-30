@@ -196,6 +196,23 @@
     border: 1px dashed var(--borde-fuerte);
     border-radius: 12px;
   }
+  /* tarjeta que se puede pulsar: se eleva y tinta el borde de acento */
+  .tarjeta-accion {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    box-shadow: var(--sombra-1);
+    transition: transform 0.18s ease, box-shadow 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .tarjeta-accion:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-2);
+    border-color: color-mix(in srgb, var(--acento) 40%, var(--borde));
+  }
+  .tarjeta-accion:active {
+    transform: translateY(0);
+  }
 
   .titulo-pagina {
     font-size: 1.4rem;
@@ -250,11 +267,16 @@
     white-space: nowrap;
     cursor: pointer;
     transition: background-color 0.14s ease, border-color 0.14s ease,
-      color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+      color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease,
+      filter 0.14s ease;
   }
   .boton:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+  /* al pulsar, se hunde un poco */
+  .boton:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .boton-primario {
     background: var(--acento);
@@ -265,6 +287,12 @@
   .boton-primario:hover:not(:disabled) {
     background: var(--acento-fuerte);
     transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(13, 148, 136, 0.32),
+      0 12px 26px -8px rgba(13, 148, 136, 0.55);
+    filter: brightness(1.03);
+  }
+  .boton-primario:active:not(:disabled) {
+    transform: translateY(0) scale(0.98);
   }
   .boton-secundario {
     background: var(--superficie);
@@ -309,6 +337,9 @@
   }
   .campo::placeholder {
     color: var(--texto-debil);
+  }
+  .campo:hover:not(:focus) {
+    border-color: var(--texto-debil);
   }
   .campo:focus {
     border-color: var(--acento);
@@ -393,7 +424,10 @@
   }
   .nav-enlace.activo {
     color: #06322c;
-    background: var(--oscuro-acento);
+    background: transparent;
+  }
+  .nav-enlace.activo:hover {
+    background: transparent;
   }
 
   .select-oscuro {
