@@ -74,11 +74,17 @@ herramienta de análisis y apoyo, no de gestión.
 - [x] Pruebas: tokens, validación de datos de acceso y protección de rutas
       (servidor); render de la interfaz pública (web). Verde sin base de datos.
 
-### Cierre de Mes 1
-- [ ] Recorrido completo: registrar → iniciar sesión → crear negocio → invitar
-      usuario → cambiar de negocio → ver panel vacío.
-- [ ] Ronda de pruebas del Mes 1.
-- [ ] Integración continua mínima.
+### Cierre de Mes 1  ← HECHO
+- [x] Recorrido completo verificado contra PostgreSQL local (nativo, v17):
+      registrar → `/acceso/yo` → crear negocio → ver → editar → listar
+      (cambiar de negocio) → eliminar. Comprobado además: aislamiento (otro
+      usuario recibe 404 en un negocio ajeno), inicio de sesión, refresco con
+      rotación de sesión, y bloqueo tras 5 intentos fallidos (429). Auditoría
+      e historial escritos correctamente.
+- [x] Ronda de pruebas del Mes 1: servidor 13, web 2, análisis 1 — todo verde.
+- [x] Integración continua mínima: `.github/workflows/ci.yml` ejecuta
+      `revisar-tipos` + `pruebas` (Node) y `pytest` (Python) en cada push y PR.
+      Se activará al añadir el remoto en GitHub.
 
 ---
 

@@ -150,10 +150,13 @@ cd aplicaciones/analisis && pytest
       render de la interfaz pública (web). Verde sin base de datos.
 
 **Cierre de Mes 1**
-- [ ] Recorrido completo: registrar → iniciar sesión → crear negocio →
-      cambiar de negocio → ver panel vacío (probado contra PostgreSQL real).
-- [ ] Ronda de pruebas del Mes 1.
-- [ ] Integración continua mínima.
+- [x] Recorrido completo probado contra PostgreSQL local: registrar → iniciar
+      sesión → crear/ver/editar/eliminar negocio → cambiar de negocio.
+      Verificado también el aislamiento (un usuario no ve negocios de otro),
+      el refresco de sesión y el bloqueo por intentos fallidos.
+- [x] Ronda de pruebas del Mes 1: 16 pruebas en verde (servidor, web, análisis).
+- [x] Integración continua mínima: `.github/workflows/ci.yml` (tipos + pruebas
+      en cada push/PR; se activa al añadir el remoto de GitHub).
 
 ### Mes 2 — Datos + panel  *(no empezado)*
 

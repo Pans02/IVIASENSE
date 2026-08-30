@@ -1,0 +1,36 @@
+# Integracion continua minima: comprueba tipos y pruebas en cada push y PR.
+# Se activa solo cuando el repositorio tenga un remoto en GitHub.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node:
+    name: Servidor y web (TypeScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run revisar-tipos
+      - run: npm run pruebas
+
+  analisis:
+    name: Servicio de analisis (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r aplicaciones/analisis/requisitos.txt
+      - run: pytest -q
+        working-directory: aplicaciones/analisis

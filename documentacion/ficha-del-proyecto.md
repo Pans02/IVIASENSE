@@ -172,10 +172,13 @@ Las fechas son orientativas, no estrictas.
 
 ## 11. Estado actual
 
-**Mes 1, Semana 4 terminada.** Hecho: repositorio y estructura, base de datos
-(esquemas `gestion` y `analitica`) con migración y datos de ejemplo, los tres
-servicios arrancando, y cuentas + sesiones + negocios del dueño + primera
-interfaz privada (registro, inicio de sesión, lista de negocios, panel vacío).
-Pendiente del Mes 1: recorrido completo contra PostgreSQL real, ronda de
-pruebas e integración continua mínima. Detalle en
+**Mes 1 completado.** Hecho: repositorio y estructura, base de datos (esquemas
+`gestion` y `analitica`) con migración y datos de ejemplo, los tres servicios
+arrancando, y cuentas + sesiones + negocios del dueño + primera interfaz
+privada (registro, inicio de sesión, lista de negocios, panel vacío). El
+recorrido completo se probó contra PostgreSQL local (nativo, v17): registro,
+inicio de sesión, alta/edición/baja de negocios, aislamiento entre usuarios,
+refresco de sesión y bloqueo por intentos fallidos. Ronda de pruebas en verde
+(16) e integración continua mínima añadida (`.github/workflows/ci.yml`).
+Siguiente: Mes 2 — carga de archivos, ETL y panel. Detalle en
 [plan-mes-1-y-2.md](plan-mes-1-y-2.md) y en el README.
