@@ -106,3 +106,26 @@ export interface RespuestaSesion {
   usuario: UsuarioPublico;
   negocios: NegocioResumen[];
 }
+
+// ---------------------------------------------------------------------------
+//  Importaciones (carga de archivos) — Mes 2, Semana 5
+// ---------------------------------------------------------------------------
+
+/** Una importacion en la lista. */
+export interface ImportacionResumen {
+  id: string;
+  archivo: string;
+  formato: string;
+  tamano: number;
+  estado: EstadoProceso;
+  fechaInicio: string;
+  registrosTotales: number;
+}
+
+/** Detalle de una importacion, con la vista previa del archivo. */
+export interface ImportacionDetalle extends ImportacionResumen {
+  columnas: string[];
+  /** Primeras filas del archivo, tal cual llegaron. */
+  muestra: string[][];
+  observaciones: string | null;
+}

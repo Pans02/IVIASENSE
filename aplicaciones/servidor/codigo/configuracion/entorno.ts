@@ -39,6 +39,10 @@ const esquema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+
+  // Carpeta local donde se guardan los archivos subidos y tamano maximo (MB).
+  CARPETA_ALMACENAMIENTO: z.string().default("./almacenamiento"),
+  MAX_ARCHIVO_MB: z.coerce.number().int().positive().default(10),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -78,6 +82,8 @@ export const config = {
   analisisUrl: datos.ANALISIS_URL,
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
   confiarEnProxy: datos.CONFIAR_EN_PROXY,
+  carpetaAlmacenamiento: datos.CARPETA_ALMACENAMIENTO,
+  maxArchivoBytes: datos.MAX_ARCHIVO_MB * 1024 * 1024,
 
   // --- Sesiones ---
   // El token de acceso dura poco; el de refresco, semanas. Al caducar el de

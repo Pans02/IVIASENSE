@@ -1,18 +1,39 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  CheckCircle2,
+  CircleAlert,
   FileSpreadsheet,
   Lightbulb,
   Settings2,
   Sparkles,
+  Upload,
 } from "lucide-react";
+import type { ImportacionResumen } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
+import { pedir } from "../../utilidades/cliente-api";
 
-// Resumen del negocio. Vacio hasta que se carguen datos (Semana 5 del Mes 2).
-// Cuando haya datos, mostrara pocos indicadores y, sobre todo, "hallazgos":
-// frases accionables, no cifras de adorno.
 export function Panel() {
   const { negocioActivo, negocios, elegirNegocio } = useSesion();
+  const [importaciones, setImportaciones] = useState<ImportacionResumen[]>([]);
+
+  const cargar = useCallback(async () => {
+    if (!negocioActivo) return;
+    try {
+      setImportaciones(
+        await pedir<ImportacionResumen[]>(
+          `/negocios/${negocioActivo.id}/importaciones`,
+        ),
+      );
+    } catch {
+      setImportaciones([]);
+    }
+  }, [negocioActivo]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   if (negocios.length === 0) {
     return (
@@ -28,7 +49,6 @@ export function Panel() {
     );
   }
 
-  // Hay negocios pero ninguno elegido: la persona debe escoger uno.
   if (!negocioActivo) {
     return (
       <section className="flex flex-col gap-4">
@@ -60,6 +80,7 @@ export function Panel() {
     );
   }
 
+  const conDatos = importaciones.some((i) => i.estado === "completado");
   const ejemplos = [
     "El 70 % de tu ganancia viene de 4 productos.",
     "Las tardes de martes venden un 40 % menos.",
@@ -70,33 +91,81 @@ export function Panel() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">Resumen de {negocioActivo.nombre}</h1>
-        <Link
-          to={`/negocios/${negocioActivo.id}`}
-          className="inline-flex items-center gap-1.5 text-[0.83rem] font-medium text-[var(--texto-tenue)] transition-colors hover:text-[var(--texto)]"
-        >
-          <Settings2 className="size-4" strokeWidth={1.75} />
-          Editar negocio
-        </Link>
-      </div>
-
-      {/* estado vacio, unico mensaje */}
-      <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">
-        <span className="insignia">
-          <FileSpreadsheet className="size-5" strokeWidth={1.75} />
-        </span>
-        <div>
-          <h2 className="text-[1.15rem] font-semibold">Todavia no hay datos</h2>
-          <p className="mx-auto mt-1.5 max-w-[46ch] text-[0.92rem] text-[var(--texto-tenue)]">
-            Cuando puedas subir un archivo de ventas en Excel o CSV, aqui veras
-            tus ingresos, tu margen y en que productos ganas o pierdes.
-          </p>
+        <div className="flex items-center gap-3">
+          <Link
+            to={`/negocios/${negocioActivo.id}`}
+            className="inline-flex items-center gap-1.5 text-[0.83rem] font-medium text-[var(--texto-tenue)] transition-colors hover:text-[var(--texto)]"
+          >
+            <Settings2 className="size-4" strokeWidth={1.75} />
+            Editar negocio
+          </Link>
+          <Link to="/importar" className="boton boton-primario">
+            <Upload className="size-4" strokeWidth={2} />
+            Subir datos
+          </Link>
         </div>
-        <span className="chip chip-acento">
-          La carga de archivos llega en la Semana 5
-        </span>
       </div>
 
-      {/* que vas a ver: hallazgos, no cifras obvias */}
+      {!conDatos && (
+        <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">
+          <span className="insignia">
+            <FileSpreadsheet className="size-5" strokeWidth={1.75} />
+          </span>
+          <div>
+            <h2 className="text-[1.15rem] font-semibold">Todavia no hay datos</h2>
+            <p className="mx-auto mt-1.5 max-w-[46ch] text-[0.92rem] text-[var(--texto-tenue)]">
+              Sube un archivo de ventas en Excel o CSV. Detectamos las columnas y,
+              en la Semana 6, calcularemos tus ingresos, tu margen y tus productos.
+            </p>
+          </div>
+          <Link to="/importar" className="boton boton-primario">
+            <Upload className="size-4" strokeWidth={2} />
+            Subir datos
+          </Link>
+        </div>
+      )}
+
+      {importaciones.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold">Archivos subidos</p>
+          <div className="overflow-hidden rounded-xl border border-[var(--borde)]">
+            {importaciones.map((i, idx) => (
+              <Link
+                key={i.id}
+                to={`/negocios/${negocioActivo.id}/importaciones/${i.id}`}
+                className={`flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--superficie-2)] ${
+                  idx > 0 ? "border-t border-[var(--borde)]" : ""
+                }`}
+              >
+                {i.estado === "completado" ? (
+                  <CheckCircle2
+                    className="size-4 shrink-0 text-[var(--positivo)]"
+                    strokeWidth={1.75}
+                  />
+                ) : i.estado === "error" ? (
+                  <CircleAlert
+                    className="size-4 shrink-0 text-[var(--negativo)]"
+                    strokeWidth={1.75}
+                  />
+                ) : (
+                  <span className="size-4" />
+                )}
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {i.archivo}
+                </span>
+                <span className="shrink-0 text-[0.8rem] text-[var(--texto-debil)]">
+                  {i.registrosTotales.toLocaleString("es-ES")} filas
+                </span>
+                <ArrowRight
+                  className="size-4 shrink-0 text-[var(--texto-debil)]"
+                  strokeWidth={1.75}
+                />
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div>
         <div className="mb-3 flex items-center gap-2">
           <Lightbulb className="size-4 text-[var(--acento)]" strokeWidth={1.75} />

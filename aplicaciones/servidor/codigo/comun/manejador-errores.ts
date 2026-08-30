@@ -44,6 +44,24 @@ export function manejadorErrores(
     return;
   }
 
+  // Errores de subida de archivos (multer): p. ej. archivo demasiado grande.
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof (error as { code: unknown }).code === "string" &&
+    (error as { code: string }).code.startsWith("LIMIT_")
+  ) {
+    const cuerpo: ErrorApi = {
+      error: {
+        codigo: "archivo_invalido",
+        mensaje: "El archivo es demasiado grande o no se pudo procesar",
+      },
+    };
+    res.status(413).json(cuerpo);
+    return;
+  }
+
   registro.error({ error }, "Error no controlado");
   const cuerpo: ErrorApi = {
     error: { codigo: "error_interno", mensaje: "Ocurrio un error inesperado" },

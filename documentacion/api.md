@@ -68,6 +68,21 @@ negocio es de quien hace la petición.
 Si el negocio no existe **o es de otra persona**, la respuesta es la misma:
 `404 no_encontrado` (nunca se revela la existencia de negocios ajenos).
 
+## Importaciones (carga de archivos)
+
+Requieren sesión y ser dueño del negocio (`negocioPropio`).
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/negocios/:idNegocio/importaciones` | Sube un archivo (`multipart/form-data`, campo `archivo`). `.csv`, `.xlsx`, `.xls`, hasta 10 MB. Devuelve el detalle con columnas y vista previa. |
+| GET | `/api/negocios/:idNegocio/importaciones` | Historial de importaciones del negocio. |
+| GET | `/api/negocios/:idNegocio/importaciones/:id` | Detalle: archivo, columnas detectadas, muestra de filas, estado. |
+
+Al subir: se valida el formato y el tamaño, se guarda el archivo en disco (con
+hash SHA-256), se registra en `archivos` e `importaciones`, se detectan las
+columnas y se vuelca una muestra a `datos_en_bruto`. La limpieza (ETL) y el
+cálculo de indicadores son la Semana 6.
+
 ## Cadena de comprobaciones por petición
 
 1. `autenticado`: valida el token de acceso y carga `req.usuario`.

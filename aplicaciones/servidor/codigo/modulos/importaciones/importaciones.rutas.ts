@@ -1,0 +1,89 @@
+// Rutas de carga de archivos de un negocio.
+//
+//   POST /api/negocios/:idNegocio/importaciones        subir un archivo
+//   GET  /api/negocios/:idNegocio/importaciones        historial
+//   GET  /api/negocios/:idNegocio/importaciones/:id     detalle + vista previa
+//
+// Pasan por "autenticado" y "negocioPropio": solo el dueño del negocio.
+
+import { Router } from "express";
+import multer from "multer";
+import { config } from "../../configuracion/entorno.js";
+import { ipDe, registrarAuditoria, registrarHistorial } from "../../comun/auditoria.js";
+import { ErrorDatosInvalidos } from "../../comun/errores.js";
+import { autenticado } from "../../comun/middlewares/autenticado.js";
+import { negocioPropio } from "../../comun/middlewares/negocio-propio.js";
+import {
+  crearImportacion,
+  listarImportaciones,
+  obtenerImportacion,
+} from "./importaciones.servicio.js";
+
+const subida = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: config.maxArchivoBytes, files: 1 },
+});
+
+export const rutasImportaciones = Router();
+
+rutasImportaciones.post(
+  "/negocios/:idNegocio/importaciones",
+  autenticado,
+  negocioPropio,
+  subida.single("archivo"),
+  async (req, res, next) => {
+    try {
+      if (!req.file) throw new ErrorDatosInvalidos("Falta el archivo");
+
+      const detalle = await crearImportacion(req.negocio!.id, {
+        nombreOriginal: req.file.originalname,
+        tamano: req.file.size,
+        buffer: req.file.buffer,
+      });
+
+      await registrarHistorial(
+        req.negocio!.id,
+        "archivo_subido",
+        `${detalle.archivo} (${detalle.estado})`,
+      );
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "subir_archivo",
+        entidadAfectada: "importacion",
+        idEntidad: detalle.id,
+        ip: ipDe(req),
+        detalles: { idNegocio: req.negocio!.id, estado: detalle.estado },
+      });
+
+      res.status(201).json(detalle);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasImportaciones.get(
+  "/negocios/:idNegocio/importaciones",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      res.json(await listarImportaciones(req.negocio!.id));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasImportaciones.get(
+  "/negocios/:idNegocio/importaciones/:id",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      res.json(await obtenerImportacion(req.negocio!.id, req.params.id!));
+    } catch (error) {
+      next(error);
+    }
+  },
+);

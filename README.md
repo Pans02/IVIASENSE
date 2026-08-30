@@ -168,14 +168,14 @@ cd aplicaciones/analisis && pytest
 - [x] Endurecimiento: límite en el cambio de clave, algoritmo del JWT fijado,
       IP no falseable, CSP en la web.
 
-### Mes 2 — Datos + panel  *(siguiente)*
+### Mes 2 — Datos + panel  *(en curso)*
 
 **Semana 5 — Carga de archivos**
-- [ ] Subida de Excel y CSV.
-- [ ] Validación del archivo (formato, tamaño, estructura, columnas).
-- [ ] Guardado en `archivos` (con hash y ubicación) e `importaciones`.
-- [ ] Detección de columnas y volcado a `datos_en_bruto`.
-- [ ] Pantalla de "resultado de la importación".
+- [x] Subida de Excel y CSV (arrastrar y soltar), con detección de delimitador.
+- [x] Validación del archivo (formato, tamaño 10 MB, columnas y filas).
+- [x] Guardado en `archivos` (hash SHA-256, carpeta local) e `importaciones`.
+- [x] Detección de columnas y volcado de una muestra a `datos_en_bruto`.
+- [x] Pantalla de "resultado de la importación" + historial en el Resumen.
 
 **Semana 6 — Limpieza de datos (ETL)**
 - [ ] Servicio de análisis: `POST /etl/ejecutar`.

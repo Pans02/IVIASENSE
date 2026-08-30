@@ -106,12 +106,19 @@ herramienta de análisis y apoyo, no de gestión.
 **Meta:** que un negocio pueda cargar sus datos y obtener información real.
 Seguridad del mes: validación de archivos.
 
-### Semana 5 — Carga de archivos
-- [ ] Subida de Excel y CSV.
-- [ ] Validación del archivo (formato, tamaño, estructura, columnas).
-- [ ] Guardado en `archivos` (con hash y ubicación local) e `importaciones`.
-- [ ] Detección de columnas y volcado a `datos_en_bruto`.
-- [ ] Pantalla de "resultado de la importación".
+### Semana 5 — Carga de archivos  ← HECHO
+- [x] Subida de Excel (.xlsx, .xls) y CSV (con detección de delimitador `,`/`;`),
+      con arrastrar y soltar.
+- [x] Validación: formato (extensión), tamaño (10 MB, `multer`), y que el
+      archivo tenga columnas y filas.
+- [x] Guardado en disco con hash SHA-256 (`CARPETA_ALMACENAMIENTO/<negocio>/`) y
+      registro en `archivos` e `importaciones`.
+- [x] Detección de columnas y volcado de una muestra (200 filas) a
+      `datos_en_bruto` con tipo adivinado por celda.
+- [x] Pantalla de "resultado de la importación": estado, columnas detectadas,
+      vista previa de filas; historial de subidas en el Resumen.
+- [x] Endpoints `POST/GET /api/negocios/:id/importaciones[/:idImp]`; pruebas de
+      lectura y de protección de rutas. Verificado de extremo a extremo.
 
 ### Semana 6 — Limpieza de datos (ETL)
 - [ ] Servicio de análisis: ruta `POST /etl/ejecutar`.

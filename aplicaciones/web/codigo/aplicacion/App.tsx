@@ -5,6 +5,8 @@ import { Registro } from "../paginas/acceso/Registro";
 import { ListaNegocios } from "../paginas/negocios/ListaNegocios";
 import { ConfigNegocio } from "../paginas/negocios/ConfigNegocio";
 import { Panel } from "../paginas/panel/Panel";
+import { Importar } from "../paginas/importar/Importar";
+import { ResultadoImportacion } from "../paginas/importar/ResultadoImportacion";
 import { Asistente } from "../paginas/asistente/Asistente";
 import { Cuenta } from "../paginas/cuenta/Cuenta";
 import { Privacidad } from "../paginas/privacidad/Privacidad";
@@ -26,6 +28,11 @@ export function App() {
           <Route path="/negocios" element={<ListaNegocios />} />
           <Route path="/negocios/:idNegocio" element={<ConfigNegocio />} />
           <Route path="/panel" element={<Panel />} />
+          <Route path="/importar" element={<Importar />} />
+          <Route
+            path="/negocios/:idNegocio/importaciones/:id"
+            element={<ResultadoImportacion />}
+          />
           <Route path="/asistente" element={<Asistente />} />
           <Route path="/cuenta" element={<Cuenta />} />
         </Route>

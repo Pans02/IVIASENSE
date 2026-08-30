@@ -48,8 +48,12 @@ async function lanzar(respuesta: Response): Promise<never> {
 }
 
 async function enviar(ruta: string, opciones: RequestInit): Promise<Response> {
+  const esFormData =
+    typeof FormData !== "undefined" && opciones.body instanceof FormData;
+
+  // Con FormData el navegador pone el Content-Type (con el "boundary").
   const cabeceras: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(esFormData ? {} : { "Content-Type": "application/json" }),
     ...(opciones.headers as Record<string, string>),
   };
   if (tokenAcceso) cabeceras.Authorization = `Bearer ${tokenAcceso}`;

@@ -5,9 +5,11 @@ import { Router } from "express";
 import { rutasEstado } from "../modulos/estado/estado.rutas.js";
 import { rutasAcceso } from "../modulos/acceso/acceso.rutas.js";
 import { rutasNegocios } from "../modulos/negocios/negocios.rutas.js";
+import { rutasImportaciones } from "../modulos/importaciones/importaciones.rutas.js";
 
 export const rutasApi = Router();
 
 rutasApi.use(rutasEstado);
 rutasApi.use(rutasAcceso); // registro, inicio y cierre de sesion
-rutasApi.use(rutasNegocios); // crear/configurar negocios y gestionar sus usuarios
+rutasApi.use(rutasNegocios); // crear/configurar negocios
+rutasApi.use(rutasImportaciones); // subir archivos de un negocio
