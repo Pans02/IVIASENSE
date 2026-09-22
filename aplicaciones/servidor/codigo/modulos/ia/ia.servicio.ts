@@ -8,10 +8,24 @@
 // negocios, comparten el mismo cupo del dia) - asi tener mas negocios no da
 // mas presupuesto gratis.
 
-import type { Hallazgo } from "@iviasense/tipos";
+import type { Hallazgo, ResumenConversacion } from "@iviasense/tipos";
 import { prisma } from "../../base-de-datos/cliente.js";
 import { config } from "../../configuracion/entorno.js";
-import { ErrorCupoIaAgotado, ErrorDatosInvalidos } from "../../comun/errores.js";
+import {
+  ErrorCupoIaAgotado,
+  ErrorDatosInvalidos,
+  ErrorNoEncontrado,
+} from "../../comun/errores.js";
+
+/** Largo maximo del titulo autogenerado (el inicio de la primera pregunta,
+ * sin gastar una llamada aparte a la IA solo para ponerle nombre). */
+const LARGO_TITULO = 60;
+
+function tituloDesdePregunta(pregunta: string): string {
+  return pregunta.length > LARGO_TITULO
+    ? `${pregunta.slice(0, LARGO_TITULO - 1)}…`
+    : pregunta;
+}
 
 /** Los ultimos hallazgos que el generador automatico escribio para este
  * negocio (Semana 11). Se guardan en `negocios.configuracion` (columna JSON
@@ -96,42 +110,100 @@ export interface MensajeChat {
   fecha: string;
 }
 
-/** Una sola conversacion por negocio+usuario (V1 simple: no hay "sesiones"
- * separadas, es un hilo continuo, como un chat de toda la vida con la misma
- * persona). Se crea la primera vez que se pregunta algo. */
-async function obtenerOCrearConversacion(
+/** Varias conversaciones por negocio+usuario (como distintos chats de
+ * Claude/ChatGPT, no un unico hilo de por vida): la persona puede crear una
+ * nueva cuando quiere empezar de cero, y elegir a cual volver. */
+export async function listarConversaciones(
   idNegocio: string,
   idUsuario: string,
-): Promise<string> {
-  const existente = await prisma.conversacion.findFirst({
+): Promise<ResumenConversacion[]> {
+  const conversaciones = await prisma.conversacion.findMany({
     where: { idNegocio, idUsuario },
-    orderBy: { fechaCreacion: "desc" },
-    select: { id: true },
+    select: {
+      id: true,
+      titulo: true,
+      fechaCreacion: true,
+      mensajes: {
+        orderBy: { fecha: "desc" },
+        take: 1,
+        select: { fecha: true },
+      },
+    },
   });
-  if (existente) return existente.id;
-
-  const nueva = await prisma.conversacion.create({
-    data: { idNegocio, idUsuario },
-    select: { id: true },
-  });
-  return nueva.id;
+  // Ordenadas por actividad reciente (ultimo mensaje, o la fecha de creacion
+  // si todavia no tiene ninguno) - no por fecha de creacion sola, para que
+  // retomar un chat viejo lo suba al principio de la lista.
+  return conversaciones
+    .map((c) => ({
+      id: c.id,
+      titulo: c.titulo,
+      fechaCreacion: c.fechaCreacion.toISOString(),
+      fechaUltimoMensaje: c.mensajes[0]?.fecha.toISOString() ?? null,
+    }))
+    .sort((a, b) =>
+      (b.fechaUltimoMensaje ?? b.fechaCreacion).localeCompare(
+        a.fechaUltimoMensaje ?? a.fechaCreacion,
+      ),
+    );
 }
 
-/** Historial completo de la conversacion de un negocio, para mostrarlo en
- * la pantalla de chat al abrirla. */
+/** Crea una conversacion nueva y vacia (el boton "Nueva conversacion"). */
+export async function crearConversacion(
+  idNegocio: string,
+  idUsuario: string,
+): Promise<ResumenConversacion> {
+  const nueva = await prisma.conversacion.create({
+    data: { idNegocio, idUsuario },
+    select: { id: true, titulo: true, fechaCreacion: true },
+  });
+  return {
+    id: nueva.id,
+    titulo: nueva.titulo,
+    fechaCreacion: nueva.fechaCreacion.toISOString(),
+    fechaUltimoMensaje: null,
+  };
+}
+
+/** Borra una conversacion (y sus mensajes, por cascada). Solo si es del
+ * negocio+usuario que la pide. */
+export async function eliminarConversacion(
+  idNegocio: string,
+  idUsuario: string,
+  idConversacion: string,
+): Promise<void> {
+  const resultado = await prisma.conversacion.deleteMany({
+    where: { id: idConversacion, idNegocio, idUsuario },
+  });
+  if (resultado.count === 0) {
+    throw new ErrorNoEncontrado("Conversacion no encontrada");
+  }
+}
+
+/** Verifica que la conversacion exista y sea del negocio+usuario, y devuelve
+ * su id (para no confiar nunca en un idConversacion ajeno mandado por el
+ * cliente). */
+async function verificarConversacionPropia(
+  idNegocio: string,
+  idUsuario: string,
+  idConversacion: string,
+): Promise<void> {
+  const existe = await prisma.conversacion.findFirst({
+    where: { id: idConversacion, idNegocio, idUsuario },
+    select: { id: true },
+  });
+  if (!existe) throw new ErrorNoEncontrado("Conversacion no encontrada");
+}
+
+/** Historial completo de una conversacion, para mostrarlo al abrirla. */
 export async function obtenerHistorial(
   idNegocio: string,
   idUsuario: string,
+  idConversacion: string,
 ): Promise<MensajeChat[]> {
-  const conversacion = await prisma.conversacion.findFirst({
-    where: { idNegocio, idUsuario },
-    orderBy: { fechaCreacion: "desc" },
-    select: { id: true },
-  });
-  if (!conversacion) return [];
+  await verificarConversacionPropia(idNegocio, idUsuario, idConversacion);
 
   const mensajes = await prisma.mensaje.findMany({
-    where: { idConversacion: conversacion.id },
+    where: { idConversacion },
     orderBy: { fecha: "asc" },
     select: { id: true, autor: true, contenido: true, fecha: true },
   });
@@ -146,23 +218,34 @@ export async function obtenerHistorial(
 export interface RespuestaChat {
   respuesta: string;
   cupo: EstadoCupo;
+  idConversacion: string;
 }
 
-/** Le hace una pregunta al chatbot sobre un negocio. `idNegocio` ya fue
- * validado como propio del usuario por el middleware `negocioPropio` antes
- * de llegar aca. Guarda la pregunta y la respuesta, y le manda al modelo el
- * historial reciente para que tenga memoria real de la conversacion. */
+/** Le hace una pregunta al chatbot sobre un negocio, dentro de una
+ * conversacion puntual (no hay una unica conversacion por negocio: la
+ * persona puede tener varias, como distintos chats). Si no se manda
+ * `idConversacion`, se crea una nueva (primer mensaje de un chat nuevo).
+ * `idNegocio` ya fue validado como propio del usuario por el middleware
+ * `negocioPropio` antes de llegar aca. Guarda la pregunta y la respuesta, y
+ * le manda al modelo el historial reciente para que tenga memoria real
+ * dentro de esa conversacion. */
 export async function preguntarChat(
   idUsuario: string,
   idNegocio: string,
   pregunta: string,
+  idConversacion?: string,
 ): Promise<RespuestaChat> {
   await consumirCupo(idUsuario);
 
-  const idConversacion = await obtenerOCrearConversacion(idNegocio, idUsuario);
+  let idConv = idConversacion;
+  if (idConv) {
+    await verificarConversacionPropia(idNegocio, idUsuario, idConv);
+  } else {
+    idConv = (await crearConversacion(idNegocio, idUsuario)).id;
+  }
 
   const anteriores = await prisma.mensaje.findMany({
-    where: { idConversacion },
+    where: { idConversacion: idConv },
     orderBy: { fecha: "desc" },
     take: MENSAJES_DE_CONTEXTO,
     select: { autor: true, contenido: true },
@@ -174,9 +257,19 @@ export async function preguntarChat(
     content: m.contenido,
   }));
 
+  // Si esta es la primera pregunta de la conversacion, la usamos como
+  // titulo (sin gastar una llamada aparte a la IA solo para nombrarla).
+  const esPrimeraPregunta = anteriores.length === 0;
+
   await prisma.mensaje.create({
-    data: { idConversacion, autor: "usuario", contenido: pregunta },
+    data: { idConversacion: idConv, autor: "usuario", contenido: pregunta },
   });
+  if (esPrimeraPregunta) {
+    await prisma.conversacion.update({
+      where: { id: idConv },
+      data: { titulo: tituloDesdePregunta(pregunta) },
+    });
+  }
 
   let respuestaHttp: Response;
   try {
@@ -201,8 +294,12 @@ export async function preguntarChat(
   const datos = (await respuestaHttp.json()) as { respuesta: string };
 
   await prisma.mensaje.create({
-    data: { idConversacion, autor: "ia", contenido: datos.respuesta },
+    data: { idConversacion: idConv, autor: "ia", contenido: datos.respuesta },
   });
 
-  return { respuesta: datos.respuesta, cupo: await consultarCupo(idUsuario) };
+  return {
+    respuesta: datos.respuesta,
+    cupo: await consultarCupo(idUsuario),
+    idConversacion: idConv,
+  };
 }

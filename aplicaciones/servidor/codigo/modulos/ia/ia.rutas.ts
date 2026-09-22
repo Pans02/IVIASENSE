@@ -1,12 +1,19 @@
-// Rutas del chatbot de IA de un negocio (Mes 3, Semana 9-10).
+// Rutas del chatbot de IA de un negocio (Mes 3, Semana 9-10 y 13).
 //
-//   GET  /api/negocios/:idNegocio/ia/cupo            cuantas preguntas quedan hoy
-//   GET  /api/negocios/:idNegocio/ia/conversacion     historial de mensajes
-//   POST /api/negocios/:idNegocio/ia/chat             hacer una pregunta
+//   GET    /api/negocios/:idNegocio/ia/cupo                     cuantas preguntas quedan hoy
+//   GET    /api/negocios/:idNegocio/ia/conversaciones           listar los chats del negocio
+//   POST   /api/negocios/:idNegocio/ia/conversaciones           crear un chat nuevo (vacio)
+//   DELETE /api/negocios/:idNegocio/ia/conversaciones/:id       borrar un chat
+//   GET    /api/negocios/:idNegocio/ia/conversaciones/:id       historial de mensajes de ese chat
+//   POST   /api/negocios/:idNegocio/ia/chat                     hacer una pregunta (en un chat existente o uno nuevo)
 //
 // Pasan por "autenticado" y "negocioPropio": solo el dueño del negocio.
 // El servidor nunca deja que el navegador hable directo con el servicio de
 // analisis (decision 0002) - siempre pasa por aca.
+//
+// Puede haber varias conversaciones por negocio (como distintos chats de
+// Claude/ChatGPT) - no un unico hilo de por vida. La persona elige cuando
+// empezar una nueva.
 
 import { Router } from "express";
 import { autenticado } from "../../comun/middlewares/autenticado.js";
@@ -14,6 +21,9 @@ import { negocioPropio } from "../../comun/middlewares/negocio-propio.js";
 import { esquemaPreguntaChat } from "./ia.esquemas.js";
 import {
   consultarCupo,
+  crearConversacion,
+  eliminarConversacion,
+  listarConversaciones,
   obtenerHallazgos,
   obtenerHistorial,
   preguntarChat,
@@ -48,12 +58,62 @@ rutasIa.get(
 );
 
 rutasIa.get(
-  "/negocios/:idNegocio/ia/conversacion",
+  "/negocios/:idNegocio/ia/conversaciones",
   autenticado,
   negocioPropio,
   async (req, res, next) => {
     try {
-      res.json(await obtenerHistorial(req.negocio!.id, req.usuario!.id));
+      res.json(await listarConversaciones(req.negocio!.id, req.usuario!.id));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasIa.post(
+  "/negocios/:idNegocio/ia/conversaciones",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      res.status(201).json(await crearConversacion(req.negocio!.id, req.usuario!.id));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasIa.get(
+  "/negocios/:idNegocio/ia/conversaciones/:idConversacion",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      res.json(
+        await obtenerHistorial(
+          req.negocio!.id,
+          req.usuario!.id,
+          req.params.idConversacion!,
+        ),
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasIa.delete(
+  "/negocios/:idNegocio/ia/conversaciones/:idConversacion",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      await eliminarConversacion(
+        req.negocio!.id,
+        req.usuario!.id,
+        req.params.idConversacion!,
+      );
+      res.status(204).end();
     } catch (error) {
       next(error);
     }
@@ -66,11 +126,12 @@ rutasIa.post(
   negocioPropio,
   async (req, res, next) => {
     try {
-      const { pregunta } = esquemaPreguntaChat.parse(req.body);
+      const { pregunta, idConversacion } = esquemaPreguntaChat.parse(req.body);
       const resultado = await preguntarChat(
         req.usuario!.id,
         req.negocio!.id,
         pregunta,
+        idConversacion,
       );
       res.json(resultado);
     } catch (error) {

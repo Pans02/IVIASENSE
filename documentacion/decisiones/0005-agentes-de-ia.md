@@ -49,7 +49,11 @@ mitad (ver "Límite de uso" abajo).
   credenciales, conexiones ni SQL.
 - Cada herramienta comprueba el rol del solicitante dentro del negocio.
 - Las conversaciones se guardan por negocio en las tablas `conversaciones` y
-  `mensajes`, con aislamiento.
+  `mensajes`, con aislamiento. Puede haber **varias conversaciones por
+  negocio** (como distintos chats de Claude/ChatGPT, no un único hilo de por
+  vida) — la persona elige cuándo crear una nueva; la memoria de los últimos
+  mensajes es por conversación, no compartida entre todas (ajuste de la
+  Semana 13, ver `plan-mes-3.md`).
 - La predicción numérica real la calcula un modelo estadístico en Python
   (ej. sobre `analitica.fact_ventas`), no el LLM: el LLM traduce la pregunta
   a parámetros, ejecuta la herramienta de predicción, y explica el resultado

@@ -90,9 +90,9 @@ B y C se repiten.
 
 **C. Preguntar en el chat (chatbot)**
 
-1. El usuario escribe una pregunta → `POST /api/negocios/:id/ia/chat` (servidor).
-2. El servidor valida: ¿el negocio es del usuario? ¿queda cupo hoy (máx. 8)? ¿la pregunta mide menos de 500 caracteres?
-3. El servidor busca los últimos 10 mensajes de la conversación en `gestion.mensajes`, guarda la pregunta nueva, y llama a análisis: `POST /ia/chat` con `{id_negocio, pregunta, historial}` (+ token entre servicios).
+1. El usuario escribe una pregunta en un chat (existente o nuevo) → `POST /api/negocios/:id/ia/chat` (servidor), con la pregunta y, si ya hay un chat abierto, su `idConversacion` (si no se manda, el servidor crea uno).
+2. El servidor valida: ¿el negocio es del usuario? ¿esa conversación es suya? ¿queda cupo hoy (máx. 8, compartido entre todos sus chats)? ¿la pregunta mide menos de 500 caracteres?
+3. El servidor busca los últimos 10 mensajes **de esa conversación** en `gestion.mensajes` (cada chat tiene su propia memoria), guarda la pregunta nueva, y llama a análisis: `POST /ia/chat` con `{id_negocio, pregunta, historial}` (+ token entre servicios).
 4. análisis (`chat.py`) arma la lista de mensajes (system prompt + historial + pregunta) y se la manda a Groq junto con las 9 definiciones de herramientas.
 5. Groq decide: responde directo, o pide ejecutar una herramienta (ej. `productos`).
 6. Si pide una herramienta: `herramientas.py` ejecuta la función Python correspondiente, que consulta `analitica.*` **directamente por SQLAlchemy** — no vuelve a pasar por el servidor — y le devuelve el resultado a Groq.
@@ -300,10 +300,15 @@ Diagrama 5 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
 verde" → "¿y cuánto margen deja ese?" resolvió correctamente sin repetir el
 nombre.
 
-**Una sola conversación continua** por negocio y usuario (no "sesiones"
-separadas) — como un chat de toda la vida con la misma persona. El
-historial se recupera al volver a abrir la pestaña, incluso después de
-cerrar el navegador.
+**Varias conversaciones por negocio** (Semana 13, actualizado), como
+distintos chats de Claude o ChatGPT — no un único hilo de por vida. La
+persona puede crear una nueva cuando quiere empezar de cero (botón "Nueva
+conversación"), cambiar entre las que ya tiene, y borrar las que no
+necesita. La memoria de los últimos 10 mensajes (arriba) es **por
+conversación**, no compartida entre todas. El título de cada una se genera
+solo del inicio de su primera pregunta — sin gastar una llamada aparte a la
+IA solo para nombrarla. El historial de cada conversación se recupera al
+volver a abrirla, incluso después de cerrar el navegador.
 
 ---
 

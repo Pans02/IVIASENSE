@@ -68,9 +68,9 @@ gratuito). Cupo: **8 preguntas por persona al día** (no por negocio).
       conversación al modelo en cada pregunta nueva. Probado con una
       pregunta que depende de la anterior ("¿y cuánto margen deja *ese*?")
       y resolvió bien la referencia sin repetir el nombre del producto.
-- [x] Persistencia en `conversaciones`/`mensajes`: una conversación continua
-      por negocio y usuario (no "sesiones" separadas). Se recupera al volver
-      a abrir la pestaña, incluso después de cerrar el navegador.
+- [x] Persistencia en `conversaciones`/`mensajes` (actualizado en la Semana
+      13 a varias conversaciones por negocio, ver más abajo). Se recupera al
+      volver a abrir la pestaña, incluso después de cerrar el navegador.
 - [ ] Techo dinámico del cupo (aprovechar cupo sobrante del día) — el piso
       fijo de 8 ya funciona; el ajuste dinámico se calibra con consumo real.
 
@@ -159,3 +159,30 @@ comparación entre negocios con protección de privacidad. El Mes 4 empieza
 con el agente predictivo (modelos estadísticos sobre `fact_ventas`) y los
 escenarios "qué pasaría si", integrados como una herramienta más del mismo
 chatbot.
+
+### Semana 13 — Varias conversaciones por negocio (ajuste posterior)
+
+- [x] Se cambió el chat de "una sola conversación continua por negocio" a
+      **varias conversaciones**, como distintos chats de Claude o ChatGPT —
+      la persona puede crear una nueva cuando quiere empezar de cero, cambiar
+      entre las que ya tiene, y borrar las que no necesita.
+- [x] No hizo falta migración: `gestion.conversaciones` ya permitía varias
+      filas por negocio+usuario y ya tenía la columna `titulo` (sin usar
+      hasta ahora) — el cambio fue solo de lógica de aplicación.
+- [x] Título automático: se genera del inicio de la primera pregunta de cada
+      conversación (recortado a 60 caracteres), sin gastar una llamada aparte
+      a la IA solo para nombrarla.
+- [x] La memoria de los últimos 10 mensajes ahora es **por conversación**, no
+      compartida entre todas las de un negocio.
+- [x] Rutas nuevas: `GET/POST /ia/conversaciones` (listar/crear) y
+      `GET/DELETE /ia/conversaciones/:id` (ver historial/borrar). `POST
+      /ia/chat` ahora acepta un `idConversacion` opcional (si falta, crea una
+      conversación nueva).
+- [x] El cupo diario sigue siendo por persona, no por conversación — tener
+      varios chats abiertos no da más preguntas gratis.
+- [x] Interfaz: fila de chips con el título de cada conversación (la activa
+      resaltada, con una "×" para borrarla) y un botón "Nueva conversación".
+- [x] Probado de punta a punta en un navegador real: dos conversaciones
+      independientes con temas distintos, cada una con su propio título e
+      historial; borrar una no afecta a las demás.
+- [x] 7 pruebas nuevas en `ia.prueba.ts` (47 en total en servidor).

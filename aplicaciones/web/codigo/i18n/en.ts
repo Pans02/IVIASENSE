@@ -354,6 +354,10 @@ export const en: Traducciones = {
     conversacionVacia: "You haven't asked anything yet. Try one of these:",
     pensando: "Thinking...",
     errorChat: "Couldn't get a response. Try again.",
+    nuevaConversacion: "New conversation",
+    conversacionSinTitulo: "New conversation",
+    eliminarConversacion: "Delete this conversation",
+    errorConversacion: "Couldn't complete the action. Try again.",
     cupoRestante: (n: number) =>
       n === 1 ? "You have 1 question left today" : `You have ${n} questions left today`,
     cupoAgotado: "You reached today's question limit. Come back tomorrow.",

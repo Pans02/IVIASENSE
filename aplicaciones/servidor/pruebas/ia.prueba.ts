@@ -20,6 +20,26 @@ describe("rutas de ia", () => {
       .send({ pregunta: "hola" });
     expect(r.status).toBe(401);
   });
+
+  it("listar conversaciones sin token responde 401", async () => {
+    const r = await request(app).get("/api/negocios/abc/ia/conversaciones");
+    expect(r.status).toBe(401);
+  });
+
+  it("crear conversacion sin token responde 401", async () => {
+    const r = await request(app).post("/api/negocios/abc/ia/conversaciones");
+    expect(r.status).toBe(401);
+  });
+
+  it("ver una conversacion sin token responde 401", async () => {
+    const r = await request(app).get("/api/negocios/abc/ia/conversaciones/xyz");
+    expect(r.status).toBe(401);
+  });
+
+  it("borrar una conversacion sin token responde 401", async () => {
+    const r = await request(app).delete("/api/negocios/abc/ia/conversaciones/xyz");
+    expect(r.status).toBe(401);
+  });
 });
 
 describe("validacion de la pregunta", () => {
@@ -39,5 +59,29 @@ describe("validacion de la pregunta", () => {
     if (resultado.success) {
       expect(resultado.data.pregunta).toBe("¿Cuanto vendi?");
     }
+  });
+
+  it("acepta una pregunta sin idConversacion (crea una nueva)", () => {
+    const resultado = esquemaPreguntaChat.safeParse({ pregunta: "hola" });
+    expect(resultado.success).toBe(true);
+    if (resultado.success) {
+      expect(resultado.data.idConversacion).toBeUndefined();
+    }
+  });
+
+  it("acepta una pregunta con un idConversacion valido", () => {
+    const resultado = esquemaPreguntaChat.safeParse({
+      pregunta: "hola",
+      idConversacion: "cjld2cjxh0000qzrmn831i7rn",
+    });
+    expect(resultado.success).toBe(true);
+  });
+
+  it("rechaza un idConversacion que no tiene forma de cuid", () => {
+    const resultado = esquemaPreguntaChat.safeParse({
+      pregunta: "hola",
+      idConversacion: "no-es-un-cuid",
+    });
+    expect(resultado.success).toBe(false);
   });
 });

@@ -251,6 +251,16 @@ export interface MensajeChat {
   fecha: string;
 }
 
+/** Una conversacion (chat) con el asistente. Puede haber varias por
+ * negocio, como distintos chats de Claude/ChatGPT — no un unico hilo de
+ * por vida. El titulo se genera solo del inicio de la primera pregunta. */
+export interface ResumenConversacion {
+  id: string;
+  titulo: string | null;
+  fechaCreacion: string;
+  fechaUltimoMensaje: string | null;
+}
+
 /** Cuantas preguntas de IA lleva usadas hoy un usuario, del cupo diario
  * garantizado por persona (decision 0005-agentes-de-ia.md). */
 export interface EstadoCupoIa {
@@ -263,6 +273,7 @@ export interface EstadoCupoIa {
 export interface RespuestaChatIa {
   respuesta: string;
   cupo: EstadoCupoIa;
+  idConversacion: string;
 }
 
 /** Un hallazgo generado automaticamente por el generador de hallazgos

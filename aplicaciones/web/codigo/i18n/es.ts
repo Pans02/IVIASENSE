@@ -351,6 +351,10 @@ export const es = {
     conversacionVacia: "Todavia no has preguntado nada. Prueba con una de estas:",
     pensando: "Pensando...",
     errorChat: "No se pudo obtener una respuesta. Intenta de nuevo.",
+    nuevaConversacion: "Nueva conversacion",
+    conversacionSinTitulo: "Conversacion nueva",
+    eliminarConversacion: "Eliminar esta conversacion",
+    errorConversacion: "No se pudo completar la accion. Intenta de nuevo.",
     cupoRestante: (n: number) =>
       n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`,
     cupoAgotado: "Alcanzaste tu limite de preguntas de hoy. Vuelve mañana.",
