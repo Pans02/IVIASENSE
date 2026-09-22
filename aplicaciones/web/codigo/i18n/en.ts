@@ -348,8 +348,18 @@ export const en: Traducciones = {
     hallazgosDescripcion: "What the assistant will find in your data, in clear sentences.",
     prediccionesDescripcion: "How sales might go, and what would happen if you changed something.",
     pruebaAPreguntar: (negocio: string) => `Try asking about ${negocio}`,
-    placeholderChat: "The assistant will be available in Month 3...",
+    placeholderChat: "Type your question about this business...",
     piePagina: "The assistant only sees the data of the selected business. It never takes actions on its own: it only analyzes, answers and recommends.",
+    cargandoConversacion: "Loading conversation...",
+    conversacionVacia: "You haven't asked anything yet. Try one of these:",
+    pensando: "Thinking...",
+    errorChat: "Couldn't get a response. Try again.",
+    cupoRestante: (n: number) =>
+      n === 1 ? "You have 1 question left today" : `You have ${n} questions left today`,
+    cupoAgotado: "You reached today's question limit. Come back tomorrow.",
+    generadoAutomaticamente: "Generated automatically",
+    hallazgosCargando: "Looking for findings...",
+    hallazgosVacio: "No findings yet. Upload and process a file so the assistant can find patterns in your data.",
     hallazgos: [
       {
         titulo: "Profit concentration",
@@ -389,14 +399,6 @@ export const en: Traducciones = {
       "When is a good time to run a promotion?",
       "Which days and hours do I sell the least?",
     ],
-    preguntaEjemplo: "Which product gives me the least profit?",
-    respuestaEjemplo1: "The",
-    respuestaEjemploComboDesayuno: "breakfast combo",
-    respuestaEjemplo2: ". It sells a lot, but after subtracting supplies its margin is",
-    respuestaEjemplo3: "6%",
-    respuestaEjemplo4: ". If you raise the price by 8% sales barely drop and you'd earn about",
-    respuestaEjemplo5: "$120 more per month",
-    respuestaEjemplo6: ".",
   },
 
   inicio: {

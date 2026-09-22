@@ -238,3 +238,36 @@ export interface VentasPorMedioPago {
   ingresos: number;
   margen: number;
 }
+
+// ---------------------------------------------------------------------------
+// Chatbot de IA (Mes 3)
+// ---------------------------------------------------------------------------
+
+/** Un mensaje de la conversacion con el chatbot, ya guardado. */
+export interface MensajeChat {
+  id: string;
+  autor: "usuario" | "ia";
+  contenido: string;
+  fecha: string;
+}
+
+/** Cuantas preguntas de IA lleva usadas hoy un usuario, del cupo diario
+ * garantizado por persona (decision 0005-agentes-de-ia.md). */
+export interface EstadoCupoIa {
+  usadas: number;
+  cupo: number;
+  restantes: number;
+}
+
+/** Respuesta a una pregunta nueva del chatbot. */
+export interface RespuestaChatIa {
+  respuesta: string;
+  cupo: EstadoCupoIa;
+}
+
+/** Un hallazgo generado automaticamente por el generador de hallazgos
+ * (Semana 11): se dispara solo al procesar un archivo, no por una pregunta. */
+export interface Hallazgo {
+  titulo: string;
+  texto: string;
+}

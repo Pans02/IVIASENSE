@@ -7,9 +7,11 @@ Arrancar en desarrollo:
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from codigo.etl.proceso import ejecutar_etl
+from codigo.ia.chat import MAXIMO_CARACTERES_PREGUNTA, ErrorChat, PreguntaInvalida
+from codigo.ia.chat import responder as responder_chat
 from codigo.nucleo.configuracion import configuracion
 
 app = FastAPI(title="IVIASENSE - servicio de analisis", version="0.1.0")
@@ -56,6 +58,38 @@ def etl(
     return ejecutar_etl(peticion.id_importacion)
 
 
-# Proximas rutas:
-#   GET  /indicadores/...     motor de indicadores (Mes 2, Semana 7)
-#   POST /ia/chat             agentes de IA (Mes 3)
+class MensajeHistorial(BaseModel):
+    role: str
+    content: str
+
+
+class PeticionChat(BaseModel):
+    id_negocio: str
+    # min/max_length: primera barrera contra un mensaje vacio o gigante,
+    # antes incluso de que el codigo de chat.py lo revise de nuevo (defensa
+    # en profundidad: no depender de una sola capa de validacion).
+    pregunta: str = Field(min_length=1, max_length=MAXIMO_CARACTERES_PREGUNTA)
+    historial: list[MensajeHistorial] = Field(default_factory=list)
+
+
+@app.post("/ia/chat")
+def chat(
+    peticion: PeticionChat,
+    x_token_servicios: str | None = Header(default=None),
+) -> dict:
+    """Responde una pregunta del chatbot para un negocio (Mes 3, Semana 9).
+
+    Igual que /etl/ejecutar: solo el servidor Node puede llamar esta ruta
+    (nunca el navegador directo), con el token entre servicios. El
+    "id_negocio" que llega aca ya fue validado por el servidor (el usuario
+    es dueño de ese negocio) antes de reenviar la pregunta.
+    """
+    _comprobar_token(x_token_servicios)
+    try:
+        historial = [m.model_dump() for m in peticion.historial]
+        respuesta = responder_chat(peticion.id_negocio, peticion.pregunta, historial)
+    except PreguntaInvalida as e:
+        raise HTTPException(422, str(e)) from e
+    except ErrorChat as e:
+        raise HTTPException(502, str(e)) from e
+    return {"respuesta": respuesta}

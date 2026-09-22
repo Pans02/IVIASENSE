@@ -21,6 +21,7 @@ from sqlalchemy import text
 from codigo.etl.bd import motor
 from codigo.etl.limpieza import a_fecha, a_numero, clave_tiempo
 from codigo.etl.mapeo import faltan_obligatorias, mapear_columnas
+from codigo.ia.hallazgos import generar_hallazgos
 from codigo.nucleo.configuracion import configuracion
 
 
@@ -94,6 +95,13 @@ def ejecutar_etl(id_importacion: str) -> dict:
             )
             errores += fuera_de_calendario
             _marcar_ok(cx, id_importacion, id_negocio, insertadas, errores, mapa)
+
+        # Orquestador sin IA (decision 0005): el ETL, al terminar bien, es
+        # quien decide disparar el generador de hallazgos - no hace falta
+        # preguntarle a ningun modelo "que hago ahora". Best effort: si
+        # falla, no debe romper la respuesta de "archivo procesado".
+        if insertadas > 0:
+            generar_hallazgos(id_negocio)
 
         return {
             "estado": "completado",

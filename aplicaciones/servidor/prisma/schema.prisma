@@ -67,8 +67,25 @@ model Usuario {
   negocios       Negocio[]
   auditorias     Auditoria[]
   conversaciones Conversacion[]
+  usoIaDiario    UsoIaDiario[]
 
   @@map("usuarios")
+  @@schema("gestion")
+}
+
+/// Cuenta cuantas preguntas de IA hizo un usuario cada dia (Mes 3). Por
+/// persona, no por negocio (decision 0005): si tiene varios negocios, todos
+/// comparten el mismo cupo del dia.
+model UsoIaDiario {
+  id        String   @id @default(cuid())
+  idUsuario String   @map("id_usuario")
+  fecha     DateTime @db.Date
+  preguntas Int      @default(0)
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id], onDelete: Cascade)
+
+  @@unique([idUsuario, fecha])
+  @@map("uso_ia_diario")
   @@schema("gestion")
 }
 

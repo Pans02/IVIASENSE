@@ -56,6 +56,13 @@ export class ErrorDemasiadosIntentos extends ErrorAplicacion {
   }
 }
 
+/** Cupo diario de preguntas al asistente de IA agotado (decision 0005). */
+export class ErrorCupoIaAgotado extends ErrorAplicacion {
+  constructor(mensaje = "Alcanzaste el limite de preguntas de hoy") {
+    super("cupo_ia_agotado", mensaje, 429);
+  }
+}
+
 /** El inicio de sesion necesita ademas el codigo de verificacion en dos pasos. */
 export class ErrorRequiere2FA extends ErrorAplicacion {
   constructor() {

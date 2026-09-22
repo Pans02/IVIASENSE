@@ -251,6 +251,7 @@ Seguridad del mes: validación de archivos.
       servicios.
 
 **Con esto, el Mes 2 queda cerrado. El Mes 3 empieza con los agentes de IA**
-(orquestador, analista, chatbot; ver
+(chatbot conversacional + generador de hallazgos del panel, con un
+orquestador sin IA entre los dos; ver
 [decisiones/0005-agentes-de-ia.md](decisiones/0005-agentes-de-ia.md)), que
 usarán como herramientas el mismo catálogo de indicadores de la Semana 7.

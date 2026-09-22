@@ -39,6 +39,12 @@ class Configuracion(BaseSettings):
     # Token compartido con el servidor Node. Obligatorio fuera de desarrollo.
     token_entre_servicios: str | None = None
 
+    # Proveedor de IA para los agentes (Mes 3). "groq" es el unico soportado
+    # por ahora; el codigo que lo usa (proveedor_ia.py) esta escrito para que
+    # agregar otro proveedor (u Ollama en local) no toque el resto del programa.
+    proveedor_ia: str = "groq"
+    clave_ia: str | None = None
+
     # Carpeta donde el servidor Node deja los archivos subidos. Si es relativa,
     # se resuelve desde la raiz del repositorio (los dos servicios coinciden).
     carpeta_almacenamiento: str = "./almacenamiento"

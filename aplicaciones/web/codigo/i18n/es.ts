@@ -345,8 +345,18 @@ export const es = {
     hallazgosDescripcion: "Lo que el asistente encontrara en tus datos, en frases claras.",
     prediccionesDescripcion: "Como podrian ir las ventas y que pasaria si cambias algo.",
     pruebaAPreguntar: (negocio: string) => `Prueba a preguntar sobre ${negocio}`,
-    placeholderChat: "El asistente estara disponible en el Mes 3...",
+    placeholderChat: "Escribe tu pregunta sobre este negocio...",
     piePagina: "El asistente solo ve los datos del negocio seleccionado. Nunca ejecuta acciones por su cuenta: solo analiza, responde y recomienda.",
+    cargandoConversacion: "Cargando conversacion...",
+    conversacionVacia: "Todavia no has preguntado nada. Prueba con una de estas:",
+    pensando: "Pensando...",
+    errorChat: "No se pudo obtener una respuesta. Intenta de nuevo.",
+    cupoRestante: (n: number) =>
+      n === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${n} preguntas hoy`,
+    cupoAgotado: "Alcanzaste tu limite de preguntas de hoy. Vuelve mañana.",
+    generadoAutomaticamente: "Generado automaticamente",
+    hallazgosCargando: "Buscando hallazgos...",
+    hallazgosVacio: "Todavia no hay hallazgos. Sube y procesa un archivo para que el asistente encuentre patrones en tus datos.",
     hallazgos: [
       {
         titulo: "Concentracion de la ganancia",
@@ -386,14 +396,6 @@ export const es = {
       "¿Cuando conviene hacer una promocion?",
       "¿Que dias y horas vendo menos?",
     ],
-    preguntaEjemplo: "¿Que producto me deja menos ganancia?",
-    respuestaEjemplo1: "El",
-    respuestaEjemploComboDesayuno: "combo desayuno",
-    respuestaEjemplo2: ". Se vende mucho, pero tras restar insumos su margen es del",
-    respuestaEjemplo3: "6 %",
-    respuestaEjemplo4: ". Si subes el precio un 8 % las ventas casi no bajan y ganarias unos",
-    respuestaEjemplo5: "120 $ mas al mes",
-    respuestaEjemplo6: ".",
   },
 
   inicio: {

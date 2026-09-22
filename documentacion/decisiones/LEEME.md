@@ -10,7 +10,7 @@ motivo de las cosas más adelante.
 | 0002-arquitectura-general.md | Tres servicios (web, servidor, análisis) + base de datos con dos esquemas |
 | 0003-base-de-datos-y-migraciones.md | PostgreSQL + Prisma; dos esquemas: `gestion` y `analitica` |
 | 0004-seguridad-y-autenticacion.md | Argon2id, tokens de acceso/refresco, límite de intentos, aislamiento por negocio |
-| 0005-agentes-de-ia.md | 3 agentes + orquestador, con herramientas autorizadas y sin SQL libre |
+| 0005-agentes-de-ia.md | 2 agentes (chatbot + generador de hallazgos) y orquestador sin IA; Groq gratis; herramientas autorizadas, sin SQL libre |
 | 0006-diseno-visual.md | Interfaz propia (sin Metabase): Tailwind + componentes propios + animaciones |
 | 0007-docker-por-partes.md | Docker desde el inicio, añadiendo servicios poco a poco |
 | 0008-pruebas.md | Herramientas de prueba desde el Mes 1; ronda formal al cierre de cada mes |

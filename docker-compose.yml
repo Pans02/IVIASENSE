@@ -110,6 +110,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USUARIO:-iviasense}:${POSTGRES_CLAVE:-cambiar_esta_clave}@base-de-datos:5432/${POSTGRES_BASE:-iviasense}
       WATCHFILES_FORCE_POLLING: "true"
       CARPETA_ALMACENAMIENTO: /app/almacenamiento
+      # Antes faltaba: a diferencia de "servidor" (que copia todo el repo,
+      # incluido .env, al construir su imagen), "analisis" solo copia su
+      # propia carpeta - nunca veia este token, asi que /etl/ejecutar y
+      # /ia/chat quedaban sin exigirlo de verdad. Encontrado probando
+      # /ia/chat sin token y viendo que igual respondia (2026-09-22).
+      TOKEN_ENTRE_SERVICIOS: ${TOKEN_ENTRE_SERVICIOS}
+      PROVEEDOR_IA: ${PROVEEDOR_IA:-groq}
+      CLAVE_IA: ${CLAVE_IA:-}
     ports:
       - "8000:8000"
     volumes:
