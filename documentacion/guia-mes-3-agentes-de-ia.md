@@ -51,7 +51,77 @@ ni con Groq directamente (misma regla del Mes 1: decisión 0002).
 
 ---
 
-## 2. Dónde vive esto: carpetas y Docker
+## 2. El flujo completo: del Excel al chatbot
+
+Esta sección conecta lo que ya existía (Mes 1-2: subir un archivo, limpiarlo,
+calcular indicadores, armar el panel) con lo nuevo del Mes 3 (hallazgos
+automáticos y el chatbot), en una sola línea de tiempo — para saber qué
+dispara qué antes de tocar el código.
+
+```
+ A. Procesar un archivo        B. Abrir el Panel            C. Preguntar en el chat
+ ETL + hallazgos automáticos   dashboard + hallazgos        chatbot con memoria
+ una vez por archivo subido    guardados                    independiente, cuando
+      │                        cada vez que se entra,       el usuario quiera
+      │  deja listo            sin llamar a Groq
+      ├──────────────────►
+
+ B y C se repiten muchas veces por cada vez que ocurre A — no son un solo camino en fila.
+```
+
+Diagrama 2 — Tres fases, no un solo camino: A ocurre una vez por archivo;
+B y C se repiten.
+
+**A. Subir y procesar un archivo (ETL + hallazgos)**
+
+1. *Mes 2:* el navegador sube el Excel/CSV → `POST /api/negocios/:id/importaciones` (servidor).
+2. *Mes 2:* el servidor guarda el archivo en `almacenamiento/` y crea un registro en `gestion.importaciones`.
+3. *Mes 2:* el servidor llama a análisis: `POST /etl/ejecutar` (con el token entre servicios) — análisis es el único que limpia y transforma datos.
+4. *Mes 2:* análisis limpia, valida, y calcula: inserta filas en `analitica.fact_ventas` + las dimensiones (producto, sucursal, medio de pago, fecha).
+5. *Mes 3 (nuevo):* si hubo filas insertadas, el orquestador (la línea `if` al final de `proceso.py`) dispara `generar_hallazgos(id_negocio)` — sin que el usuario pida nada ni pase por el chat.
+6. *Mes 3 (nuevo):* `hallazgos.py` reúne resumen + concentración + estancados + tendencia (ya calculados con las vistas SQL del Mes 2) y le pide a Groq 2-4 hallazgos en una sola llamada JSON.
+7. *Mes 3 (nuevo):* los hallazgos se guardan en `gestion.negocios.configuracion`, y análisis responde al servidor que el archivo se procesó con éxito — con o sin hallazgos: un fallo de la IA acá nunca bloquea la respuesta.
+
+**B. Abrir el Panel (dashboard)**
+
+1. El navegador pide los indicadores de cada gráfico (`GET /api/negocios/:id/indicadores/...`).
+2. El servidor reenvía cada pedido a análisis, que consulta las vistas SQL de `analitica` (`vista_ventas_diaria`, `vista_ventas_producto`, etc.) y calcula el número al vuelo — una vista SQL no guarda una copia aparte, se recalcula cada vez que se lee.
+3. Para la pestaña "Hallazgos" del Asistente, el navegador pide `GET /api/negocios/:id/ia/hallazgos` — el servidor solo **lee** lo que ya se guardó en el paso A.7, no vuelve a llamar a Groq.
+
+**C. Preguntar en el chat (chatbot)**
+
+1. El usuario escribe una pregunta → `POST /api/negocios/:id/ia/chat` (servidor).
+2. El servidor valida: ¿el negocio es del usuario? ¿queda cupo hoy (máx. 8)? ¿la pregunta mide menos de 500 caracteres?
+3. El servidor busca los últimos 10 mensajes de la conversación en `gestion.mensajes`, guarda la pregunta nueva, y llama a análisis: `POST /ia/chat` con `{id_negocio, pregunta, historial}` (+ token entre servicios).
+4. análisis (`chat.py`) arma la lista de mensajes (system prompt + historial + pregunta) y se la manda a Groq junto con las 9 definiciones de herramientas.
+5. Groq decide: responde directo, o pide ejecutar una herramienta (ej. `productos`).
+6. Si pide una herramienta: `herramientas.py` ejecuta la función Python correspondiente, que consulta `analitica.*` **directamente por SQLAlchemy** — no vuelve a pasar por el servidor — y le devuelve el resultado a Groq.
+7. Groq arma la respuesta final en texto plano; `chat.py` se la devuelve al servidor.
+8. El servidor guarda la respuesta en `gestion.mensajes` y se la manda al navegador junto con el cupo restante.
+
+**Qué hace el servidor ahora, en una frase:** antes del Mes 3 ya autenticaba,
+reenviaba pedidos de ETL/indicadores a análisis, y servía el panel. Desde el
+Mes 3, además controla el cupo diario de preguntas, guarda y recupera la
+memoria de la conversación, y expone los hallazgos ya generados — pero
+**nunca habla con Groq directamente**, eso lo hace siempre análisis.
+
+**Dónde está el orquestador, en una frase:** no es un archivo aparte — es la
+línea `if` en `proceso.py` (dispara los hallazgos) más la ruta
+`POST /ia/chat` en `principal.py` (activa el chatbot). Ver la sección 4 para
+el detalle.
+
+**Conceptos de este flujo (Mes 1-2):**
+
+| Concepto | Qué significa |
+|---|---|
+| ETL | Extraer, Transformar, Cargar — limpiar el archivo crudo y dejarlo listo en `analitica.fact_ventas`. |
+| Vista SQL | Una consulta guardada con nombre; se recalcula cada vez que se lee, no guarda una copia aparte de los datos. |
+| Indicador | Un número derivado de las vistas (ingresos, margen, etc.) que arma un gráfico del panel. |
+| ORM | Traduce objetos de código a filas de base de datos — Prisma en el servidor, SQLAlchemy en análisis. |
+
+---
+
+## 3. Dónde vive esto: carpetas y Docker
 
 Nada de esto necesitó un servicio nuevo ni una imagen Docker aparte: los
 agentes de IA son código agregado **dentro** de las dos imágenes que ya
@@ -95,7 +165,7 @@ No hay ningún contenedor extra que arrancar ni puerto nuevo que abrir.
        guardar)
 ```
 
-Diagrama 2 — El código de IA vive montado como volumen (se recarga solo);
+Diagrama 3 — El código de IA vive montado como volumen (se recarga solo);
 las variables de entorno y las librerías nuevas sí piden recrear/reconstruir
 el contenedor.
 
@@ -127,7 +197,7 @@ variables de entorno se fijan al crear el contenedor, no se releen solas.
 
 ---
 
-## 3. El orquestador (sin IA)
+## 4. El orquestador (sin IA)
 
 Es la pieza más simple de las tres, a propósito. Antes de esta decisión, la
 idea era que un LLM decidiera "a qué agente mandar cada mensaje" — eso
@@ -145,7 +215,7 @@ de programa: no necesita entender lenguaje natural.
                             activa: generador de hallazgos sin conversación
 ```
 
-Diagrama 3 — El orquestador solo enruta por tipo de evento, nunca interpreta
+Diagrama 4 — El orquestador solo enruta por tipo de evento, nunca interpreta
 lenguaje.
 
 **Dónde vive en el código:** no es un archivo `orquestador.py` aparte — es la
@@ -155,7 +225,7 @@ línea `if insertadas > 0: generar_hallazgos(id_negocio)` al final de
 
 ---
 
-## 4. Las 9 herramientas del chatbot
+## 5. Las 9 herramientas del chatbot
 
 Cada herramienta tiene una definición en JSON Schema (lo único que ve el
 modelo) y una función de Python que consulta las vistas SQL ya construidas
@@ -207,7 +277,7 @@ validado por `negocioPropio` en el servidor.
 
 ---
 
-## 5. Memoria real de la conversación
+## 6. Memoria real de la conversación
 
 Sin esto, cada pregunta sería una conversación nueva que no recuerda nada de
 lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
@@ -226,7 +296,7 @@ lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
     autor: "ia")
 ```
 
-Diagrama 4 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
+Diagrama 5 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
 verde" → "¿y cuánto margen deja ese?" resolvió correctamente sin repetir el
 nombre.
 
@@ -237,7 +307,7 @@ cerrar el navegador.
 
 ---
 
-## 6. Generador automático de hallazgos
+## 7. Generador automático de hallazgos
 
 No es una conversación: se dispara solo, justo después de procesar un
 archivo, mira los indicadores una sola vez, y escribe 2-4 frases para la
@@ -278,7 +348,7 @@ impedir que el usuario vea "tu archivo se procesó correctamente".
 
 ---
 
-## 7. Comparación entre negocios, con privacidad
+## 8. Comparación entre negocios, con privacidad
 
 La novena herramienta del chatbot: compara el margen de un negocio contra
 el promedio de otros negocios de su mismo rubro — nunca contra el dato de
@@ -299,7 +369,7 @@ pregunta:                    por sector, sin exponer                 promedio de
                                     Respuesta al usuario
 ```
 
-Diagrama 5 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
+Diagrama 6 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
 respondió correctamente que no hay suficientes negocios para comparar.
 
 **Por qué 5, y por qué no menos:** con solo 2-3 negocios en el grupo, el
@@ -309,7 +379,7 @@ umbral protege la privacidad de todos, no solo la de quien pregunta. Ese
 
 ---
 
-## 8. Seguridad de los agentes
+## 9. Seguridad de los agentes
 
 La regla central: el modelo **nunca puede ejecutar código**. Solo puede
 pedir una de 9 funciones de lectura, con parámetros validados. No existe
@@ -327,9 +397,9 @@ comandos.
 
 ---
 
-## 9. Librerías y comandos nuevos del Mes 3
+## 10. Librerías y comandos nuevos del Mes 3
 
-### 9.1 Servicio de análisis (Python)
+### 10.1 Servicio de análisis (Python)
 
 | Librería | Qué es | Cómo se usa acá |
 |---|---|---|
@@ -343,7 +413,7 @@ pip install "groq>=1.7,<2"
 python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c.models.list().data]"
 ```
 
-### 9.2 Conceptos de IA usados (glosario corto)
+### 10.2 Conceptos de IA usados (glosario corto)
 
 | Término | Qué significa |
 |---|---|
@@ -355,7 +425,7 @@ python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c
 | `response_format: json_object` | Le pide al modelo que su respuesta completa sea JSON válido (usado por el generador de hallazgos, que no conversa). |
 | Rate limit | Límite de peticiones/tokens que impone el proveedor — de ahí sale el cupo diario de 8 preguntas por persona. |
 
-### 9.3 Comandos útiles para probar el Mes 3
+### 10.3 Comandos útiles para probar el Mes 3
 
 ```bash
 # Preguntarle al chatbot directo al servicio de analisis (sin pasar por el servidor)
@@ -379,7 +449,7 @@ docker exec iviasense-servidor sh -c \
 
 ---
 
-## 10. Checklist de cierre del Mes 3
+## 11. Checklist de cierre del Mes 3
 
 **Semana 9 — Base del chatbot y conexión con Groq**
 - [x] Cuenta y API key de Groq configuradas
