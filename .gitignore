@@ -37,6 +37,7 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Cobertura de pruebas
 cobertura/

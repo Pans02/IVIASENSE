@@ -9,9 +9,20 @@ from __future__ import annotations
 
 import unicodedata
 
-# concepto -> palabras que suelen usarse para nombrarlo
+# concepto -> palabras que suelen usarse para nombrarlo (castellano e ingles,
+# porque las planillas de sistemas extranjeros llegan con cabeceras en ingles)
 SINONIMOS: dict[str, list[str]] = {
-    "fecha": ["fecha", "date", "dia", "fecha venta", "fecha de venta", "emision"],
+    "fecha": [
+        "fecha",
+        "date",
+        "dia",
+        "fecha venta",
+        "fecha de venta",
+        "emision",
+        "datetime",
+        "transaction date",
+        "sale date",
+    ],
     "producto": [
         "producto",
         "articulo",
@@ -20,8 +31,22 @@ SINONIMOS: dict[str, list[str]] = {
         "sku",
         "nombre producto",
         "detalle",
+        "product",
+        "product name",
+        "product category",
+        "product line",
     ],
-    "cantidad": ["cantidad", "cant", "qty", "unidades", "n unidades", "cantidad vendida"],
+    "cantidad": [
+        "cantidad",
+        "cant",
+        "qty",
+        "unidades",
+        "n unidades",
+        "cantidad vendida",
+        "quantity",
+        "units",
+        "units sold",
+    ],
     "precio": [
         "precio",
         "precio unitario",
@@ -29,14 +54,62 @@ SINONIMOS: dict[str, list[str]] = {
         "valor unitario",
         "p unitario",
         "precio venta",
+        "price",
+        "unit price",
+        "price per unit",
     ],
-    "costo": ["costo", "costo unitario", "coste", "cost", "costo unit"],
-    "descuento": ["descuento", "dcto", "desc", "rebaja"],
-    "total": ["total", "monto", "importe", "subtotal", "monto total", "venta total"],
+    "costo": [
+        "costo",
+        "costo unitario",
+        "coste",
+        "cost",
+        "costo unit",
+        "unit cost",
+        "cost of goods sold",
+    ],
+    "descuento": ["descuento", "dcto", "desc", "rebaja", "discount"],
+    "total": [
+        "total",
+        "monto",
+        "importe",
+        "subtotal",
+        "monto total",
+        "venta total",
+        "total amount",
+        "revenue",
+        "line total",
+    ],
+    # Opcionales (no todos los archivos las traen; ver OBLIGATORIOS): si
+    # aparecen, se usan para crear/asociar dim_sucursal y dim_medio_pago.
+    "sucursal": [
+        "sucursal",
+        "local",
+        "tienda",
+        "sede",
+        "region",
+        "ciudad",
+        "store",
+        "store id",
+        "branch",
+        "city",
+        "location",
+    ],
+    "medio_pago": [
+        "medio de pago",
+        "medio pago",
+        "forma de pago",
+        "metodo de pago",
+        "pago",
+        "payment",
+        "payment method",
+    ],
 }
 
 # Conceptos que hacen falta para poder cargar una venta.
 OBLIGATORIOS = ("fecha", "producto", "cantidad")
+
+# Conceptos opcionales: si el archivo no los trae, la venta se carga igual.
+OPCIONALES = ("sucursal", "medio_pago")
 
 
 def normalizar(texto: str) -> str:

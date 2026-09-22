@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
+import { SelectorIdioma } from "../../componentes/SelectorIdioma";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion } from "../../utilidades/cliente-api";
 
 export function Registro() {
   const { registrarse } = useSesion();
   const navegar = useNavigate();
+  const t = useT();
 
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
@@ -21,11 +24,11 @@ export function Registro() {
     setError(null);
 
     if (clave.length < 8) {
-      setError("La clave debe tener al menos 8 caracteres");
+      setError(t.acceso.claveCorta);
       return;
     }
     if (!acepta) {
-      setError("Debes aceptar la politica de privacidad para continuar");
+      setError(t.acceso.debesAceptarPrivacidad);
       return;
     }
 
@@ -35,7 +38,7 @@ export function Registro() {
       navegar("/negocios", { replace: true });
     } catch (err) {
       setError(
-        err instanceof ErrorPeticion ? err.message : "No se pudo crear la cuenta",
+        err instanceof ErrorPeticion ? err.message : t.acceso.noSePudoCrearCuenta,
       );
     } finally {
       setCargando(false);
@@ -45,13 +48,16 @@ export function Registro() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 py-16">
       <div className="malla" aria-hidden="true" />
+      <div className="absolute right-4 top-4 z-10">
+        <SelectorIdioma />
+      </div>
       <div className="relative w-full max-w-[22rem]">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] hover:text-[var(--texto)]"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} />
-          Inicio
+          {t.acceso.volverInicio}
         </Link>
 
         <div className="mt-5">
@@ -59,22 +65,20 @@ export function Registro() {
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
           </span>
-          <h1 className="titulo-pagina mt-4">Crea tu cuenta</h1>
-          <p className="sub-pagina">
-            Gratis. En un minuto puedes subir tu primer archivo.
-          </p>
+          <h1 className="titulo-pagina mt-4">{t.acceso.registroTitulo}</h1>
+          <p className="sub-pagina">{t.acceso.registroSubtitulo}</p>
         </div>
 
         <form onSubmit={enviar} className="tarjeta mt-5 flex flex-col gap-4 p-5">
           <Campo
-            etiqueta="Nombre"
+            etiqueta={t.comun.campoNombre}
             autoComplete="name"
             required
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
           />
           <Campo
-            etiqueta="Correo"
+            etiqueta={t.comun.campoCorreo}
             type="email"
             autoComplete="email"
             required
@@ -82,7 +86,7 @@ export function Registro() {
             onChange={(e) => setCorreo(e.target.value)}
           />
           <Campo
-            etiqueta="Clave — minimo 8 caracteres"
+            etiqueta={t.acceso.claveMinimo}
             type="password"
             autoComplete="new-password"
             required
@@ -97,30 +101,30 @@ export function Registro() {
               onChange={(e) => setAcepta(e.target.checked)}
             />
             <span>
-              He leido y acepto la{" "}
+              {t.acceso.aceptoParte1}{" "}
               <Link
                 to="/privacidad"
                 target="_blank"
                 className="font-semibold text-[var(--acento-fuerte)]"
               >
-                politica de privacidad
+                {t.acceso.aceptoPoliticaLink}
               </Link>{" "}
-              y el tratamiento de mis datos.
+              {t.acceso.aceptoParte2}
             </span>
           </label>
           <Aviso texto={error} />
           <Boton type="submit" cargando={cargando} className="w-full">
-            Crear cuenta
+            {t.acceso.crearCuenta}
           </Boton>
         </form>
 
         <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
-          ¿Ya tienes cuenta?{" "}
+          {t.acceso.yaTienesCuenta}{" "}
           <Link
             to="/acceso"
             className="font-semibold text-[var(--acento-fuerte)]"
           >
-            Iniciar sesion
+            {t.acceso.iniciarSesion}
           </Link>
         </p>
       </div>

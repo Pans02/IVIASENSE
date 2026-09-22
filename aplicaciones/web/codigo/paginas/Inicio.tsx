@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   FileSpreadsheet,
   Lock,
   MessageSquareText,
+  Package,
+  Percent,
   Sparkles,
+  TrendingDown,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
+import { useT } from "../i18n/contexto";
+import { SelectorIdioma } from "../componentes/SelectorIdioma";
 
 /* ---- utilidades ---------------------------------------------------------- */
 
@@ -79,19 +87,21 @@ function Seccion({
 /* ---- maqueta del panel (visual del hero) ------------------------------- */
 
 function MaquetaPanel() {
+  const t = useT();
+  const kpis = [
+    { l: t.inicio.maquetaIngresos, v: 48210, p: "$" },
+    { l: t.inicio.maquetaMargen, v: 31.4, s: "%", d: 1 },
+    { l: t.inicio.maquetaUnidades, v: 1284 },
+  ];
   return (
     <div className="flota tarjeta w-full max-w-[26rem] p-5 shadow-[var(--sombra-3)]">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">Resumen · Cafeteria Central</span>
-        <span className="chip chip-acento">Marzo</span>
+        <span className="text-sm font-semibold">{t.inicio.maquetaResumenDe}</span>
+        <span className="chip chip-acento">{t.inicio.maquetaMarzo}</span>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-3">
-        {[
-          { l: "Ingresos", v: 48210, p: "$" },
-          { l: "Margen", v: 31.4, s: "%", d: 1 },
-          { l: "Unidades", v: 1284 },
-        ].map((k) => (
+        {kpis.map((k) => (
           <div key={k.l} className="rounded-lg bg-[var(--superficie-2)] p-2.5">
             <div className="text-[0.7rem] text-[var(--texto-tenue)]">{k.l}</div>
             <div className="mt-1 font-mono text-[0.95rem] font-medium tabular-nums">
@@ -147,9 +157,153 @@ function MaquetaPanel() {
           strokeWidth={1.75}
         />
         <p className="text-[0.8rem] leading-snug text-[var(--texto)]">
-          Las tardes de martes venden un <b>40&nbsp;% menos</b>. Una promo de
-          16&nbsp;a&nbsp;19&nbsp;h podria recuperar ~<b>$300</b> al mes.
+          {t.inicio.maquetaHallazgo} <b>{t.inicio.maquetaHallazgo2}</b>
+          {t.inicio.maquetaHallazgo3}
+          <b>{t.inicio.maquetaHallazgo4}</b> {t.inicio.maquetaHallazgo5}
         </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---- carrusel de hallazgos de ejemplo ----------------------------------- */
+
+const ICONOS_DIAPOSITIVA = [Package, TrendingDown, Percent, Users];
+const BARRAS_DIAPOSITIVA = [
+  { barras: [0.92, 0.38, 0.58, 0.44], destacada: 0 },
+  { barras: [0.68, 0.74, 0.3, 0.66, 0.8, 0.52, 0.56], destacada: 2 },
+  { barras: [0.5, 0.22, 0.6, 0.2, 0.7], destacada: 1 },
+  { barras: [0.3, 0.42, 0.55, 0.7, 0.9], destacada: undefined },
+];
+
+const DURACION_AUTO_MS = 5200;
+
+function DiapositivaGrafico({ barras, destacada }: { barras: number[]; destacada?: number }) {
+  return (
+    <div className="flex h-24 w-full items-end gap-1.5" aria-hidden="true">
+      {barras.map((v, i) => (
+        <motion.span
+          key={i}
+          className="flex-1 rounded-t-md"
+          style={{
+            background: i === destacada ? "var(--dorado)" : "var(--acento)",
+            opacity: i === destacada ? 0.95 : 0.55,
+          }}
+          initial={{ height: 0 }}
+          animate={{ height: `${Math.max(v, 0.08) * 100}%` }}
+          transition={{ duration: reduce ? 0 : 0.55, ease: "easeOut", delay: reduce ? 0 : i * 0.05 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function CarruselHallazgos() {
+  const t = useT();
+  const [indice, setIndice] = useState(0);
+  const [direccion, setDireccion] = useState(1);
+  const [pausado, setPausado] = useState(false);
+
+  const diapositivas = t.inicio.diapositivas.map((d, i) => ({
+    ...d,
+    icono: ICONOS_DIAPOSITIVA[i]!,
+    ...BARRAS_DIAPOSITIVA[i]!,
+  }));
+
+  useEffect(() => {
+    if (pausado || reduce) return;
+    const tmr = setInterval(() => {
+      setDireccion(1);
+      setIndice((i) => (i + 1) % diapositivas.length);
+    }, DURACION_AUTO_MS);
+    return () => clearInterval(tmr);
+  }, [pausado, diapositivas.length]);
+
+  function ir(i: number) {
+    setDireccion(i > indice ? 1 : -1);
+    setIndice((i + diapositivas.length) % diapositivas.length);
+  }
+
+  // "indice" siempre se mantiene en rango via el modulo en ir().
+  const d = diapositivas[indice] ?? diapositivas[0]!;
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setPausado(true)}
+      onMouseLeave={() => setPausado(false)}
+      onFocus={() => setPausado(true)}
+      onBlur={() => setPausado(false)}
+    >
+      <div className="tarjeta relative overflow-hidden p-0">
+        <AnimatePresence initial={false} custom={direccion} mode="wait">
+          <motion.div
+            key={indice}
+            custom={direccion}
+            drag={reduce ? false : "x"}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.55}
+            onDragEnd={(_e, info) => {
+              if (info.offset.x < -60) ir(indice + 1);
+              else if (info.offset.x > 60) ir(indice - 1);
+            }}
+            initial={{ opacity: 0, x: reduce ? 0 : direccion * 46 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: reduce ? 0 : direccion * -46 }}
+            transition={{ duration: 0.38, ease: [0.2, 0.7, 0.3, 1] }}
+            className="grid cursor-grab gap-6 p-6 active:cursor-grabbing sm:grid-cols-[1fr_1.1fr] sm:p-8"
+          >
+            <div className="flex flex-col justify-center">
+              <span className="chip chip-acento w-fit">
+                <d.icono className="size-3.5" strokeWidth={2} />
+                {d.chip}
+              </span>
+              <h3 className="mt-3 text-[1.15rem] leading-snug sm:text-[1.3rem]">
+                {d.titulo}
+              </h3>
+              <p className="mt-2 text-[0.9rem] text-[var(--texto-tenue)]">{d.texto}</p>
+            </div>
+            <div className="flex items-center rounded-xl bg-[var(--superficie-2)] p-5">
+              <DiapositivaGrafico barras={d.barras} destacada={d.destacada} />
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="mt-5 flex items-center justify-center gap-4">
+        <button
+          type="button"
+          aria-label={t.inicio.hallazgoAnterior}
+          onClick={() => ir(indice - 1)}
+          className="flex size-8 items-center justify-center rounded-full border border-[var(--borde-fuerte)] text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)] hover:text-[var(--texto)]"
+        >
+          <ChevronLeft className="size-4" strokeWidth={2} />
+        </button>
+        <div className="flex items-center gap-2">
+          {diapositivas.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={t.inicio.irAlHallazgo(i + 1)}
+              aria-current={i === indice}
+              onClick={() => ir(i)}
+              className="rounded-full transition-all"
+              style={{
+                width: i === indice ? "1.4rem" : "0.5rem",
+                height: "0.5rem",
+                background: i === indice ? "var(--acento)" : "var(--borde-fuerte)",
+              }}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label={t.inicio.siguienteHallazgo}
+          onClick={() => ir(indice + 1)}
+          className="flex size-8 items-center justify-center rounded-full border border-[var(--borde-fuerte)] text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)] hover:text-[var(--texto)]"
+        >
+          <ChevronRight className="size-4" strokeWidth={2} />
+        </button>
       </div>
     </div>
   );
@@ -157,8 +311,11 @@ function MaquetaPanel() {
 
 /* ---- pagina ----------------------------------------------------------- */
 
+const ICONOS_PASO = [FileSpreadsheet, Sparkles, TrendingUp];
+
 export function Inicio() {
   const { usuario } = useSesion();
+  const t = useT();
 
   return (
     <div className="relative overflow-hidden">
@@ -171,17 +328,18 @@ export function Inicio() {
           IVIASENSE
         </span>
         <div className="ml-auto flex items-center gap-2">
+          <SelectorIdioma />
           {usuario ? (
             <Link to="/negocios" className="boton boton-primario">
-              Ir a mis negocios
+              {t.inicio.irAMisNegocios}
             </Link>
           ) : (
             <>
               <Link to="/acceso" className="boton boton-fantasma">
-                Iniciar sesion
+                {t.inicio.iniciarSesion}
               </Link>
               <Link to="/acceso/registro" className="boton boton-primario">
-                Crear cuenta
+                {t.inicio.crearCuenta}
               </Link>
             </>
           )}
@@ -197,36 +355,35 @@ export function Inicio() {
         >
           <span className="kicker">
             <Sparkles className="size-4" strokeWidth={2} />
-            Analitica con asistente de IA
+            {t.inicio.kicker}
           </span>
           <h1 className="mt-4 text-[clamp(2.2rem,5.2vw,3.4rem)] leading-[1.05]">
-            Tus datos, convertidos en{" "}
-            <span className="texto-degradado">decisiones</span>.
+            {t.inicio.heroTitulo1}{" "}
+            <span className="texto-degradado">{t.inicio.heroTitulo2}</span>.
           </h1>
           <p className="mt-4 max-w-[42ch] text-[1.05rem] text-[var(--texto-tenue)]">
-            Sube el Excel de tu negocio y IVIASENSE te muestra, en lenguaje
-            claro, donde ganas, donde pierdes y que conviene cambiar esta semana.
+            {t.inicio.heroTexto}
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5">
             <Link to="/acceso/registro" className="boton boton-primario">
-              Empezar gratis
+              {t.inicio.empezarGratis}
               <ArrowRight className="size-4" strokeWidth={2} />
             </Link>
             <Link to="/acceso" className="boton boton-secundario">
-              Ya tengo cuenta
+              {t.inicio.yaTengoCuenta}
             </Link>
           </div>
           <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[0.82rem] text-[var(--texto-tenue)]">
             <span className="inline-flex items-center gap-1.5">
               <Lock className="size-3.5 text-[var(--acento)]" strokeWidth={2} />
-              Cada negocio, solo para su dueno
+              {t.inicio.cadaNegocioSoloDueno}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <FileSpreadsheet
                 className="size-3.5 text-[var(--acento)]"
                 strokeWidth={2}
               />
-              Excel y CSV, sin instalar nada
+              {t.inicio.excelYCsv}
             </span>
           </div>
         </motion.div>
@@ -245,50 +402,47 @@ export function Inicio() {
       <section className="relative z-10 border-t border-[var(--borde)] bg-[var(--superficie)]">
         <div className="mx-auto max-w-[1120px] px-6 py-16">
           <Seccion>
-            <span className="kicker">Como funciona</span>
+            <span className="kicker">{t.inicio.comoFunciona}</span>
             <h2 className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]">
-              De la hoja de calculo a la accion, en tres pasos
+              {t.inicio.comoFuncionaTitulo}
             </h2>
           </Seccion>
           <div className="mt-10 grid gap-6 sm:grid-cols-3">
-            {[
-              {
-                icono: FileSpreadsheet,
-                paso: "01",
-                titulo: "Sube tus ventas",
-                texto:
-                  "Arrastra tu archivo de Excel o CSV. IVIASENSE detecta las columnas y limpia los datos por ti.",
-              },
-              {
-                icono: Sparkles,
-                paso: "02",
-                titulo: "El asistente analiza",
-                texto:
-                  "Cruza precios, costos, fechas y productos para encontrar lo que de verdad mueve tu resultado.",
-              },
-              {
-                icono: TrendingUp,
-                paso: "03",
-                titulo: "Ves que hacer",
-                texto:
-                  "Un resumen claro con las dos o tres decisiones que mas te conviene tomar ahora.",
-              },
-            ].map((p, i) => (
-              <Seccion key={p.paso} retraso={i * 0.08} className="tarjeta h-full p-5">
-                <div className="flex items-center justify-between">
-                  <span className="insignia">
-                    <p.icono className="size-5" strokeWidth={1.75} />
-                  </span>
-                  <span className="font-mono text-sm text-[var(--texto-debil)]">
-                    {p.paso}
-                  </span>
-                </div>
-                <h3 className="mt-4 text-[1.05rem]">{p.titulo}</h3>
-                <p className="mt-1.5 text-[0.9rem] text-[var(--texto-tenue)]">
-                  {p.texto}
-                </p>
-              </Seccion>
-            ))}
+            {t.inicio.pasos.map((p, i) => {
+              const Icono = ICONOS_PASO[i]!;
+              return (
+                <Seccion key={p.paso} retraso={i * 0.08} className="tarjeta h-full p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="insignia">
+                      <Icono className="size-5" strokeWidth={1.75} />
+                    </span>
+                    <span className="font-mono text-sm text-[var(--texto-debil)]">
+                      {p.paso}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-[1.05rem]">{p.titulo}</h3>
+                  <p className="mt-1.5 text-[0.9rem] text-[var(--texto-tenue)]">
+                    {p.texto}
+                  </p>
+                </Seccion>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* hallazgos de ejemplo — carrusel */}
+      <section className="relative z-10 border-t border-[var(--borde)]">
+        <div className="mx-auto max-w-[1120px] px-6 py-16">
+          <Seccion className="mx-auto max-w-[42rem] text-center">
+            <span className="kicker mx-auto">{t.inicio.hallazgosReales}</span>
+            <h2 className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]">
+              {t.inicio.hallazgosTitulo}
+            </h2>
+            <p className="mt-3 text-[var(--texto-tenue)]">{t.inicio.hallazgosTexto}</p>
+          </Seccion>
+          <div className="mx-auto mt-10 max-w-[46rem]">
+            <CarruselHallazgos />
           </div>
         </div>
       </section>
@@ -305,31 +459,25 @@ export function Inicio() {
               style={{ color: "var(--oscuro-acento)" }}
             >
               <MessageSquareText className="size-4" strokeWidth={2} />
-              El asistente
+              {t.inicio.elAsistente}
             </span>
             <h2
               className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]"
               style={{ color: "var(--oscuro-texto)" }}
             >
-              Preguntale a tu negocio con tus palabras
+              {t.inicio.asistenteTitulo}
             </h2>
             <p className="mt-4" style={{ color: "var(--oscuro-tenue)" }}>
-              No hace falta saber de graficos ni de formulas. Escribes una
-              pregunta normal y recibes una respuesta corta, con el numero y con
-              la recomendacion.
+              {t.inicio.asistenteTexto}
             </p>
             <ul className="mt-5 space-y-2.5 text-[0.92rem]">
-              {[
-                "Explica el porque, no solo el cuanto",
-                "Propone un cambio concreto y su efecto estimado",
-                "Solo ve los datos de tu negocio",
-              ].map((t) => (
-                <li key={t} className="flex items-start gap-2.5">
+              {t.inicio.asistenteLista.map((texto) => (
+                <li key={texto} className="flex items-start gap-2.5">
                   <span
                     className="mt-1.5 size-1.5 shrink-0 rounded-full"
                     style={{ background: "var(--oscuro-acento)" }}
                   />
-                  {t}
+                  {texto}
                 </li>
               ))}
             </ul>
@@ -347,16 +495,16 @@ export function Inicio() {
                 className="ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-[0.88rem]"
                 style={{ background: "var(--oscuro-acento)", color: "#06322c" }}
               >
-                ¿Que producto me deja menos ganancia?
+                {t.inicio.chatPregunta}
               </div>
               <div
                 className="max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[0.88rem]"
                 style={{ background: "#0c1a17", color: "var(--oscuro-texto)" }}
               >
-                El <b>combo desayuno</b>. Se vende mucho, pero tras restar
-                insumos su margen es del <b>6&nbsp;%</b>. Si subes el precio un
-                8&nbsp;% las ventas casi no bajan y ganarias unos{" "}
-                <b>120&nbsp;$ mas al mes</b>.
+                {t.inicio.chatRespuesta1} <b>{t.inicio.chatRespuestaComboDesayuno}</b>
+                {t.inicio.chatRespuesta2} <b>{t.inicio.chatRespuesta3}</b>
+                {t.inicio.chatRespuesta4} <b>{t.inicio.chatRespuesta5}</b>
+                {t.inicio.chatRespuesta6}
               </div>
               <div className="flex items-center gap-1.5 pl-1">
                 {[0, 0.2, 0.4].map((d) => (
@@ -379,38 +527,33 @@ export function Inicio() {
       <section className="relative z-10 border-t border-[var(--borde)] bg-[var(--fondo-alt)]">
         <div className="mx-auto max-w-[1120px] px-6 py-16">
           <Seccion>
-            <span className="kicker">La diferencia</span>
+            <span className="kicker">{t.inicio.laDiferencia}</span>
             <h2 className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]">
-              Menos cifras de adorno, mas motivos para actuar
+              {t.inicio.diferenciaTitulo}
             </h2>
             <p className="mt-3 max-w-[52ch] text-[var(--texto-tenue)]">
-              Cualquier hoja de calculo te dice cuanto vendiste. IVIASENSE te
-              dice que hacer distinto manana.
+              {t.inicio.diferenciaTexto}
             </p>
           </Seccion>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             <Seccion className="tarjeta p-6">
               <span className="text-xs font-semibold uppercase tracking-wide text-[var(--texto-debil)]">
-                Un dato sin mas
+                {t.inicio.unDatoSinMas}
               </span>
               <p className="mt-2 text-[1.05rem] text-[var(--texto-tenue)]">
-                «Este mes hiciste 1.284 ventas por 48.210&nbsp;$.»
+                {t.inicio.citaDatoSinMas}
               </p>
               <p className="mt-2 text-[0.85rem] text-[var(--texto-debil)]">
-                Esta bien saberlo, pero no cambia nada.
+                {t.inicio.datoSinMasTexto}
               </p>
             </Seccion>
             <Seccion className="tarjeta border-[var(--acento)] p-6 shadow-[var(--sombra-2)]">
               <span className="kicker text-xs uppercase tracking-wide">
-                Un hallazgo util
+                {t.inicio.unHallazgoUtil}
               </span>
-              <p className="mt-2 text-[1.05rem]">
-                «El 70&nbsp;% de tu ganancia viene de 4 productos. Dos de tus
-                promociones se venden a perdida: quitarlas suma ~<b>450&nbsp;$</b>{" "}
-                al mes.»
-              </p>
+              <p className="mt-2 text-[1.05rem]">{t.inicio.citaHallazgoUtil}</p>
               <p className="mt-2 text-[0.85rem] text-[var(--acento-fuerte)]">
-                Esto si te dice donde poner el foco.
+                {t.inicio.hallazgoUtilTexto}
               </p>
             </Seccion>
           </div>
@@ -421,19 +564,18 @@ export function Inicio() {
       <section className="relative z-10 mx-auto max-w-[1120px] px-6 py-20 text-center">
         <Seccion>
           <h2 className="mx-auto max-w-[24ch] text-[clamp(1.8rem,4vw,2.6rem)]">
-            Empieza con el Excel que ya tienes
+            {t.inicio.ctaTitulo}
           </h2>
           <p className="mx-auto mt-4 max-w-[46ch] text-[var(--texto-tenue)]">
-            Crea tu cuenta, sube un archivo y descubre en minutos que esta
-            frenando tu negocio.
+            {t.inicio.ctaTexto}
           </p>
           <div className="mt-7 flex justify-center gap-2.5">
             <Link to="/acceso/registro" className="boton boton-primario">
-              Crear cuenta gratis
+              {t.inicio.crearCuentaGratis}
               <ArrowRight className="size-4" strokeWidth={2} />
             </Link>
             <Link to="/acceso" className="boton boton-secundario">
-              Iniciar sesion
+              {t.inicio.iniciarSesion}
             </Link>
           </div>
         </Seccion>
@@ -451,7 +593,7 @@ export function Inicio() {
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
           </span>
-          <span>Plataforma de analisis para negocios pequenos · 2026</span>
+          <span>{t.inicio.footerTexto}</span>
         </div>
       </footer>
     </div>

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
+import { SelectorIdioma } from "../../componentes/SelectorIdioma";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion } from "../../utilidades/cliente-api";
 
@@ -9,6 +11,7 @@ export function IniciarSesion() {
   const { iniciarSesion } = useSesion();
   const navegar = useNavigate();
   const ubicacion = useLocation();
+  const t = useT();
   const destino =
     (ubicacion.state as { desde?: string } | null)?.desde ?? "/negocios";
 
@@ -32,9 +35,7 @@ export function IniciarSesion() {
         setError(null);
       } else {
         setError(
-          err instanceof ErrorPeticion
-            ? err.message
-            : "No se pudo iniciar sesion",
+          err instanceof ErrorPeticion ? err.message : t.acceso.noSePudoIniciar,
         );
       }
     } finally {
@@ -45,13 +46,16 @@ export function IniciarSesion() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 py-16">
       <div className="malla" aria-hidden="true" />
+      <div className="absolute right-4 top-4 z-10">
+        <SelectorIdioma />
+      </div>
       <div className="relative w-full max-w-[22rem]">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] hover:text-[var(--texto)]"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} />
-          Inicio
+          {t.acceso.volverInicio}
         </Link>
 
         <div className="mt-5">
@@ -60,12 +64,10 @@ export function IniciarSesion() {
             IVIASENSE
           </span>
           <h1 className="titulo-pagina mt-4">
-            {pide2fa ? "Verificacion en dos pasos" : "Bienvenido de nuevo"}
+            {pide2fa ? t.acceso.tituloVerificacion : t.acceso.bienvenido}
           </h1>
           <p className="sub-pagina">
-            {pide2fa
-              ? "Escribe el codigo de 6 digitos de tu app de autenticacion."
-              : "Entra para ver el resumen de tus negocios."}
+            {pide2fa ? t.acceso.subtituloVerificacion : t.acceso.entrarParaVer}
           </p>
         </div>
 
@@ -73,7 +75,7 @@ export function IniciarSesion() {
           {!pide2fa ? (
             <>
               <Campo
-                etiqueta="Correo"
+                etiqueta={t.comun.campoCorreo}
                 type="email"
                 autoComplete="email"
                 required
@@ -81,7 +83,7 @@ export function IniciarSesion() {
                 onChange={(e) => setCorreo(e.target.value)}
               />
               <Campo
-                etiqueta="Clave"
+                etiqueta={t.comun.campoClave}
                 type="password"
                 autoComplete="current-password"
                 required
@@ -91,7 +93,7 @@ export function IniciarSesion() {
             </>
           ) : (
             <label className="campo-label">
-              <span>Codigo de verificacion</span>
+              <span>{t.acceso.codigoVerificacion}</span>
               <input
                 className="campo text-center text-lg tracking-[0.4em]"
                 inputMode="numeric"
@@ -112,22 +114,22 @@ export function IniciarSesion() {
             {pide2fa ? (
               <>
                 <ShieldCheck className="size-4" strokeWidth={2} />
-                Verificar
+                {t.acceso.verificar}
               </>
             ) : (
-              "Entrar"
+              t.acceso.entrar
             )}
           </Boton>
         </form>
 
         {!pide2fa && (
           <p className="mt-4 text-[0.8rem] text-[var(--texto-tenue)]">
-            ¿Primera vez aqui?{" "}
+            {t.acceso.primeraVez}{" "}
             <Link
               to="/acceso/registro"
               className="font-semibold text-[var(--acento-fuerte)]"
             >
-              Crea tu cuenta
+              {t.acceso.creaTuCuenta}
             </Link>
           </p>
         )}

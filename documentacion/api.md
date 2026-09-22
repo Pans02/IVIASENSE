@@ -78,6 +78,7 @@ Requieren sesión y ser dueño del negocio (`negocioPropio`).
 | GET | `/api/negocios/:idNegocio/importaciones` | Historial de importaciones del negocio. |
 | GET | `/api/negocios/:idNegocio/importaciones/:id` | Detalle: archivo, columnas detectadas, muestra de filas, estado. |
 | POST | `/api/negocios/:idNegocio/importaciones/:id/procesar` | Lanza el ETL: el servidor llama al servicio de análisis, que limpia el archivo y carga las ventas al modelo analítico. Idempotente. |
+| DELETE | `/api/negocios/:idNegocio/importaciones/:id` | Elimina el archivo, la importación y, si ya se había procesado, las ventas que aportó a `analitica.fact_ventas`. Cuerpo obligatorio: `{ "confirmar": true }` (si falta o es `false`, `422`). Permanente. |
 
 Al subir: se valida el formato y el tamaño, se guarda el archivo en disco (con
 hash SHA-256), se registra en `archivos` e `importaciones`, se detectan las
@@ -88,8 +89,51 @@ Al procesar (Semana 6): el servidor Node hace `POST` a
 de análisis (Python + Pandas) mapea las columnas del usuario a los conceptos
 del modelo (fecha, producto, cantidad, precio, costo, descuento), limpia fila a
 fila, y carga `analitica.dim_producto`, `analitica.dim_negocio` y
-`analitica.fact_ventas`. Actualiza `importaciones` (`procesado`,
-`registros_validos`, `registros_error`) y registra el proceso en `procesos`.
+`analitica.fact_ventas` (cada fila con el `id_importacion` que la cargó, para
+poder aislar o borrar su aporte más tarde). Actualiza `importaciones`
+(`procesado`, `registros_validos`, `registros_error`) y registra el proceso en
+`procesos`.
+
+Al borrar: si la importación ya se procesó, primero se eliminan sus filas de
+`fact_ventas` (`idNegocio` + `idImportacion`) y luego el archivo (cascada de
+Prisma sobre `importaciones` y `datos_en_bruto`). El archivo físico solo se
+borra del disco si ninguna otra importación del negocio sigue usando la misma
+ruta (la subida deduplica por hash: subir el mismo contenido dos veces
+comparte un solo archivo en disco).
+
+## Indicadores (Semana 7)
+
+Requieren sesión y ser dueño del negocio (`negocioPropio`). Solo se ejecutan
+los indicadores del catálogo (`indicadores.catalogo.ts`), una lista blanca:
+no hay forma de pedir una consulta arbitraria. Ese mismo catálogo será la
+base de las herramientas del agente de IA en el Mes 3.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/negocios/:idNegocio/indicadores` | Lista el catálogo: `[{ nombre, descripcion }]`. |
+| GET | `/api/negocios/:idNegocio/indicadores/:nombre` | Ejecuta un indicador. `404` si el nombre no está en la lista blanca. |
+
+Parámetros de consulta comunes: `desde`, `hasta` (`AAAA-MM-DD`, opcionales) e
+`idImportacion` (opcional). Sin `idImportacion` el indicador es **global**
+(todo el negocio); con él, muestra solo lo que aportó esa importación en
+concreto — así se puede ver "cómo cambian los datos del negocio con este
+archivo nuevo" frente al total acumulado.
+
+| Indicador | Parámetros propios | Devuelve |
+|---|---|---|
+| `resumen` | — | `{ ingresos, costos, margen, margenPorcentaje, cantidad, numeroVentas, ticketPromedio }` del período. |
+| `tendencia` | — | Serie mensual: `[{ ano, mes, ingresos, costos, margen, cantidad, numeroVentas }]`. |
+| `productos` | `direccion` (`mas`\|`menos`, def. `mas`), `criterio` (`cantidad`\|`ingresos`\|`margen`, def. `cantidad`), `limite` (1–50, def. 10) | Ranking: `[{ idProducto, nombre, cantidad, ingresos, margen }]`. |
+| `concentracion` | — | Regla 80/20: `{ totalProductos, numeroProductos, porcentajeIngresos, productos }` — el número mínimo de productos (los de mayor ingreso) que ya suman el 80% de lo vendido. Señal que no se lee directo en la tabla: hay que ordenar y acumular. |
+| `estancados` | `diasSinVenta` (1–365, def. 30), `limite` (1–50, def. 10) | `[{ idProducto, nombre, ultimaVenta, diasSinVenta, cantidadHistorica }]` — productos que vendían y llevan N días sin ninguna venta. La referencia de "hoy" es la fecha más reciente que tiene el propio negocio (no la fecha real), para no dar falsos positivos con datos históricos. |
+
+`concentracion` y `estancados` son estadística pura sobre los datos ya cargados
+(sin IA): responden a "qué no es obvio mirando la tabla", no a "qué deberías
+hacer" — eso último es el Agente analista del Mes 3.
+
+Se apoyan en las vistas SQL `analitica.vista_ventas_diaria` y
+`analitica.vista_ventas_producto` (`base-de-datos/vistas/`, aplicadas con
+`npm run vistas`), agregadas por negocio y día (o negocio, producto y día).
 
 ## Cadena de comprobaciones por petición
 

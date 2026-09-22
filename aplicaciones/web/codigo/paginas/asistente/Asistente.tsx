@@ -14,59 +14,18 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
 
 type Pestana = "hallazgos" | "predicciones" | "conversacion";
 
-const PESTANAS: { id: Pestana; texto: string; icono: typeof Lightbulb }[] = [
-  { id: "hallazgos", texto: "Hallazgos", icono: Lightbulb },
-  { id: "predicciones", texto: "Predicciones", icono: TrendingUp },
-  { id: "conversacion", texto: "Conversacion", icono: MessageSquareText },
-];
-
-const HALLAZGOS = [
-  {
-    titulo: "Concentracion de la ganancia",
-    texto: "El 70 % de tu margen vendra de unos pocos productos; el resto casi no aporta.",
-  },
-  {
-    titulo: "Estacionalidad semanal",
-    texto: "Se detectan dias y franjas horarias con ventas mucho mas bajas de lo normal.",
-  },
-  {
-    titulo: "Promociones a perdida",
-    texto: "Algunas ofertas se venden por debajo de su costo real una vez descontados los insumos.",
-  },
-  {
-    titulo: "Productos estancados",
-    texto: "Articulos con stock que llevan semanas sin rotar y ocupan capital.",
-  },
-];
-
-const PREDICCIONES = [
-  {
-    titulo: "Ventas del proximo mes",
-    texto: "Un rango estimado (optimista / probable / conservador) a partir de tu historial y la estacionalidad.",
-  },
-  {
-    titulo: "Demanda por producto",
-    texto: "Que necesitaras reponer y cuando, para no quedarte sin stock ni sobre-comprar.",
-  },
-  {
-    titulo: "Escenarios «que pasaria si...»",
-    texto: "Simula subir un precio, cambiar un proveedor o hacer una promocion y ve el efecto estimado en tu ganancia.",
-  },
-];
-
-function Aviso() {
-  return (
-    <span className="chip chip-acento">Datos reales a partir del Mes 3</span>
-  );
+function Aviso({ texto }: { texto: string }) {
+  return <span className="chip chip-acento">{texto}</span>;
 }
 
 function Tarjetas({
   items,
 }: {
-  items: { titulo: string; texto: string }[];
+  items: readonly { titulo: string; texto: string }[];
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -88,32 +47,29 @@ function Tarjetas({
   );
 }
 
-const EJEMPLOS = [
-  "¿Como van las ventas frente al mes pasado?",
-  "¿Que producto me deja menos ganancia?",
-  "¿Que deberia cambiar esta semana?",
-  "¿Cuando conviene hacer una promocion?",
-  "¿Que dias y horas vendo menos?",
-];
-
 function Conversacion({ negocio }: { negocio: string }) {
+  const t = useT();
   return (
     <div className="panel-oscuro flex min-h-[24rem] flex-col overflow-hidden">
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
         <div className="ml-auto max-w-[75%] rounded-2xl rounded-br-md bg-[var(--oscuro-acento)] px-3.5 py-2.5 text-[0.9rem] text-[#06322c]">
-          ¿Que producto me deja menos ganancia?
+          {t.asistente.preguntaEjemplo}
         </div>
         <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.9rem] text-[var(--oscuro-texto)]">
-          El <b>combo desayuno</b>. Se vende mucho, pero tras restar insumos su
-          margen es del <b>6&nbsp;%</b>. Si subes el precio un 8&nbsp;% las ventas
-          casi no bajan y ganarias unos <b>120&nbsp;$ mas al mes</b>.
+          {t.asistente.respuestaEjemplo1}{" "}
+          <b>{t.asistente.respuestaEjemploComboDesayuno}</b>
+          {t.asistente.respuestaEjemplo2}{" "}
+          <b>{t.asistente.respuestaEjemplo3}</b>
+          {t.asistente.respuestaEjemplo4}{" "}
+          <b>{t.asistente.respuestaEjemplo5}</b>
+          {t.asistente.respuestaEjemplo6}
         </div>
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--oscuro-tenue)]">
-            Prueba a preguntar sobre {negocio}
+            {t.asistente.pruebaAPreguntar(negocio)}
           </p>
           <div className="flex flex-wrap gap-2">
-            {EJEMPLOS.map((q) => (
+            {t.asistente.ejemplosPregunta.map((q) => (
               <span
                 key={q}
                 className="rounded-full border border-[var(--oscuro-borde)] px-3 py-1.5 text-[0.82rem] text-[var(--oscuro-tenue)]"
@@ -132,7 +88,7 @@ function Conversacion({ negocio }: { negocio: string }) {
           />
           <input
             disabled
-            placeholder="El asistente estara disponible en el Mes 3..."
+            placeholder={t.asistente.placeholderChat}
             className="flex-1 bg-transparent text-[0.9rem] text-[var(--oscuro-texto)] outline-none placeholder:text-[var(--oscuro-tenue)]"
           />
           <Send
@@ -147,33 +103,39 @@ function Conversacion({ negocio }: { negocio: string }) {
 
 export function Asistente() {
   const { negocioActivo } = useSesion();
+  const t = useT();
   const [pestana, setPestana] = useState<Pestana>("hallazgos");
-  const negocio = negocioActivo?.nombre ?? "tu negocio";
+  const negocio = negocioActivo?.nombre ?? t.asistente.tuNegocio;
+
+  const PESTANAS: { id: Pestana; texto: string; icono: typeof Lightbulb }[] = [
+    { id: "hallazgos", texto: t.asistente.pestanaHallazgos, icono: Lightbulb },
+    { id: "predicciones", texto: t.asistente.pestanaPredicciones, icono: TrendingUp },
+    { id: "conversacion", texto: t.asistente.pestanaConversacion, icono: MessageSquareText },
+  ];
 
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h1 className="titulo-pagina">Asistente</h1>
+        <h1 className="titulo-pagina">{t.asistente.titulo}</h1>
         <p className="sub-pagina">
-          El analisis de <b>{negocio}</b>, sus predicciones y un chat para
-          preguntar en lenguaje normal. Todo en un mismo lugar.
+          {t.asistente.subtitulo1} <b>{negocio}</b>, {t.asistente.subtitulo2}
         </p>
       </div>
 
       <div className="flex gap-1 rounded-lg border border-[var(--borde)] bg-[var(--superficie)] p-1">
-        {PESTANAS.map((t) => (
+        {PESTANAS.map((pes) => (
           <button
-            key={t.id}
+            key={pes.id}
             type="button"
-            onClick={() => setPestana(t.id)}
+            onClick={() => setPestana(pes.id)}
             className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[0.85rem] font-semibold transition-colors ${
-              pestana === t.id
+              pestana === pes.id
                 ? "bg-[var(--acento-suave)] text-[var(--acento-fuerte)]"
                 : "text-[var(--texto-tenue)] hover:bg-[var(--superficie-2)]"
             }`}
           >
-            <t.icono className="size-4" strokeWidth={1.75} />
-            {t.texto}
+            <pes.icono className="size-4" strokeWidth={1.75} />
+            {pes.texto}
           </button>
         ))}
       </div>
@@ -182,11 +144,11 @@ export function Asistente() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-              Lo que el asistente encontrara en tus datos, en frases claras.
+              {t.asistente.hallazgosDescripcion}
             </p>
-            <Aviso />
+            <Aviso texto={t.asistente.datosDesdeMes3} />
           </div>
-          <Tarjetas items={HALLAZGOS} />
+          <Tarjetas items={t.asistente.hallazgos} />
         </div>
       )}
 
@@ -194,20 +156,17 @@ export function Asistente() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-              Como podrian ir las ventas y que pasaria si cambias algo.
+              {t.asistente.prediccionesDescripcion}
             </p>
-            <Aviso />
+            <Aviso texto={t.asistente.datosDesdeMes3} />
           </div>
-          <Tarjetas items={PREDICCIONES} />
+          <Tarjetas items={t.asistente.predicciones} />
         </div>
       )}
 
       {pestana === "conversacion" && <Conversacion negocio={negocio} />}
 
-      <p className="text-xs text-[var(--texto-debil)]">
-        El asistente solo ve los datos del negocio seleccionado. Nunca ejecuta
-        acciones por su cuenta: solo analiza, responde y recomienda.
-      </p>
+      <p className="text-xs text-[var(--texto-debil)]">{t.asistente.piePagina}</p>
     </section>
   );
 }

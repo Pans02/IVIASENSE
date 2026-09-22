@@ -19,6 +19,11 @@ describe("rutas de importaciones", () => {
     const r = await request(app).get("/api/negocios/abc/importaciones");
     expect(r.status).toBe(401);
   });
+
+  it("eliminar sin token responde 401", async () => {
+    const r = await request(app).delete("/api/negocios/abc/importaciones/xyz");
+    expect(r.status).toBe(401);
+  });
 });
 
 describe("lectura de tablas", () => {

@@ -1,8 +1,9 @@
 // Rutas de carga de archivos de un negocio.
 //
-//   POST /api/negocios/:idNegocio/importaciones        subir un archivo
-//   GET  /api/negocios/:idNegocio/importaciones        historial
-//   GET  /api/negocios/:idNegocio/importaciones/:id     detalle + vista previa
+//   POST   /api/negocios/:idNegocio/importaciones        subir un archivo
+//   GET    /api/negocios/:idNegocio/importaciones        historial
+//   GET    /api/negocios/:idNegocio/importaciones/:id    detalle + vista previa
+//   DELETE /api/negocios/:idNegocio/importaciones/:id    elimina archivo + analisis
 //
 // Pasan por "autenticado" y "negocioPropio": solo el dueño del negocio.
 
@@ -15,6 +16,7 @@ import { autenticado } from "../../comun/middlewares/autenticado.js";
 import { negocioPropio } from "../../comun/middlewares/negocio-propio.js";
 import {
   crearImportacion,
+  eliminarImportacion,
   listarImportaciones,
   obtenerImportacion,
   procesarImportacion,
@@ -83,6 +85,39 @@ rutasImportaciones.get(
   async (req, res, next) => {
     try {
       res.json(await obtenerImportacion(req.negocio!.id, req.params.id!));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+rutasImportaciones.delete(
+  "/negocios/:idNegocio/importaciones/:id",
+  autenticado,
+  negocioPropio,
+  async (req, res, next) => {
+    try {
+      // Borrado permanente (archivo + ventas cargadas de ese archivo): exige
+      // que el cliente confirme la intencion explicitamente en el cuerpo.
+      if (req.body?.confirmar !== true) {
+        throw new ErrorDatosInvalidos(
+          "Confirma el borrado permanente con { \"confirmar\": true }",
+        );
+      }
+
+      await eliminarImportacion(req.negocio!.id, req.params.id!);
+
+      await registrarHistorial(req.negocio!.id, "archivo_eliminado");
+      await registrarAuditoria({
+        idUsuario: req.usuario!.id,
+        accion: "eliminar_importacion",
+        entidadAfectada: "importacion",
+        idEntidad: req.params.id!,
+        ip: ipDe(req),
+        detalles: { idNegocio: req.negocio!.id },
+      });
+
+      res.status(204).end();
     } catch (error) {
       next(error);
     }

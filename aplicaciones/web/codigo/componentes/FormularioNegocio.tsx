@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { DatosNegocio, NegocioResumen } from "@iviasense/tipos";
 import { Aviso, Boton, Campo, Selector } from "./Formulario";
 import { MONEDAS, REGIONES_CHILE, TAMANOS_NEGOCIO } from "../utilidades/chile";
+import { useT } from "../i18n/contexto";
 
 type Campos = {
   nombre: string;
@@ -34,15 +35,16 @@ function desde(n?: NegocioResumen | null): Campos {
 
 export function FormularioNegocio({
   inicial,
-  textoBoton = "Guardar",
+  textoBoton,
   onGuardar,
   onCancelar,
 }: {
   inicial?: NegocioResumen | null;
-  textoBoton?: string;
+  textoBoton: string;
   onGuardar: (datos: DatosNegocio) => Promise<void>;
   onCancelar?: () => void;
 }) {
+  const t = useT();
   const [f, setF] = useState<Campos>(desde(inicial));
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -69,7 +71,7 @@ export function FormularioNegocio({
     try {
       await onGuardar(datos);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar");
+      setError(err instanceof Error ? err.message : t.comun.errorGenerico);
     } finally {
       setCargando(false);
     }
@@ -78,13 +80,12 @@ export function FormularioNegocio({
   return (
     <form onSubmit={enviar} className="flex flex-col gap-4">
       <p className="text-[0.85rem] text-[var(--texto-tenue)]">
-        Solo el nombre es obligatorio. El resto ayuda al asistente a comparar y
-        predecir mejor; puedes completarlo cuando quieras.
+        {t.negocios.formularioAyuda}
       </p>
 
       <Campo
-        etiqueta="Nombre del negocio"
-        placeholder="Cafeteria Central"
+        etiqueta={t.negocios.campoNombreNegocio}
+        placeholder={t.negocios.campoNombreNegocioEj}
         required
         value={f.nombre}
         onChange={(e) => set("nombre")(e.target.value)}
@@ -92,31 +93,31 @@ export function FormularioNegocio({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo
-          etiqueta="Sector"
-          placeholder="Comercio, servicios, manufactura..."
+          etiqueta={t.negocios.campoSector}
+          placeholder={t.negocios.campoSectorEj}
           value={f.sector}
           onChange={(e) => set("sector")(e.target.value)}
         />
         <Campo
-          etiqueta="Rubro o actividad"
-          placeholder="Cafeteria, ferreteria, peluqueria..."
+          etiqueta={t.negocios.campoRubro}
+          placeholder={t.negocios.campoRubroEj}
           value={f.area}
           onChange={(e) => set("area")(e.target.value)}
         />
         <Selector
-          etiqueta="Tamano"
+          etiqueta={t.negocios.campoTamano}
           value={f.tamano}
           onChange={(e) => set("tamano")(e.target.value)}
         >
-          <option value="">Sin especificar</option>
-          {TAMANOS_NEGOCIO.map((t) => (
-            <option key={t.valor} value={t.valor}>
-              {t.texto}
+          <option value="">{t.negocios.sinEspecificar}</option>
+          {TAMANOS_NEGOCIO.map((opcion) => (
+            <option key={opcion.valor} value={opcion.valor}>
+              {t.negocios.tamanos[opcion.valor]}
             </option>
           ))}
         </Selector>
         <Campo
-          etiqueta="Ano de inicio"
+          etiqueta={t.negocios.campoAnioInicio}
           type="number"
           min={1900}
           max={anioActual}
@@ -125,11 +126,11 @@ export function FormularioNegocio({
           onChange={(e) => set("anioInicio")(e.target.value)}
         />
         <Selector
-          etiqueta="Region"
+          etiqueta={t.negocios.campoRegion}
           value={f.region}
           onChange={(e) => set("region")(e.target.value)}
         >
-          <option value="">Sin especificar</option>
+          <option value="">{t.negocios.sinEspecificar}</option>
           {REGIONES_CHILE.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -137,13 +138,13 @@ export function FormularioNegocio({
           ))}
         </Selector>
         <Campo
-          etiqueta="Comuna"
-          placeholder="Providencia, Concepcion..."
+          etiqueta={t.negocios.campoComuna}
+          placeholder={t.negocios.campoComunaEj}
           value={f.comuna}
           onChange={(e) => set("comuna")(e.target.value)}
         />
         <Selector
-          etiqueta="Moneda"
+          etiqueta={t.negocios.campoMoneda}
           value={f.moneda}
           onChange={(e) => set("moneda")(e.target.value)}
         >
@@ -156,8 +157,8 @@ export function FormularioNegocio({
       </div>
 
       <Campo
-        etiqueta="Descripcion (opcional)"
-        placeholder="Que vende, a quien, algo que lo distinga..."
+        etiqueta={t.negocios.campoDescripcion}
+        placeholder={t.negocios.campoDescripcionEj}
         value={f.descripcion}
         onChange={(e) => set("descripcion")(e.target.value)}
       />
@@ -169,7 +170,7 @@ export function FormularioNegocio({
         </Boton>
         {onCancelar && (
           <Boton type="button" variante="fantasma" onClick={onCancelar}>
-            Cancelar
+            {t.comun.cancelar}
           </Boton>
         )}
       </div>

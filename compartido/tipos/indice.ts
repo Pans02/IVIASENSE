@@ -134,3 +134,107 @@ export interface ImportacionDetalle extends ImportacionResumen {
   muestra: string[][];
   observaciones: string | null;
 }
+
+// ---------------------------------------------------------------------------
+//  Indicadores (motor de indicadores) — Mes 2, Semana 7
+// ---------------------------------------------------------------------------
+
+/** Una entrada del catalogo de indicadores disponibles para un negocio. */
+export interface IndicadorCatalogo {
+  nombre: string;
+  descripcion: string;
+}
+
+/** Ingresos, costos, margen y ticket promedio de un periodo. */
+export interface ResumenIndicadores {
+  ingresos: number;
+  costos: number;
+  margen: number;
+  margenPorcentaje: number;
+  cantidad: number;
+  numeroVentas: number;
+  ticketPromedio: number;
+}
+
+/** Un punto de la serie mensual de tendencia. */
+export interface PuntoTendencia {
+  ano: number;
+  mes: number;
+  ingresos: number;
+  costos: number;
+  margen: number;
+  cantidad: number;
+  numeroVentas: number;
+}
+
+/** Un producto dentro del ranking de mas/menos vendidos. */
+export interface ProductoIndicador {
+  idProducto: string;
+  nombre: string;
+  cantidad: number;
+  ingresos: number;
+  margen: number;
+}
+
+/**
+ * Concentracion de ingresos (regla 80/20): cuantos productos concentran la
+ * mayor parte de lo vendido. Senal que no se lee directo en los datos: hace
+ * falta ordenar y acumular para verla.
+ */
+export interface Concentracion {
+  /** Cuantos productos distintos vendio el negocio en el periodo. */
+  totalProductos: number;
+  /** El numero minimo de productos (los de mas ingresos) que ya suman ese %. */
+  numeroProductos: number;
+  /** Porcentaje real de ingresos que representan esos "numeroProductos". */
+  porcentajeIngresos: number;
+  /** El detalle de esos productos, de mayor a menor ingreso. */
+  productos: ProductoIndicador[];
+}
+
+/**
+ * Ventas agregadas por dia de la semana (0=domingo..6=sabado, como
+ * PostgreSQL EXTRACT(DOW)). Responde "que dia vendo mas/menos" - un patron
+ * que no se ve fila a fila, solo agrupando por dia de semana.
+ */
+export interface VentasPorDiaSemana {
+  diaSemana: number;
+  ingresos: number;
+  cantidad: number;
+  numeroVentas: number;
+}
+
+/** Un producto que vendia y dejo de venderse hace tiempo. */
+export interface ProductoEstancado {
+  idProducto: string;
+  nombre: string;
+  /** Fecha de su ultima venta registrada (AAAA-MM-DD). */
+  ultimaVenta: string;
+  diasSinVenta: number;
+  /** Cuanto se vendio de el en total, antes de dejar de venderse. */
+  cantidadHistorica: number;
+}
+
+/**
+ * Ventas por sucursal/local. Solo tiene sentido si el archivo subido traia
+ * esa columna (ver mapeo.OPCIONALES); si no, la lista viene vacia y la
+ * interfaz simplemente no muestra este desglose.
+ */
+export interface VentasPorSucursal {
+  idSucursal: string;
+  nombre: string;
+  numeroVentas: number;
+  cantidad: number;
+  ingresos: number;
+  margen: number;
+}
+
+/** Ventas por medio de pago. Mismo caso opcional que VentasPorSucursal. */
+export interface VentasPorMedioPago {
+  idMedioPago: string;
+  nombre: string;
+  numeroVentas: number;
+  cantidad: number;
+  ingresos: number;
+  margen: number;
+}

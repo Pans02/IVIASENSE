@@ -4,14 +4,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Building2, Plus, Settings2, Store } from "lucide-react";
 import type { DatosNegocio, NegocioResumen } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
 import { Boton } from "../../componentes/Formulario";
 import { FormularioNegocio } from "../../componentes/FormularioNegocio";
+import { useNotificaciones } from "../../componentes/Notificaciones";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
 export function ListaNegocios() {
   const { negocios, elegirNegocio, recargarNegocios } = useSesion();
   const navegar = useNavigate();
+  const { notificar } = useNotificaciones();
   const [abierto, setAbierto] = useState(false);
+  const t = useT();
 
   function abrir(id: string) {
     elegirNegocio(id);
@@ -26,10 +30,11 @@ export function ListaNegocios() {
       });
       await recargarNegocios();
       setAbierto(false);
+      notificar("exito", t.negocios.creadoExito(nuevo.nombre));
       abrir(nuevo.id);
     } catch (err) {
       throw new Error(
-        err instanceof ErrorPeticion ? err.message : "No se pudo crear el negocio",
+        err instanceof ErrorPeticion ? err.message : t.negocios.noSePudoCrear,
       );
     }
   }
@@ -38,17 +43,17 @@ export function ListaNegocios() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="titulo-pagina">Negocios</h1>
+          <h1 className="titulo-pagina">{t.negocios.tituloLista}</h1>
           <p className="sub-pagina">
             {negocios.length === 0
-              ? "Registra tu primer negocio para empezar."
-              : "Abre uno para ver su resumen o edita su informacion."}
+              ? t.negocios.subtituloSinNegocios
+              : t.negocios.subtituloConNegocios}
           </p>
         </div>
         {negocios.length > 0 && (
           <Boton type="button" onClick={() => setAbierto((v) => !v)}>
             <Plus className="size-4" strokeWidth={2} />
-            Nuevo negocio
+            {t.negocios.nuevoNegocio}
           </Boton>
         )}
       </div>
@@ -65,7 +70,7 @@ export function ListaNegocios() {
           >
             <div className="tarjeta p-5">
               <FormularioNegocio
-                textoBoton="Crear negocio"
+                textoBoton={t.negocios.crearNegocio}
                 onGuardar={crear}
                 onCancelar={() => setAbierto(false)}
               />
@@ -85,12 +90,11 @@ export function ListaNegocios() {
             <Store className="size-5" strokeWidth={1.75} />
           </span>
           <p className="max-w-[38ch] text-[0.95rem] text-[var(--texto-tenue)]">
-            Un negocio agrupa los datos de una tienda o local. Puedes tener
-            varios; cada uno lleva su propio historial.
+            {t.negocios.agrupaDatos}
           </p>
           <Boton type="button" onClick={() => setAbierto(true)}>
             <Plus className="size-4" strokeWidth={2} />
-            Crear negocio
+            {t.negocios.crearNegocio}
           </Boton>
         </motion.div>
       ) : (
@@ -116,7 +120,7 @@ export function ListaNegocios() {
                   <span className="block truncate text-[0.82rem] text-[var(--texto-debil)]">
                     {[n.area ?? n.sector, n.comuna ?? n.region]
                       .filter(Boolean)
-                      .join(" · ") || "Sin datos aun"}
+                      .join(" · ") || t.negocios.sinDatosAun}
                   </span>
                 </span>
                 <ArrowRight
@@ -126,7 +130,7 @@ export function ListaNegocios() {
               </button>
               <Link
                 to={`/negocios/${n.id}`}
-                title="Editar negocio"
+                title={t.negocios.editarNegocioTitulo}
                 className="absolute right-2 top-2 rounded-md p-1.5 text-[var(--texto-debil)] opacity-0 transition-all hover:bg-[var(--superficie-2)] hover:text-[var(--texto)] focus-visible:opacity-100 group-hover:opacity-100"
               >
                 <Settings2 className="size-4" strokeWidth={1.75} />

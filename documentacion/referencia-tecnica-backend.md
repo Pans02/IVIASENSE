@@ -4,9 +4,10 @@
 > de análisis. Escrito para un ingeniero junior y para la tesis: cada término se
 > explica y cada operación trae su flujo correcto y su flujo con errores.
 >
-> **Estado:** Mes 1 completo · Mes 2 Semanas 5 y 6 hechas. Agosto de 2026.
+> **Estado:** Mes 1 completo · Mes 2 completo (Semanas 5 a 8). Septiembre de 2026.
 > Compañero del documento breve «Cómo funciona IVIASENSE».
-> Versión web (Artifact): https://claude.ai/code/artifact/cd6c8400-8ae8-4959-bf98-ceae97421117
+> Versión web (Artifact, desactualizada a la fecha de esta edición):
+> https://claude.ai/code/artifact/cd6c8400-8ae8-4959-bf98-ceae97421117
 
 ---
 
@@ -33,9 +34,18 @@ compartidos.
   guardarlo en disco con hash, registrar la importación y detectar columnas.
 - **Mes 2 — Semana 6 (limpieza / ETL):** el servicio de análisis limpia el
   archivo y carga las ventas al modelo analítico (`fact_ventas` + dimensiones).
+- **Mes 2 — Semana 7 (motor de indicadores):** vistas SQL sobre el modelo
+  analítico y un catálogo de indicadores con lista blanca (`resumen`,
+  `tendencia`, `productos`, `concentracion`, `estancados`, `dia_semana`),
+  todos filtrados por negocio y, opcionalmente, por una importación concreta.
+- **Mes 2 — Semana 8 (panel):** dashboard en React + Recharts que consume ese
+  catálogo — tarjetas de indicadores con comparación al período anterior,
+  tres gráficos chicos (tendencia, concentración en dona, día de la semana en
+  barras), tabla de productos, alertas en lenguaje simple, filtros de fecha y
+  de archivo, borrado de importaciones, interfaz bilingüe (ES/EN) y aviso de
+  moneda distinta entre el negocio y un archivo.
 
-**Falta:** el motor de indicadores (Semana 7), el panel con gráficos (Semana 8)
-y los agentes de IA (Mes 3).
+**Falta:** los agentes de IA (Mes 3).
 
 > **ETL** = *Extract, Transform, Load* (extraer, transformar, cargar). Tomar
 > datos «sucios» de una fuente (un Excel), limpiarlos y darles forma, y
@@ -304,7 +314,7 @@ unida a `dim_tiempo`, `dim_producto` y `dim_negocio`.
 | `dim_tiempo` | El calendario. Única dimensión compartida entre negocios. Se llena al inicializar (2023–2027). | id_tiempo (entero `AAAAMMDD`, p. ej. `20250102`), fecha, dia, mes, trimestre, ano, semana, es_fin_de_semana, es_feriado |
 | `dim_negocio` | Copia del negocio para el análisis. Misma clave que `gestion.negocios`. | id_negocio, nombre, sector, region, tamano, fecha_inicio, estado |
 | `dim_producto` | Catálogo de productos de cada negocio. Único por `(id_negocio, nombre)`. | id_producto, id_negocio, nombre, categoria, subcategoria, marca, unidad_medida, descripcion |
-| `fact_ventas` | El hecho principal: una fila por línea de venta. | id_venta, id_tiempo → dim_tiempo, id_negocio → dim_negocio, id_producto → dim_producto, cantidad, precio_unitario, descuento, **ingreso**, costo, **margen**, impuesto |
+| `fact_ventas` | El hecho principal: una fila por línea de venta. | id_venta, id_tiempo → dim_tiempo, id_negocio → dim_negocio, id_producto → dim_producto, **id_importacion** (opcional, de qué archivo vino), cantidad, precio_unitario, descuento, **ingreso**, costo, **margen**, impuesto |
 
 > **Tabla de hechos**: guarda *eventos medibles* (una venta) con sus números
 > (cantidad, ingreso) y referencias a las dimensiones. **Tabla de dimensión**:
@@ -575,19 +585,27 @@ relee el detalle (ahora con `procesado:true` y los contadores) y registra
 4. **Mapear columnas** (`mapeo.py`): se normaliza cada nombre (minúsculas, sin
    tildes, sin signos) y se busca contra listas de sinónimos:
 
-   | Concepto | Nombres que reconoce |
+   | Concepto | Nombres que reconoce (español e inglés) |
    |---|---|
-   | `fecha` | fecha, date, día, fecha venta, fecha de venta, emisión |
-   | `producto` | producto, artículo, item, descripción, sku, detalle |
-   | `cantidad` | cantidad, cant, qty, unidades, cantidad vendida |
-   | `precio` | precio, precio unitario, valor unitario, precio venta |
-   | `costo` | costo, costo unitario, coste, cost |
-   | `descuento` | descuento, dcto, desc, rebaja |
-   | `total` | total, monto, importe, subtotal, venta total |
+   | `fecha` | fecha, date, día, fecha venta, emisión, datetime, transaction date |
+   | `producto` | producto, artículo, item, descripción, sku, detalle, product, product category, product line |
+   | `cantidad` | cantidad, cant, qty, unidades, cantidad vendida, quantity, units |
+   | `precio` | precio, precio unitario, valor unitario, precio venta, price, unit price |
+   | `costo` | costo, costo unitario, coste, cost, unit cost, cost of goods sold |
+   | `descuento` | descuento, dcto, desc, rebaja, discount |
+   | `total` | total, monto, importe, subtotal, venta total, total amount, revenue, line total |
 
    Obligatorios: `fecha`, `producto`, `cantidad` y (`precio` **o** `total`). Si
    falta alguno → error de la importación con el detalle de qué columnas no se
    encontraron.
+
+   > **Corrección real (verificando con archivos de ejemplo en inglés):** la
+   > primera versión de este diccionario solo tenía sinónimos en español. Con
+   > CSV típicos de Kaggle/POS (`quantity`, `unit price`, `product category`)
+   > ninguno de los cuatro archivos de prueba lograba mapear `cantidad`, y dos
+   > tampoco `producto`. Se amplió el diccionario con los términos en inglés
+   > de la tabla de arriba y se agregó una prueba (`test_mapea_cabeceras_en_ingles`)
+   > para que no vuelva a pasar en silencio.
 5. **Limpiar y transformar** fila a fila (`limpieza.py`):
    - **Números:** `"1.234,56" → 1234.56`; `"$ 1.500" → 1500.0` (si tras el punto
      hay grupos de 3 dígitos, es separador de miles, típico en CLP); `"2,5" → 2.5`.
@@ -627,9 +645,22 @@ relee el detalle (ahora con `procesado:true` y los contadores) y registra
   con el servicio de análisis»; el archivo sin columna reconocible de producto →
   `importacion.estado='error'`, `procesos` con estado `error` y detalle «No se
   pudieron identificar las columnas: producto»; todas las fechas fuera de
-  2023–2027 → 0 ventas cargadas; cualquier fallo inesperado → se captura, se
-  marca la importación en `error` y se registra en `procesos`; el archivo en
-  disco no se borra.
+  2023–2027 → 0 ventas cargadas, y la importación **sí** informa cuántas filas
+  descartó y por qué (ver corrección abajo); cualquier fallo inesperado → se
+  captura, se marca la importación en `error` y se registra en `procesos`; el
+  archivo en disco no se borra.
+
+  > **Corrección real (probando con un archivo de 2019):** el conteo de filas
+  > cargadas en `_cargar_hechos` solo avanzaba cuando `id_tiempo` existía en el
+  > calendario (`dim_tiempo`, 2023–2027); las filas fuera de rango se saltaban
+  > sin sumar a `registros_error`. Con un archivo de ventas de 2019 real, la
+  > importación terminaba en «completado» con «0 ventas cargadas, 0 filas
+  > descartadas» — como si el archivo estuviera vacío, sin ninguna pista de
+  > que el problema era la fecha. Un dueño con datos anteriores a 2023 se
+  > habría quedado revisando un archivo perfectamente válido. Se corrigió para
+  > que esas filas cuenten como descartadas, y el mensaje en pantalla
+  > (`ResultadoImportacion.tsx`) ahora explica la razón real en vez de asumir
+  > siempre «falta un dato».
 
 ---
 
@@ -689,7 +720,234 @@ propósito: el usuario ve primero qué se detectó y luego decide cargar.
 
 ---
 
-## 15. Auditoría, historial y procesos
+## 15. Motor de indicadores (Semana 7)
+
+Todo vive en `aplicaciones/servidor/codigo/modulos/indicadores/`. Es la pieza
+que más importa entender bien, porque el Mes 3 la reutiliza **sin cambios**
+como el conjunto de herramientas del agente de IA.
+
+### Por qué vistas SQL, y no consultas sueltas
+
+La decisión 0003 dice: «las consultas pesadas de agregación se hacen sobre
+vistas». Una vista es una tabla virtual: no guarda datos propios, es una
+consulta con nombre que se puede consultar como si fuera una tabla. Se aplican
+como un paso aparte (`npm run vistas` →
+`aplicaciones/servidor/prisma/aplicar-vistas.ts`), no con Prisma, porque Prisma
+solo gestiona tablas y migraciones, no vistas.
+
+| Archivo | Vista | Grano (una fila por…) |
+|---|---|---|
+| `base-de-datos/vistas/0001_ventas_diaria.sql` | `analitica.vista_ventas_diaria` | negocio + día |
+| `base-de-datos/vistas/0002_ventas_producto.sql` | `analitica.vista_ventas_producto` | negocio + producto + día |
+
+Ambas se calculan agrupando `fact_ventas` (join con `dim_tiempo` y, la
+segunda, con `dim_producto`) y suman `ingresos`, `costos`, `margen`,
+`cantidad` y `numero_ventas`. El grano «por día» (y no directo «por mes» o
+«total») es la decisión clave: agrupando esas filas por mes se obtiene la
+tendencia, agrupando por producto se obtiene el ranking, y filtrando por
+`fecha >= / <=` se obtiene cualquier rango — una sola vista sirve para varios
+indicadores.
+
+Las dos vistas incluyen `id_importacion` (ver más abajo) para poder filtrar
+«solo lo que aportó este archivo» sin tener que volver a tocar `fact_ventas`.
+
+> **Nota técnica:** `CREATE OR REPLACE VIEW` de PostgreSQL no permite insertar
+> una columna en medio de las que ya existían (solo agregar al final). Como
+> estas vistas se van a seguir ampliando, `aplicar-vistas.ts` hace
+> `DROP VIEW` + `CREATE VIEW` en vez de `OR REPLACE`, sentencia por sentencia
+> (Postgres no acepta varias sentencias en una sola consulta preparada).
+
+### El catálogo: lista blanca de indicadores
+
+`indicadores.catalogo.ts` define un arreglo, `CATALOGO_INDICADORES`, con una
+entrada por indicador:
+
+```ts
+{
+  nombre: "dia_semana",
+  descripcion: "Ingresos por dia de la semana...",
+  parametros: esquemaRangoFechas,       // esquema zod: valida la entrada
+  ejecutar: (idNegocio, parametros) => diaSemana(idNegocio, parametros),
+}
+```
+
+La ruta `GET /api/negocios/:idNegocio/indicadores/:nombre` busca `nombre` en
+ese arreglo (`buscarIndicador`) y, si no está, responde `404`. **Nunca** arma
+una consulta SQL a partir de lo que mande el cliente: solo ejecuta funciones ya
+escritas y ya probadas. Es lo que en el documento de la tesis se pedía como
+«acceso limitado y herramientas autorizadas, sin SQL libre» — aquí ya está
+resuelto para el panel, y el Mes 3 solo tiene que apuntar el LLM a este mismo
+arreglo.
+
+`GET /api/negocios/:idNegocio/indicadores` (sin nombre) devuelve la lista
+completa (`{ nombre, descripcion }` de cada uno) — el panel la podría usar
+para descubrir qué hay disponible, y el agente de IA del Mes 3 también.
+
+### Los seis indicadores de hoy
+
+| Nombre | Qué responde | Cómo se calcula |
+|---|---|---|
+| `resumen` | Ingresos, costos, margen, ticket promedio de un período | `SUM` sobre `vista_ventas_diaria` en el rango |
+| `tendencia` | Serie mensual de ingresos/costos/margen | Igual, agrupado por `ano, mes` |
+| `productos` | Ranking de productos más/menos vendidos | `SUM` sobre `vista_ventas_producto`, `ORDER BY` el criterio elegido |
+| `concentracion` | Regla 80/20: cuántos productos concentran el 80 % de los ingresos | Ordena productos por ingreso desc., acumula hasta llegar al 80 %, cuenta cuántos hicieron falta |
+| `estancados` | Productos que vendían y llevan N días sin venderse | Compara la última venta de cada producto contra la fecha más reciente **del propio negocio** (no la fecha real del calendario) |
+| `dia_semana` | Qué día de la semana vende más/menos | Agrupa `vista_ventas_diaria` por `EXTRACT(DOW FROM fecha)` |
+
+`concentracion` y `estancados` son las dos señales que se agregaron a pedido
+del usuario: información que no se lee mirando la tabla de productos —hay que
+ordenar, acumular o comparar fechas—, pero que tampoco necesita IA: es
+estadística directa sobre los datos ya cargados. La IA del Mes 3 (agente
+analista) es la que va a poder decir *por qué* importa y qué hacer al
+respecto; estos indicadores solo calculan el número.
+
+Todos aceptan `desde`, `hasta` (`AAAA-MM-DD`) e `idImportacion` como parámetros
+comunes (`esquemaRangoFechas`). `productos` agrega `direccion`, `criterio` y
+`limite`; `estancados` agrega `diasSinVenta` y `limite`.
+
+### `id_importacion`: separar «este archivo» de «todo el negocio»
+
+Cada fila de `fact_ventas` guarda de qué importación vino (columna nullable,
+migración `agregar_id_importacion_fact_ventas` — nullable porque las filas
+cargadas antes de este cambio no lo tienen, y no pasa nada: simplemente no se
+filtran por archivo). Sin `idImportacion` en la petición, el indicador ve todo
+el negocio; con él, solo lo que aportó esa importación puntual. Se verificó
+que `resumen(archivo 1) + resumen(archivo 2) = resumen(global)`, exacto.
+
+Esto mismo hizo posible borrar un archivo de forma segura
+(`DELETE /api/negocios/:idNegocio/importaciones/:id`, exige
+`{ "confirmar": true }` en el cuerpo): al borrar, primero se eliminan las filas
+de `fact_ventas` con ese `idImportacion`, y luego el archivo (lo demás cae en
+cascada por Prisma: `importaciones`, `datos_en_bruto`). El archivo físico solo
+se borra del disco si ninguna otra importación del negocio sigue apuntando a
+la misma ruta — la subida deduplica por hash, así que subir el mismo archivo
+dos veces comparte un solo archivo en disco.
+
+### Cómo se agrega un indicador nuevo (paso a paso)
+
+Este es el patrón exacto que se siguió para agregar `dia_semana`, y sirve de
+plantilla para cualquier indicador futuro (incluidas las herramientas del
+agente de IA del Mes 3):
+
+1. **Si necesita parámetros propios**, agregar un esquema zod en
+   `indicadores.esquemas.ts` (o reusar `esquemaRangoFechas` si con
+   fecha/archivo alcanza).
+2. **Escribir la función de consulta** en `indicadores.catalogo.ts`: recibe
+   `idNegocio` y los parámetros ya validados, arma un `Prisma.sql` sobre una
+   de las vistas (o una nueva vista, si hace falta agrupar de otra forma) y
+   devuelve un objeto/arreglo tipado.
+3. **Agregar el tipo de la respuesta** en `compartido/tipos/indice.ts`, para
+   que el mismo tipo se use en el servidor y en la web sin duplicarlo.
+4. **Registrar la entrada** en el arreglo `CATALOGO_INDICADORES`: nombre,
+   descripción, el esquema de parámetros y la función. No hay que tocar
+   `indicadores.rutas.ts` ni el enrutador general: la ruta
+   `GET .../indicadores/:nombre` ya sirve cualquier entrada nueva del arreglo
+   automáticamente.
+5. **Consumirlo desde la web**: `pedir<TipoDeRespuesta>(`/negocios/${id}/indicadores/dia_semana?...`)`.
+6. **Prueba mínima**: agregar el nombre a la lista blanca esperada en
+   `pruebas/indicadores.prueba.ts` (`CATALOGO_INDICADORES.map(i => i.nombre)`)
+   y, si el esquema de parámetros tiene valores por defecto o límites, una
+   prueba de esos casos (no necesita base de datos: son solo zod).
+
+### Seguridad del catálogo
+
+- **Aislamiento:** `autenticado` → `negocioPropio` en cada ruta, igual que el
+  resto del proyecto. `idNegocio` nunca viene directo del cliente: lo pone
+  `negocioPropio` después de comprobar que el negocio es tuyo.
+- **Sin inyección SQL:** los valores (`desde`, `hasta`, `idImportacion`,
+  `limite`) siempre van parametrizados con `Prisma.sql`. Los que se usan como
+  *identificador* dentro de la consulta (`criterio` en `productos`) pasan
+  antes por un diccionario de lista blanca (`COLUMNA_CRITERIO`) que traduce el
+  valor del cliente a un fragmento SQL fijo — el texto del cliente nunca toca
+  la consulta directamente.
+- **Validación:** zod revisa todo antes de ejecutar nada; un parámetro
+  inválido responde `422` con el detalle, sin llegar a la base de datos.
+- **Sin límite de peticiones ni auditoría en estas rutas** — consistente con
+  el resto del proyecto: el límite de peticiones (`limiteAcceso`) solo protege
+  las rutas de `acceso` (login, registro, cambio de clave), y la auditoría
+  solo registra acciones que cambian datos, no lecturas.
+
+---
+
+## 16. El panel (Semana 8)
+
+`aplicaciones/web/codigo/paginas/panel/Panel.tsx`. Consume el catálogo de la
+Semana 7 y nada más: no hay lógica de negocio en el frontend, solo pedir datos
+ya calculados y mostrarlos.
+
+### Filtros: una sola fila, arriba de todo lo que afectan
+
+Atajos de fecha (últimos 30/90 días, este año, todo) más, si hay más de un
+archivo procesado, un selector «todo el negocio» / «solo este archivo»
+(manda `idImportacion`). Cambiar cualquiera de los dos vuelve a pedir **todos**
+los indicadores a la vez (`Promise.all`), así que los números de las tarjetas,
+los gráficos y la tabla siempre coinciden entre sí.
+
+### Los gráficos, y por qué cada uno es como es
+
+Se usó el skill de diseño de datos del proyecto: la forma de un gráfico la
+decide el trabajo que tiene que hacer el dato, el color se decide al final.
+
+| Gráfico | Indicador | Por qué esa forma |
+|---|---|---|
+| Área pequeña | `tendencia` | Una sola serie a lo largo del tiempo → línea/área, un solo color |
+| Dona | `concentracion` | Identidad de categorías (qué productos) + su participación → categórico, con «Otros» agrupando el resto |
+| Barras | `dia_semana` | Comparar una magnitud entre 7 categorías fijas → barras, con el mejor día en dorado y el peor en gris (realce de 1 color, no una paleta completa) |
+
+La dona necesitó una paleta de varios colores (el resto de la interfaz usa
+uno solo, más dorado para acentos puntuales). Se sumaron 3 tonos ya insinuados
+en el fondo animado de la portada (índigo, cian) y se **validaron contra
+daltonismo** con el script del skill de dataviz antes de usarlos —no se
+eligieron a ojo.
+
+### Comparación con el período anterior (deltas)
+
+Las tarjetas de «Ingresos» y «Margen» muestran una variación (↑/↓ %) contra el
+mismo número de días, inmediatamente antes del rango elegido. Se calcula en el
+frontend con una segunda llamada a `resumen` (mismo endpoint, rango
+desplazado) — no hizo falta ningún endpoint nuevo.
+
+> **Corrección real (probando con datos reales):** la primera versión mostraba
+> el delta sin condiciones, y con un negocio nuevo (casi sin historial previo
+> al archivo cargado) apareció un «+9655 %» — matemáticamente correcto, pero
+> sin ningún significado: el período de comparación tenía apenas un puñado de
+> ventas sueltas. Se agregó una condición: el período anterior necesita un
+> mínimo de ventas **y** al menos un 10 % del volumen del período actual antes
+> de mostrar el delta; si no, se omite en vez de mostrar un número que parece
+> un error de la pantalla.
+
+### Aviso de moneda distinta
+
+El negocio tiene una moneda configurada (`CLP`, `USD`, `EUR`, `UF`). La
+plataforma **no convierte monedas** — no hay tipo de cambio ni fecha de
+referencia para hacerlo bien, y eso es trabajo para el agente de IA del Mes 3
+(que sí puede consultar una tasa de cambio). Lo que sí hace hoy: al procesar
+un archivo, pregunta en qué moneda vienen sus montos (por defecto, la del
+negocio) y, si la persona elige una distinta, muestra un aviso explícito y
+exige marcar «Entiendo y quiero procesar el archivo igual» antes de habilitar
+el botón. Es una confirmación informada, no una conversión: los montos se
+cargan tal cual, mezclados con el resto de los datos del negocio.
+
+### Internacionalización (ES/EN)
+
+`aplicaciones/web/codigo/i18n/`: un diccionario por idioma (`es.ts`, `en.ts`)
+y un selector en la barra superior y en las páginas públicas. La clave de
+diseño está en `i18n/tipos.ts`: un tipo `Ancho<T>` que toma la forma exacta de
+`es.ts` (con sus funciones para textos con variables, como
+`ventasUnidad: (n) => \`${n} ventas\``) y **ensancha** cada texto literal a
+`string`, para que `en.ts` pueda escribir sus propios textos sin que
+TypeScript los rechace por no ser el mismo literal — pero si le falta una
+clave entera, o una función tiene otros parámetros, `tsc` lo marca en tiempo
+de compilación. Así, una traducción a medio hacer nunca llega a producción
+como un hueco en blanco.
+
+Los datos que sube cada negocio (nombres de producto, etc.) **no se
+traducen** — es un problema distinto (traducir contenido, no interfaz) que
+también se dejó para el agente de IA.
+
+---
+
+## 17. Auditoría, historial y procesos
 
 | Tabla | Alcance | Se escribe en… |
 |---|---|---|
@@ -703,7 +961,7 @@ avisan en el log.
 
 ---
 
-## 16. Seguridad y ley chilena
+## 18. Seguridad y ley chilena
 
 - **Contraseñas** con Argon2id; nunca en claro ni en los logs.
 - **Sesiones**: token de acceso corto (JWT HS256, algoritmo fijado) + token de
@@ -732,7 +990,7 @@ en Redis, RLS de PostgreSQL como segunda barrera, cifrado en reposo y copias
 
 ---
 
-## 17. Cómo se ejecuta
+## 19. Cómo se ejecuta
 
 Requiere **PostgreSQL 17** (local o en Docker) y la base `iviasense` creada. La
 configuración vive en `.env` (raíz del repo).
@@ -764,23 +1022,26 @@ uvicorn codigo.api.principal:app --reload --port 8000
 
 **Nota:** en el equipo de desarrollo actual Docker Desktop no siempre arranca.
 El camino verificado es PostgreSQL local + `npm run local` + uvicorn. La puerta
-de calidad son `revisar-tipos` + `pruebas` + `pytest` (hoy: 22 + 2 + 7 en verde).
+de calidad son `revisar-tipos` + `pruebas` + `pytest` (hoy: 35 + 2 + 8 en
+verde). Después de migrar o cambiar las vistas, correr también `npm run
+vistas` (aplica `base-de-datos/vistas/*.sql`, ver sección 15).
 
 ---
 
-## 18. Qué falta
+## 20. Qué falta
 
 - **Cierre de Mes 1:** integración continua real (el `ci.yml` ya existe; falta
   el remoto de GitHub).
-- **Semana 7 — motor de indicadores:** vistas SQL en `analitica` y endpoints
-  (ingresos, gastos, ganancia/pérdida, márgenes, productos top, tendencias),
-  todos filtrados por negocio. Serán también las «herramientas» del asistente.
-- **Semana 8 — panel:** React + Recharts con tarjetas de indicadores, gráficos,
-  filtros y alertas.
+- **Contenedores de Docker** para el servidor y la web (los Dockerfiles ya
+  existen; falta probarlos con Docker Desktop activo en esta máquina).
 - **Mes 3 — IA:** en `aplicaciones/analisis/codigo/agentes/`, un LLM que solo
-  puede llamar a un catálogo cerrado de herramientas (las de la Semana 7),
-  siempre con el `id_negocio` inyectado por el servidor. Tres modos, que ya
-  tienen su pestaña en el módulo Asistente: **Hallazgos** (se calculan tras el
-  ETL y se guardan), **Predicciones** (forecast + simulador «¿qué pasaría
-  si…?»), **Conversación** (chat, se guarda en `conversaciones`/`mensajes`).
-  Falta elegir el proveedor del LLM (`PROVEEDOR_IA` / `CLAVE_IA`).
+  puede llamar a un catálogo cerrado de herramientas — el mismo
+  `CATALOGO_INDICADORES` de la sección 15, sin cambios —, siempre con el
+  `id_negocio` inyectado por el servidor. Tres modos, que ya tienen su pestaña
+  en el módulo Asistente: **Hallazgos** (se calculan tras el ETL y se
+  guardan), **Predicciones** (forecast + simulador «¿qué pasaría si…?»),
+  **Conversación** (chat, se guarda en `conversaciones`/`mensajes`). Falta
+  elegir el proveedor del LLM (`PROVEEDOR_IA` / `CLAVE_IA`). Dos tareas que
+  hoy son deliberadamente manuales quedan naturalmente para esta capa:
+  traducir el contenido que sube cada negocio (nombres de producto) y
+  convertir montos entre monedas.

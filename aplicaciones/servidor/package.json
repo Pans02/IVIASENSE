@@ -17,7 +17,8 @@
     "prisma:generar": "prisma generate",
     "migrar": "dotenv -e ../../.env -- prisma migrate deploy",
     "migrar:crear": "dotenv -e ../../.env -- prisma migrate dev",
-    "datos-iniciales": "tsx prisma/datos-iniciales.ts"
+    "datos-iniciales": "tsx prisma/datos-iniciales.ts",
+    "vistas": "tsx prisma/aplicar-vistas.ts"
   },
   "dependencies": {
     "@iviasense/tipos": "*",
@@ -34,7 +35,7 @@
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
     "qrcode": "^1.5.4",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.24.1"
   },
   "devDependencies": {

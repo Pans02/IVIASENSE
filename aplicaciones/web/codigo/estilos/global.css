@@ -55,6 +55,16 @@
 
   --degradado: linear-gradient(118deg, #0d9488 0%, #12a594 52%, #c4933a 118%);
 
+  /* paleta categorica para graficos con varias series/categorias (donut,
+     barras comparativas). Ya insinuada en la malla de fondo del hero
+     (indigo, cian); validada contra daltonismo con el skill de dataviz. */
+  --grafico-1: var(--acento);
+  --grafico-2: #6366f1;
+  --grafico-3: #0891b2;
+  --grafico-4: var(--dorado);
+  --grafico-5: #e11d48;
+  --grafico-otros: var(--texto-debil);
+
   --fuente-ui: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
   --fuente-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
@@ -171,7 +181,8 @@
     width: 1.35rem;
     height: 1.35rem;
     border-radius: 6px;
-    background: var(--degradado);
+    background: var(--degradado) url("/logo-iviasense.png") center / cover
+      no-repeat;
     box-shadow: var(--sombra-1);
   }
 
@@ -492,6 +503,22 @@
     color: color-mix(in srgb, var(--negativo) 55%, var(--texto));
     font-size: 0.85rem;
   }
+  /* variantes de aviso para alertas del panel (positivo/advertencia/info) */
+  .aviso-positivo {
+    border-color: color-mix(in srgb, var(--positivo) 28%, var(--borde));
+    background: color-mix(in srgb, var(--positivo) 7%, var(--superficie));
+    color: color-mix(in srgb, var(--positivo) 55%, var(--texto));
+  }
+  .aviso-advertencia {
+    border-color: color-mix(in srgb, var(--advertencia) 28%, var(--borde));
+    background: color-mix(in srgb, var(--advertencia) 7%, var(--superficie));
+    color: color-mix(in srgb, var(--advertencia) 55%, var(--texto));
+  }
+  .aviso-info {
+    border-color: var(--borde);
+    background: var(--superficie-2);
+    color: var(--texto-tenue);
+  }
 
   /* fondo con malla de color (movimiento suave) */
   .malla {
@@ -515,5 +542,90 @@
 
   .flota {
     animation: flotar 7s ease-in-out infinite;
+  }
+
+  /* ---- notificaciones (toasts) ------------------------------------------ */
+  .pila-toasts {
+    position: fixed;
+    z-index: 80;
+    top: calc(1rem + env(safe-area-inset-top, 0px));
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: min(22rem, calc(100vw - 2rem));
+    pointer-events: none;
+  }
+  .toast {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--borde);
+    background: var(--superficie);
+    box-shadow: var(--sombra-3);
+    pointer-events: auto;
+  }
+  .toast-exito {
+    border-color: color-mix(in srgb, var(--positivo) 28%, var(--borde));
+    color: var(--texto);
+  }
+  .toast-exito > svg:first-child {
+    color: var(--positivo);
+  }
+  .toast-error {
+    border-color: color-mix(in srgb, var(--negativo) 30%, var(--borde));
+  }
+  .toast-error > svg:first-child {
+    color: var(--negativo);
+  }
+  .toast-info > svg:first-child,
+  .toast-carga > svg:first-child {
+    color: var(--acento);
+  }
+  .toast-cerrar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.15rem;
+    margin: -0.15rem -0.2rem -0.15rem 0;
+    border-radius: 6px;
+    color: var(--texto-debil);
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .toast-cerrar:hover {
+    background: var(--superficie-2);
+    color: var(--texto);
+  }
+  .toast-barra {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--acento);
+    opacity: 0.4;
+    width: 100%;
+    transform-origin: left;
+    animation-name: vaciar;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+  .toast-exito .toast-barra {
+    background: var(--positivo);
+  }
+  .toast-error .toast-barra {
+    background: var(--negativo);
+  }
+  @keyframes vaciar {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
   }
 }

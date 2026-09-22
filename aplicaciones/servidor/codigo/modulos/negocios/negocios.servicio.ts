@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 import type { DatosNegocio, NegocioResumen } from "@iviasense/tipos";
 import { prisma } from "../../base-de-datos/cliente.js";
 import { ErrorNoEncontrado } from "../../comun/errores.js";
+import { borrarCarpetaNegocio } from "../importaciones/almacenamiento.js";
 
 type FilaNegocio = {
   id: string;
@@ -137,12 +138,15 @@ export async function actualizarNegocio(
   return aResumen(negocio);
 }
 
-/** Borra un negocio y todo lo que cuelga de el. */
+/** Borra un negocio y todo lo que cuelga de el (datos y archivos en disco). */
 export async function eliminarNegocio(idNegocio: string): Promise<void> {
   await prisma.$transaction([
     prisma.factVenta.deleteMany({ where: { idNegocio } }),
     prisma.dimProducto.deleteMany({ where: { idNegocio } }),
     prisma.dimNegocio.deleteMany({ where: { idNegocio } }),
+    // Cascada (schema.prisma): borra archivos, importaciones y datos_en_bruto.
     prisma.negocio.delete({ where: { id: idNegocio } }),
   ]);
+
+  await borrarCarpetaNegocio(idNegocio).catch(() => undefined);
 }

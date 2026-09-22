@@ -90,9 +90,9 @@ npm run pruebas                # pruebas de servidor y web
 cd aplicaciones/analisis && pytest
 ```
 
-> Nota: en la máquina de desarrollo actual Docker Desktop ha estado inestable.
-> Las tres imágenes se construyen bien; si `docker compose up` falla, usa la
-> Opción 2 mientras tanto. La puerta de calidad son `revisar-tipos` + `pruebas`.
+> Nota: `docker compose up --build` está verificado de extremo a extremo
+> (2026-09-21) con los 5 servicios arriba. Si aun así falla, usa la Opción 2
+> mientras tanto. La puerta de calidad son `revisar-tipos` + `pruebas`.
 
 ---
 
@@ -168,7 +168,7 @@ cd aplicaciones/analisis && pytest
 - [x] Endurecimiento: límite en el cambio de clave, algoritmo del JWT fijado,
       IP no falseable, CSP en la web.
 
-### Mes 2 — Datos + panel  *(en curso)*
+### Mes 2 — Datos + panel  ← HECHO
 
 **Semana 5 — Carga de archivos**
 - [x] Subida de Excel y CSV (arrastrar y soltar), con detección de delimitador.
@@ -186,17 +186,40 @@ cd aplicaciones/analisis && pytest
 - [x] Botón "Procesar y cargar" en la web; verificado con los tres servicios.
 
 **Semana 7 — Motor de indicadores**
-- [ ] Vistas SQL de análisis.
-- [ ] Endpoints de indicadores: ingresos, gastos, ganancia/pérdida, márgenes,
+- [x] Vistas SQL de análisis (`base-de-datos/vistas/`): ventas por día y por
+      producto, base de los indicadores.
+- [x] Endpoints de indicadores: ingresos, gastos, ganancia/pérdida, márgenes,
       productos más y menos vendidos, tendencias. Todos filtrados por negocio.
+- [x] Catálogo con lista blanca (`GET /api/negocios/:id/indicadores` lista los
+      disponibles; `GET .../indicadores/:nombre` los ejecuta) — serán las
+      herramientas de la IA en el Mes 3.
+- [x] Verificado de extremo a extremo con los CSV de prueba: subida → ETL →
+      indicadores.
 
 **Semana 8 — Panel**
-- [ ] Panel en React con Recharts: tarjetas de indicadores, gráficos, filtros
-      (fechas, producto), tablas y alertas.
+- [x] Panel en React con Recharts: 4 tarjetas de indicadores (ingresos, margen,
+      costos, ticket promedio), gráfico de tendencia mensual, tabla de
+      productos más/menos vendidos, alertas en lenguaje simple (margen bajo o
+      negativo, producto destacado).
+- [x] Filtros en una sola fila arriba del panel: rango de fechas (con
+      atajos: 30/90 días, este año, todo) y, cuando hay más de un archivo
+      procesado, un selector para ver "todo el negocio" o solo el aporte de
+      un archivo concreto.
+- [x] Verificado en el navegador real (Playwright): carga con datos de dos
+      archivos distintos, filtro global vs. por archivo (los números cuadran
+      exacto), alternar más/menos vendidos.
+- [x] Contenedores del servidor y de la web en Docker: verificado (ver
+      detalle en `documentacion/plan-mes-1-y-2.md`, Semana 8).
 
 **Cierre de Mes 2**
-- [ ] Recorrido completo: subir CSV → limpieza → indicadores → panel.
-- [ ] Ronda de pruebas del Mes 2.
+- [x] Recorrido completo: subir CSV → limpieza (ETL) → indicadores → panel,
+      probado de extremo a extremo con archivos reales.
+- [x] Prueba como usuario real (no solo API): con un archivo problemático
+      (fechas de 2019, fuera del calendario cargado) se encontró que el
+      mensaje de error en pantalla decía algo falso ("le faltaba fecha,
+      producto o cantidad"). Corregido para explicar la razón real.
+- [x] Ronda de pruebas del Mes 2: 33 pruebas Node + 2 web + 8 Python, todas en
+      verde; `revisar-tipos` limpio.
 
 Plan detallado: [documentacion/plan-mes-1-y-2.md](documentacion/plan-mes-1-y-2.md).
 

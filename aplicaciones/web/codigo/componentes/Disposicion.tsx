@@ -18,6 +18,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useSesion } from "../contexto/SesionContexto";
+import { useT } from "../i18n/contexto";
+import { SelectorIdioma } from "./SelectorIdioma";
 
 function iniciales(nombre: string): string {
   return nombre
@@ -34,6 +36,7 @@ export function Disposicion() {
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const [menu, setMenu] = useState(false);
+  const t = useT();
 
   async function salir() {
     setMenu(false);
@@ -47,14 +50,14 @@ export function Disposicion() {
   }
 
   const ENLACES = [
-    { to: "/negocios", icono: LayoutGrid, texto: "Negocios" },
-    { to: "/asistente", icono: Sparkles, texto: "Asistente" },
+    { to: "/negocios", icono: LayoutGrid, texto: t.nav.negocios },
+    { to: "/asistente", icono: Sparkles, texto: t.nav.asistente },
   ];
 
   return (
     <div className="min-h-screen">
       <header className="barra-nav sticky top-0 z-30">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-4 px-6">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-4 px-6 2xl:px-10">
           <Link
             to={negocioActivo ? "/panel" : "/negocios"}
             className="marca text-[var(--oscuro-texto)]"
@@ -71,7 +74,7 @@ export function Disposicion() {
               <Store className="size-3.5" strokeWidth={1.75} />
               {negocios.length > 1 ? (
                 <select
-                  aria-label="Cambiar de negocio"
+                  aria-label={t.nav.cambiarNegocio}
                   value={negocioActivo.id}
                   onChange={(e) => cambiarNegocio(e.target.value)}
                   className="select-oscuro max-w-[11rem]"
@@ -126,6 +129,8 @@ export function Disposicion() {
             ))}
           </nav>
 
+          <SelectorIdioma oscuro />
+
           <div className="relative">
             <button
               type="button"
@@ -169,7 +174,7 @@ export function Disposicion() {
                       className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-[var(--superficie-2)]"
                     >
                       <UserRound className="size-4" strokeWidth={1.75} />
-                      Mi cuenta
+                      {t.nav.miCuenta}
                     </Link>
                     <button
                       type="button"
@@ -178,7 +183,7 @@ export function Disposicion() {
                       className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-[var(--negativo)] transition-colors hover:bg-[var(--superficie-2)]"
                     >
                       <LogOut className="size-4" strokeWidth={1.75} />
-                      Cerrar sesion
+                      {t.nav.cerrarSesion}
                     </button>
                   </motion.div>
                 </>
@@ -193,7 +198,7 @@ export function Disposicion() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
-        className="mx-auto max-w-[1200px] px-6 py-9"
+        className="mx-auto max-w-[1600px] px-6 py-9 2xl:px-10"
       >
         <Outlet />
       </motion.main>

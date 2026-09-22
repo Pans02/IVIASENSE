@@ -12,7 +12,7 @@ import type {
 import { prisma } from "../../base-de-datos/cliente.js";
 import { config } from "../../configuracion/entorno.js";
 import { ErrorDatosInvalidos, ErrorNoEncontrado } from "../../comun/errores.js";
-import { guardarArchivo, hashDe } from "./almacenamiento.js";
+import { borrarArchivoFisico, guardarArchivo, hashDe } from "./almacenamiento.js";
 import { EXTENSIONES, leerTabla, tipoDe } from "./lectura.js";
 
 const FILAS_EN_BRUTO = 200; // cuantas filas se guardan como muestra
@@ -174,6 +174,40 @@ export async function procesarImportacion(
   }
 
   return obtenerImportacion(idNegocio, id);
+}
+
+/**
+ * Elimina una importacion por completo: el archivo, la importacion y los
+ * datos en bruto (cascada de Prisma), y las ventas que ese archivo cargo al
+ * panel (analitica.fact_ventas, filtradas por idImportacion). Es permanente:
+ * la ruta exige una confirmacion explicita del cliente antes de llamar aqui.
+ */
+export async function eliminarImportacion(
+  idNegocio: string,
+  id: string,
+): Promise<void> {
+  const imp = await prisma.importacion.findFirst({
+    where: { id, archivo: { idNegocio } },
+    select: { idArchivo: true, archivo: { select: { ubicacion: true } } },
+  });
+  if (!imp) throw new ErrorNoEncontrado("Importacion no encontrada");
+
+  await prisma.$transaction([
+    prisma.factVenta.deleteMany({ where: { idNegocio, idImportacion: id } }),
+    // Cascada (schema.prisma): borrar el archivo borra la importacion y sus
+    // datos_en_bruto.
+    prisma.archivo.delete({ where: { id: imp.idArchivo } }),
+  ]);
+
+  // El guardado deduplica por hash: si otra importacion del negocio sigue
+  // apuntando a la misma ruta fisica, no se borra el archivo del disco.
+  const otraReferencia = await prisma.archivo.findFirst({
+    where: { idNegocio, ubicacion: imp.archivo.ubicacion },
+    select: { id: true },
+  });
+  if (!otraReferencia) {
+    await borrarArchivoFisico(imp.archivo.ubicacion).catch(() => undefined);
+  }
 }
 
 export async function listarImportaciones(

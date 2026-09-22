@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { FileUp, Loader2, UploadCloud } from "lucide-react";
 import type { ImportacionDetalle } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
 import { Aviso } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
@@ -18,6 +19,7 @@ export function Importar() {
   const { negocioActivo } = useSesion();
   const navegar = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   const [sobre, setSobre] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
@@ -28,7 +30,7 @@ export function Importar() {
   async function subir(archivo: File) {
     setError(null);
     if (!valido(archivo.name)) {
-      setError("Solo se admiten archivos .csv, .xlsx o .xls.");
+      setError(t.importar.soloFormatos);
       return;
     }
     setSubiendo(true);
@@ -45,7 +47,7 @@ export function Importar() {
       );
     } catch (err) {
       setError(
-        err instanceof ErrorPeticion ? err.message : "No se pudo subir el archivo",
+        err instanceof ErrorPeticion ? err.message : t.importar.noSePudoSubir,
       );
     } finally {
       setSubiendo(false);
@@ -55,11 +57,8 @@ export function Importar() {
   return (
     <section className="mx-auto flex max-w-[38rem] flex-col gap-5">
       <div>
-        <h1 className="titulo-pagina">Subir datos de {negocioActivo.nombre}</h1>
-        <p className="sub-pagina">
-          Un archivo de ventas en Excel (.xlsx, .xls) o CSV. Detectamos las
-          columnas automaticamente.
-        </p>
+        <h1 className="titulo-pagina">{t.importar.subirDatosTitulo(negocioActivo.nombre)}</h1>
+        <p className="sub-pagina">{t.importar.subtitulo}</p>
       </div>
 
       <label
@@ -99,7 +98,7 @@ export function Importar() {
               strokeWidth={1.75}
             />
             <span className="text-sm text-[var(--texto-tenue)]">
-              Procesando el archivo...
+              {t.importar.procesandoArchivo}
             </span>
           </>
         ) : (
@@ -108,10 +107,10 @@ export function Importar() {
               <UploadCloud className="size-6" strokeWidth={1.75} />
             </span>
             <span className="font-semibold">
-              Arrastra tu archivo aqui o haz clic
+              {t.importar.arrastraOHazClic}
             </span>
             <span className="text-[0.82rem] text-[var(--texto-debil)]">
-              .csv, .xlsx o .xls · hasta 10 MB
+              {t.importar.formatosAceptados}
             </span>
           </>
         )}
@@ -124,10 +123,7 @@ export function Importar() {
           className="mt-0.5 size-4 shrink-0 text-[var(--acento)]"
           strokeWidth={1.75}
         />
-        <p>
-          En este paso solo se guarda y se leen las columnas. La limpieza de los
-          datos y el calculo de indicadores llegan en la Semana 6.
-        </p>
+        <p>{t.importar.notaEtl}</p>
       </div>
     </section>
   );

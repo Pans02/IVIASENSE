@@ -12,17 +12,10 @@ import {
 } from "lucide-react";
 import type { Datos2FA, UsuarioPublico } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
+import { useNotificaciones } from "../../componentes/Notificaciones";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
-
-function Ok({ texto }: { texto: string | null }) {
-  if (!texto) return null;
-  return (
-    <p className="rounded-lg border border-[color-mix(in_srgb,var(--positivo)_30%,var(--borde))] bg-[color-mix(in_srgb,var(--positivo)_8%,var(--superficie))] px-3 py-2 text-[0.83rem] text-[var(--positivo)]">
-      {texto}
-    </p>
-  );
-}
 
 function Bloque({
   icono: Icono,
@@ -70,6 +63,8 @@ function Bloque({
 export function Cuenta() {
   const { usuario, actualizarUsuario, cerrarSesion } = useSesion();
   const navegar = useNavigate();
+  const { notificar } = useNotificaciones();
+  const t = useT();
 
   // --- perfil ---
   const [nombre, setNombre] = useState(usuario?.nombre ?? "");
@@ -77,14 +72,12 @@ export function Cuenta() {
   const [telefono, setTelefono] = useState(usuario?.telefono ?? "");
   const [direccion, setDireccion] = useState(usuario?.direccion ?? "");
   const [ePerfil, setEPerfil] = useState<string | null>(null);
-  const [okPerfil, setOkPerfil] = useState<string | null>(null);
   const [cargPerfil, setCargPerfil] = useState(false);
 
   // --- clave ---
   const [actual, setActual] = useState("");
   const [nueva, setNueva] = useState("");
   const [eClave, setEClave] = useState<string | null>(null);
-  const [okClave, setOkClave] = useState<string | null>(null);
   const [cargClave, setCargClave] = useState(false);
 
   // --- 2FA ---
@@ -97,11 +90,12 @@ export function Cuenta() {
   // --- datos ---
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [eDatos, setEDatos] = useState<string | null>(null);
+  const [descargando, setDescargando] = useState(false);
+  const [eliminandoCuenta, setEliminandoCuenta] = useState(false);
 
   async function guardarPerfil(e: React.FormEvent) {
     e.preventDefault();
     setEPerfil(null);
-    setOkPerfil(null);
     setCargPerfil(true);
     try {
       const u = await pedir<UsuarioPublico>("/acceso/perfil", {
@@ -114,9 +108,9 @@ export function Cuenta() {
         }),
       });
       actualizarUsuario(u);
-      setOkPerfil("Perfil actualizado");
+      notificar("exito", t.cuenta.perfilActualizado);
     } catch (err) {
-      setEPerfil(err instanceof ErrorPeticion ? err.message : "No se pudo guardar");
+      setEPerfil(err instanceof ErrorPeticion ? err.message : t.comun.errorGenerico);
     } finally {
       setCargPerfil(false);
     }
@@ -125,9 +119,8 @@ export function Cuenta() {
   async function cambiarClave(e: React.FormEvent) {
     e.preventDefault();
     setEClave(null);
-    setOkClave(null);
     if (nueva.length < 8) {
-      setEClave("La nueva clave debe tener al menos 8 caracteres");
+      setEClave(t.cuenta.claveNuevaCorta);
       return;
     }
     setCargClave(true);
@@ -138,9 +131,9 @@ export function Cuenta() {
       });
       setActual("");
       setNueva("");
-      setOkClave("Contrasena cambiada. Se cerraron las otras sesiones.");
+      notificar("exito", t.cuenta.claveCambiada);
     } catch (err) {
-      setEClave(err instanceof ErrorPeticion ? err.message : "No se pudo cambiar");
+      setEClave(err instanceof ErrorPeticion ? err.message : t.cuenta.noSePudoCambiar);
     } finally {
       setCargClave(false);
     }
@@ -152,7 +145,7 @@ export function Cuenta() {
     try {
       setConfig2fa(await pedir<Datos2FA>("/acceso/2fa/iniciar", { method: "POST" }));
     } catch (err) {
-      setE2fa(err instanceof ErrorPeticion ? err.message : "No se pudo iniciar");
+      setE2fa(err instanceof ErrorPeticion ? err.message : t.cuenta.noSePudoIniciar);
     } finally {
       setCarg2fa(false);
     }
@@ -169,11 +162,15 @@ export function Cuenta() {
         body: JSON.stringify({ codigo: codigo2fa }),
       });
       if (usuario) actualizarUsuario({ ...usuario, mfaActivo: !desactivando });
+      notificar(
+        "exito",
+        desactivando ? t.cuenta.dosFactoresDesactivada : t.cuenta.dosFactoresActivada,
+      );
       setConfig2fa(null);
       setCodigo2fa("");
       setDesactivando(false);
     } catch (err) {
-      setE2fa(err instanceof ErrorPeticion ? err.message : "Codigo incorrecto");
+      setE2fa(err instanceof ErrorPeticion ? err.message : t.cuenta.codigoIncorrecto);
     } finally {
       setCarg2fa(false);
     }
@@ -181,6 +178,7 @@ export function Cuenta() {
 
   async function descargarDatos() {
     setEDatos(null);
+    setDescargando(true);
     try {
       const datos = await pedir<unknown>("/acceso/exportar");
       const blob = new Blob([JSON.stringify(datos, null, 2)], {
@@ -192,19 +190,24 @@ export function Cuenta() {
       a.download = "mis-datos-iviasense.json";
       a.click();
       URL.revokeObjectURL(url);
+      notificar("exito", t.cuenta.descargaIniciada);
     } catch (err) {
-      setEDatos(err instanceof ErrorPeticion ? err.message : "No se pudo descargar");
+      setEDatos(err instanceof ErrorPeticion ? err.message : t.cuenta.noSePudoDescargar);
+    } finally {
+      setDescargando(false);
     }
   }
 
   async function eliminarCuenta() {
     setEDatos(null);
+    setEliminandoCuenta(true);
     try {
       await pedir<void>("/acceso/cuenta", { method: "DELETE" });
       await cerrarSesion();
       navegar("/", { replace: true });
     } catch (err) {
-      setEDatos(err instanceof ErrorPeticion ? err.message : "No se pudo eliminar");
+      setEliminandoCuenta(false);
+      setEDatos(err instanceof ErrorPeticion ? err.message : t.negocios.noSePudoEliminar);
     }
   }
 
@@ -224,24 +227,24 @@ export function Cuenta() {
   return (
     <section className="mx-auto flex max-w-[42rem] flex-col gap-5">
       <div>
-        <h1 className="titulo-pagina">Mi cuenta</h1>
-        <p className="sub-pagina">Tus datos, tu seguridad y tu privacidad.</p>
+        <h1 className="titulo-pagina">{t.cuenta.tituloMiCuenta}</h1>
+        <p className="sub-pagina">{t.cuenta.subtitulo}</p>
       </div>
 
       <Bloque
         icono={UserRound}
-        titulo="Perfil"
-        descripcion="Como apareces en la plataforma. El telefono y la direccion son opcionales."
+        titulo={t.cuenta.perfilTitulo}
+        descripcion={t.cuenta.perfilDescripcion}
       >
         <form onSubmit={guardarPerfil} className="flex flex-col gap-4">
           <Campo
-            etiqueta="Nombre"
+            etiqueta={t.comun.campoNombre}
             required
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
           />
           <Campo
-            etiqueta="Correo"
+            etiqueta={t.comun.campoCorreo}
             type="email"
             required
             value={correo}
@@ -249,24 +252,23 @@ export function Cuenta() {
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo
-              etiqueta="Telefono (opcional)"
+              etiqueta={t.cuenta.campoTelefono}
               type="tel"
               placeholder="+56 9 ..."
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
             />
             <Campo
-              etiqueta="Direccion (opcional)"
-              placeholder="Calle, numero, comuna"
+              etiqueta={t.cuenta.campoDireccion}
+              placeholder={t.cuenta.campoDireccionEj}
               value={direccion}
               onChange={(e) => setDireccion(e.target.value)}
             />
           </div>
           <Aviso texto={ePerfil} />
-          <Ok texto={okPerfil} />
           <div>
             <Boton type="submit" cargando={cargPerfil}>
-              Guardar cambios
+              {t.cuenta.guardarCambios}
             </Boton>
           </div>
         </form>
@@ -274,12 +276,12 @@ export function Cuenta() {
 
       <Bloque
         icono={KeyRound}
-        titulo="Contrasena"
-        descripcion="Al cambiarla se cierran tus otras sesiones."
+        titulo={t.cuenta.claveTitulo}
+        descripcion={t.cuenta.claveDescripcion}
       >
         <form onSubmit={cambiarClave} className="flex flex-col gap-4">
           <Campo
-            etiqueta="Contrasena actual"
+            etiqueta={t.cuenta.campoClaveActual}
             type="password"
             autoComplete="current-password"
             required
@@ -287,7 +289,7 @@ export function Cuenta() {
             onChange={(e) => setActual(e.target.value)}
           />
           <Campo
-            etiqueta="Nueva contrasena (minimo 8)"
+            etiqueta={t.cuenta.campoClaveNueva}
             type="password"
             autoComplete="new-password"
             required
@@ -295,10 +297,9 @@ export function Cuenta() {
             onChange={(e) => setNueva(e.target.value)}
           />
           <Aviso texto={eClave} />
-          <Ok texto={okClave} />
           <div>
             <Boton type="submit" cargando={cargClave}>
-              Cambiar contrasena
+              {t.cuenta.cambiarContrasena}
             </Boton>
           </div>
         </form>
@@ -306,27 +307,27 @@ export function Cuenta() {
 
       <Bloque
         icono={ShieldCheck}
-        titulo="Verificacion en dos pasos"
-        descripcion="Un codigo de tu app de autenticacion, ademas de la contrasena."
+        titulo={t.cuenta.dosFactoresTitulo}
+        descripcion={t.cuenta.dosFactoresDescripcion}
       >
         {usuario?.mfaActivo && !desactivando && !config2fa && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="chip chip-acento">Activada</span>
+            <span className="chip chip-acento">{t.cuenta.activada}</span>
             <Boton
               type="button"
               variante="secundario"
               onClick={() => setDesactivando(true)}
             >
-              Desactivar
+              {t.cuenta.desactivar}
             </Boton>
           </div>
         )}
 
         {!usuario?.mfaActivo && !config2fa && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="chip">Desactivada</span>
+            <span className="chip">{t.cuenta.desactivada}</span>
             <Boton type="button" onClick={empezar2fa} cargando={carg2fa}>
-              Activar
+              {t.cuenta.activar}
             </Boton>
           </div>
         )}
@@ -334,29 +335,29 @@ export function Cuenta() {
         {config2fa && (
           <form onSubmit={confirmar2fa} className="flex flex-col gap-3">
             <p className="text-[0.88rem] text-[var(--texto-tenue)]">
-              1. Escanea este codigo con Google Authenticator, Authy o similar.
+              {t.cuenta.pasoEscanear}
             </p>
             <img
               src={config2fa.qr}
-              alt="Codigo QR para la app de autenticacion"
+              alt={t.cuenta.codigoQrAlt}
               className="rounded-lg border border-[var(--borde)]"
               width={180}
               height={180}
             />
             <p className="text-[0.8rem] text-[var(--texto-debil)]">
-              O introduce esta clave a mano:{" "}
+              {t.cuenta.oIntroduceClave}{" "}
               <code className="rounded bg-[var(--superficie-2)] px-1.5 py-0.5 font-mono text-[var(--texto)]">
                 {config2fa.secreto}
               </code>
             </p>
             <p className="mt-1 text-[0.88rem] text-[var(--texto-tenue)]">
-              2. Escribe el codigo de 6 digitos que muestra la app.
+              {t.cuenta.pasoEscribirCodigo}
             </p>
             {codigoInput}
             <Aviso texto={e2fa} />
             <div className="flex gap-2">
               <Boton type="submit" cargando={carg2fa}>
-                Confirmar
+                {t.cuenta.confirmar}
               </Boton>
               <Boton
                 type="button"
@@ -367,7 +368,7 @@ export function Cuenta() {
                   setE2fa(null);
                 }}
               >
-                Cancelar
+                {t.comun.cancelar}
               </Boton>
             </div>
           </form>
@@ -376,13 +377,13 @@ export function Cuenta() {
         {desactivando && (
           <form onSubmit={confirmar2fa} className="flex flex-col gap-3">
             <p className="text-[0.88rem] text-[var(--texto-tenue)]">
-              Escribe un codigo actual para confirmar que quieres desactivarla.
+              {t.cuenta.escribeCodigoParaDesactivar}
             </p>
             {codigoInput}
             <Aviso texto={e2fa} />
             <div className="flex gap-2">
               <Boton type="submit" cargando={carg2fa} variante="secundario">
-                Desactivar
+                {t.cuenta.desactivar}
               </Boton>
               <Boton
                 type="button"
@@ -393,7 +394,7 @@ export function Cuenta() {
                   setE2fa(null);
                 }}
               >
-                Cancelar
+                {t.comun.cancelar}
               </Boton>
             </div>
           </form>
@@ -402,20 +403,26 @@ export function Cuenta() {
 
       <Bloque
         icono={Download}
-        titulo="Tus datos"
-        descripcion="Descarga una copia de todo lo que guardamos de ti."
+        titulo={t.cuenta.datosTitulo}
+        descripcion={t.cuenta.datosDescripcion}
       >
         <Aviso texto={eDatos} />
-        <Boton type="button" variante="secundario" onClick={descargarDatos}>
+        <Boton
+          type="button"
+          variante="secundario"
+          onClick={descargarDatos}
+          cargando={descargando}
+          textoCargando={t.cuenta.preparandoDescarga}
+        >
           <Download className="size-4" strokeWidth={1.75} />
-          Descargar mis datos (JSON)
+          {t.cuenta.descargarDatos}
         </Boton>
       </Bloque>
 
       <Bloque
         icono={Trash2}
-        titulo="Eliminar mi cuenta"
-        descripcion="Se borran tu cuenta, tus negocios y sus datos. No se puede deshacer."
+        titulo={t.cuenta.eliminarCuentaTitulo}
+        descripcion={t.cuenta.eliminarCuentaDescripcion}
         peligro
       >
         <label className="flex items-center gap-2.5 text-[0.85rem] text-[var(--texto-tenue)]">
@@ -425,17 +432,20 @@ export function Cuenta() {
             checked={confirmarBorrado}
             onChange={(e) => setConfirmarBorrado(e.target.checked)}
           />
-          Entiendo que esta accion es permanente.
+          {t.comun.accionPermanente}
         </label>
-        <button
+        <Boton
           type="button"
+          variante="secundario"
           disabled={!confirmarBorrado}
           onClick={eliminarCuenta}
-          className="boton mt-3 border-[var(--negativo)] text-[var(--negativo)] hover:bg-[color-mix(in_srgb,var(--negativo)_10%,#fff)] disabled:opacity-50"
+          cargando={eliminandoCuenta}
+          textoCargando={t.cuenta.eliminandoCuenta}
+          className="mt-3 border-[var(--negativo)] text-[var(--negativo)] hover:bg-[color-mix(in_srgb,var(--negativo)_10%,#fff)]"
         >
           <Trash2 className="size-4" strokeWidth={1.75} />
-          Eliminar mi cuenta
-        </button>
+          {t.cuenta.eliminarMiCuenta}
+        </Boton>
       </Bloque>
     </section>
   );

@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Inicio } from "../codigo/paginas/Inicio";
 import { SesionProvider } from "../codigo/contexto/SesionContexto";
+import { IdiomaProvider } from "../codigo/i18n/contexto";
 
 // Se simula fetch para que la prueba no dependa del servidor.
 vi.stubGlobal(
@@ -19,9 +20,11 @@ vi.stubGlobal(
 function montar() {
   return render(
     <MemoryRouter>
-      <SesionProvider>
-        <Inicio />
-      </SesionProvider>
+      <IdiomaProvider>
+        <SesionProvider>
+          <Inicio />
+        </SesionProvider>
+      </IdiomaProvider>
     </MemoryRouter>,
   );
 }

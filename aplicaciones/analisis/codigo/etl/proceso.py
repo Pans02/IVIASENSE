@@ -77,7 +77,22 @@ def ejecutar_etl(id_importacion: str) -> dict:
         with eng.begin() as cx:
             _asegurar_dim_negocio(cx, id_negocio)
             id_por_producto = _cargar_productos(cx, id_negocio, ventas)
-            insertadas = _cargar_hechos(cx, id_negocio, ventas, id_por_producto)
+            id_por_sucursal = _cargar_dimension_opcional(
+                cx, "dim_sucursal", "id_sucursal", id_negocio, ventas, "sucursal"
+            )
+            id_por_medio_pago = _cargar_dimension_opcional(
+                cx, "dim_medio_pago", "id_medio_pago", id_negocio, ventas, "medio_pago"
+            )
+            insertadas, fuera_de_calendario = _cargar_hechos(
+                cx,
+                id_negocio,
+                id_importacion,
+                ventas,
+                id_por_producto,
+                id_por_sucursal,
+                id_por_medio_pago,
+            )
+            errores += fuera_de_calendario
             _marcar_ok(cx, id_importacion, id_negocio, insertadas, errores, mapa)
 
         return {
@@ -123,10 +138,17 @@ def _transformar(
         ingreso = total if total is not None else cant * precio - (dcto or 0)
         margen = ingreso - (costo or 0) * cant
 
+        # Opcionales: si el archivo no trae la columna, o la fila viene vacia,
+        # la venta se carga igual, solo sin ese dato (ver mapeo.OPCIONALES).
+        sucursal = str(r[col["sucursal"]]).strip() if col.get("sucursal") else ""
+        medio_pago = str(r[col["medio_pago"]]).strip() if col.get("medio_pago") else ""
+
         ventas.append(
             {
                 "id_tiempo": clave_tiempo(f),
                 "producto": nombre,
+                "sucursal": sucursal or None,
+                "medio_pago": medio_pago or None,
                 "cantidad": cant,
                 "precio_unitario": precio,
                 "descuento": dcto or 0,
@@ -180,25 +202,71 @@ def _cargar_productos(cx, id_negocio: str, ventas: list[dict]) -> dict[str, str]
     return {f.nombre: f.id_producto for f in filas}
 
 
+def _cargar_dimension_opcional(
+    cx,
+    tabla: str,
+    columna_id: str,
+    id_negocio: str,
+    ventas: list[dict],
+    campo: str,
+) -> dict[str, str]:
+    """Alta bajo demanda de una dimension opcional (sucursal, medio de pago):
+    solo se crea si al menos una fila del archivo trae ese dato. Devuelve
+    {nombre: id} para las filas que sí lo traen; las que no, quedan sin
+    entrada (la venta se carga con esa columna en NULL)."""
+    nombres = sorted({v[campo] for v in ventas if v.get(campo)})
+    if not nombres:
+        return {}
+    for nombre in nombres:
+        cx.execute(
+            text(
+                f"""
+                INSERT INTO analitica.{tabla} ({columna_id}, id_negocio, nombre)
+                VALUES (:idd, :idn, :nombre)
+                ON CONFLICT (id_negocio, nombre) DO NOTHING
+                """
+            ),
+            {"idd": uuid.uuid4().hex, "idn": id_negocio, "nombre": nombre},
+        )
+    filas = cx.execute(
+        text(
+            f"SELECT {columna_id} AS id, nombre FROM analitica.{tabla} "
+            "WHERE id_negocio = :idn"
+        ),
+        {"idn": id_negocio},
+    ).all()
+    return {f.nombre: f.id for f in filas}
+
+
 def _cargar_hechos(
-    cx, id_negocio: str, ventas: list[dict], id_por_producto: dict[str, str]
-) -> int:
+    cx,
+    id_negocio: str,
+    id_importacion: str,
+    ventas: list[dict],
+    id_por_producto: dict[str, str],
+    id_por_sucursal: dict[str, str],
+    id_por_medio_pago: dict[str, str],
+) -> tuple[int, int]:
+    """Devuelve (insertadas, fuera_de_calendario)."""
     tiempos_ok = {
         r.id_tiempo
         for r in cx.execute(text("SELECT id_tiempo FROM analitica.dim_tiempo")).all()
     }
     insertadas = 0
+    fuera_de_calendario = 0
     for v in ventas:
         if v["id_tiempo"] not in tiempos_ok:
-            continue  # fecha fuera del calendario cargado
+            fuera_de_calendario += 1
+            continue  # fecha fuera del calendario cargado (ver dim_tiempo)
         cx.execute(
             text(
                 """
                 INSERT INTO analitica.fact_ventas
-                  (id_venta, id_tiempo, id_negocio, id_producto,
+                  (id_venta, id_tiempo, id_negocio, id_producto, id_sucursal,
+                   id_medio_pago, id_importacion,
                    cantidad, precio_unitario, descuento, ingreso, costo, margen)
                 VALUES
-                  (:idv, :idt, :idn, :idp,
+                  (:idv, :idt, :idn, :idp, :ids, :idmp, :idimp,
                    :cant, :precio, :dcto, :ingreso, :costo, :margen)
                 """
             ),
@@ -207,6 +275,9 @@ def _cargar_hechos(
                 "idt": v["id_tiempo"],
                 "idn": id_negocio,
                 "idp": id_por_producto[v["producto"]],
+                "ids": id_por_sucursal.get(v["sucursal"]) if v.get("sucursal") else None,
+                "idmp": id_por_medio_pago.get(v["medio_pago"]) if v.get("medio_pago") else None,
+                "idimp": id_importacion,
                 "cant": v["cantidad"],
                 "precio": v["precio_unitario"],
                 "dcto": v["descuento"],
@@ -216,7 +287,7 @@ def _cargar_hechos(
             },
         )
         insertadas += 1
-    return insertadas
+    return insertadas, fuera_de_calendario
 
 
 # --- registrar el resultado -------------------------------------------

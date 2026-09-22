@@ -58,14 +58,22 @@ services:
       ORIGENES_PERMITIDOS: http://localhost:5173
       ANALISIS_URL: http://analisis:8000
       CHOKIDAR_USEPOLLING: "true"
+      # Ruta absoluta: servidor y analisis son contenedores distintos, asi que
+      # necesitan apuntar los dos a la misma carpeta compartida de abajo (si
+      # no, el servicio de analisis no puede leer los archivos que subio el
+      # servidor Node al procesarlos).
+      CARPETA_ALMACENAMIENTO: /app/almacenamiento
     ports:
       - "4000:4000"
     volumes:
       - ./aplicaciones/servidor:/app/aplicaciones/servidor
       - ./compartido:/app/compartido
+      - ./almacenamiento:/app/almacenamiento
+      - ./base-de-datos:/app/base-de-datos
       - servidor-node-modules:/app/node_modules
     command: >
       sh -c "npx prisma migrate deploy --schema aplicaciones/servidor/prisma/schema.prisma &&
+             npx tsx aplicaciones/servidor/prisma/aplicar-vistas.ts &&
              npx tsx aplicaciones/servidor/prisma/datos-iniciales.ts &&
              npm run desarrollo --workspace @iviasense/servidor"
 
@@ -101,11 +109,13 @@ services:
       ANALISIS_PUERTO: "8000"
       DATABASE_URL: postgresql://${POSTGRES_USUARIO:-iviasense}:${POSTGRES_CLAVE:-cambiar_esta_clave}@base-de-datos:5432/${POSTGRES_BASE:-iviasense}
       WATCHFILES_FORCE_POLLING: "true"
+      CARPETA_ALMACENAMIENTO: /app/almacenamiento
     ports:
       - "8000:8000"
     volumes:
       - ./aplicaciones/analisis:/app
       - analisis-venv:/app/.venv
+      - ./almacenamiento:/app/almacenamiento
 
 volumes:
   datos-postgres:

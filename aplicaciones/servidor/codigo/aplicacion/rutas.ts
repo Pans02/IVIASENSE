@@ -6,6 +6,7 @@ import { rutasEstado } from "../modulos/estado/estado.rutas.js";
 import { rutasAcceso } from "../modulos/acceso/acceso.rutas.js";
 import { rutasNegocios } from "../modulos/negocios/negocios.rutas.js";
 import { rutasImportaciones } from "../modulos/importaciones/importaciones.rutas.js";
+import { rutasIndicadores } from "../modulos/indicadores/indicadores.rutas.js";
 
 export const rutasApi = Router();
 
@@ -13,3 +14,4 @@ rutasApi.use(rutasEstado);
 rutasApi.use(rutasAcceso); // registro, inicio y cierre de sesion
 rutasApi.use(rutasNegocios); // crear/configurar negocios
 rutasApi.use(rutasImportaciones); // subir archivos de un negocio
+rutasApi.use(rutasIndicadores); // ingresos, margenes, productos, tendencias

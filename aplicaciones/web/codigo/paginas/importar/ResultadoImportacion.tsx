@@ -1,12 +1,30 @@
-// Resultado de una importacion: que se detecto en el archivo.
+// Resultado de una importacion: que se detecto en el archivo. Esto es un
+// paso de soporte (confirmar que el archivo se leyo bien), no el dashboard
+// del negocio - por eso los datos tecnicos del archivo van chicos y al final.
 
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, CircleAlert, Sparkles } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  CircleAlert,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import type { ImportacionDetalle } from "@iviasense/tipos";
 import { Cargando } from "../../componentes/Cargando";
-import { Aviso, Boton } from "../../componentes/Formulario";
+import { Aviso, Boton, Selector } from "../../componentes/Formulario";
+import { useNotificaciones } from "../../componentes/Notificaciones";
+import { useSesion } from "../../contexto/SesionContexto";
+import { useT } from "../../i18n/contexto";
+import { MONEDAS } from "../../utilidades/chile";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
+
+const FILAS_POR_PAGINA = 10;
 
 function kb(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -16,9 +34,22 @@ function kb(bytes: number): string {
 
 export function ResultadoImportacion() {
   const { idNegocio = "", id = "" } = useParams();
+  const navegar = useNavigate();
+  const { notificar, actualizar } = useNotificaciones();
+  const { negocios } = useSesion();
+  const t = useT();
   const [imp, setImp] = useState<ImportacionDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [procesando, setProcesando] = useState(false);
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+  const [paginaVistaPrevia, setPaginaVistaPrevia] = useState(0);
+
+  const negocio = negocios.find((n) => n.id === idNegocio);
+  const monedaNegocio = negocio?.moneda ?? "CLP";
+  const [monedaArchivo, setMonedaArchivo] = useState(monedaNegocio);
+  const [confirmarMoneda, setConfirmarMoneda] = useState(false);
+  const monedaDistinta = monedaArchivo !== monedaNegocio;
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -29,24 +60,54 @@ export function ResultadoImportacion() {
         ),
       );
     } catch (err) {
-      setError(err instanceof ErrorPeticion ? err.message : "No se pudo cargar");
+      setError(err instanceof ErrorPeticion ? err.message : t.negocios.noSePudoCargar);
     }
-  }, [idNegocio, id]);
+  }, [idNegocio, id, t.negocios.noSePudoCargar]);
 
   async function procesar() {
-    setError(null);
     setProcesando(true);
+    const idAviso = notificar("carga", t.resultadoImportacion.limpiandoYCargando);
     try {
-      setImp(
-        await pedir<ImportacionDetalle>(
-          `/negocios/${idNegocio}/importaciones/${id}/procesar`,
-          { method: "POST" },
+      const resultado = await pedir<ImportacionDetalle>(
+        `/negocios/${idNegocio}/importaciones/${id}/procesar`,
+        { method: "POST" },
+      );
+      setImp(resultado);
+      actualizar(
+        idAviso,
+        "exito",
+        t.resultadoImportacion.ventasCargadasA(
+          resultado.registrosValidos.toLocaleString("es-ES"),
         ),
       );
     } catch (err) {
-      setError(err instanceof ErrorPeticion ? err.message : "No se pudo procesar");
+      actualizar(
+        idAviso,
+        "error",
+        err instanceof ErrorPeticion ? err.message : t.resultadoImportacion.noSePudoProcesar,
+      );
     } finally {
       setProcesando(false);
+    }
+  }
+
+  async function eliminar() {
+    setEliminando(true);
+    const idAviso = notificar("carga", t.resultadoImportacion.eliminandoArchivo);
+    try {
+      await pedir<void>(`/negocios/${idNegocio}/importaciones/${id}`, {
+        method: "DELETE",
+        body: JSON.stringify({ confirmar: true }),
+      });
+      actualizar(idAviso, "info", t.resultadoImportacion.archivoEliminado(imp?.archivo ?? ""));
+      navegar("/panel", { replace: true });
+    } catch (err) {
+      setEliminando(false);
+      actualizar(
+        idAviso,
+        "error",
+        err instanceof ErrorPeticion ? err.message : t.negocios.noSePudoEliminar,
+      );
     }
   }
 
@@ -56,33 +117,37 @@ export function ResultadoImportacion() {
 
   if (error) {
     return (
-      <section className="mx-auto max-w-[46rem]">
+      <section className="mx-auto max-w-[42rem]">
         <Aviso texto={error} />
       </section>
     );
   }
-  if (!imp) return <Cargando texto="Cargando resultado..." />;
+  if (!imp) return <Cargando texto={t.comun.cargando} />;
 
   const ok = imp.estado === "completado";
 
   return (
-    <section className="mx-auto flex max-w-[46rem] flex-col gap-5">
+    <section className="mx-auto flex max-w-[42rem] flex-col gap-5">
       <div>
         <Link
           to="/panel"
           className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] transition-colors hover:text-[var(--texto)]"
         >
           <ArrowLeft className="size-3.5" strokeWidth={2} />
-          Resumen
+          {t.resultadoImportacion.volverResumen}
         </Link>
-        <h1 className="titulo-pagina mt-3">Resultado de la importacion</h1>
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h1 className="titulo-pagina">{t.resultadoImportacion.tuArchivo}</h1>
+          <span className="truncate text-[0.78rem] text-[var(--texto-debil)]">
+            {imp.archivo} · {kb(imp.tamano)} · {t.panel.filas(imp.registrosTotales)}
+          </span>
+        </div>
       </div>
 
+      {/* estado del archivo */}
       <div
         className={`tarjeta flex items-start gap-3 p-4 ${
-          ok
-            ? ""
-            : "border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))]"
+          ok ? "" : "border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))]"
         }`}
       >
         {ok ? (
@@ -99,12 +164,12 @@ export function ResultadoImportacion() {
         <div>
           <p className="font-semibold">
             {imp.procesado
-              ? "Datos cargados al panel"
+              ? t.resultadoImportacion.datosListos
               : ok
-                ? "Archivo leido correctamente"
-                : "No se pudo leer el archivo"}
+                ? t.resultadoImportacion.seLeyoBien
+                : t.resultadoImportacion.noSePudoLeer}
           </p>
-          {imp.observaciones && (
+          {imp.observaciones && !imp.procesado && (
             <p className="mt-0.5 text-[0.88rem] text-[var(--texto-tenue)]">
               {imp.observaciones}
             </p>
@@ -113,108 +178,217 @@ export function ResultadoImportacion() {
       </div>
 
       {ok && !imp.procesado && (
-        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-            El siguiente paso limpia los datos y los carga al panel y al
-            asistente.
-          </p>
-          <Boton type="button" onClick={procesar} cargando={procesando}>
-            <Sparkles className="size-4" strokeWidth={2} />
-            Procesar y cargar
-          </Boton>
-        </div>
-      )}
-
-      {imp.procesado && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="tarjeta p-4">
-            <div className="text-[0.72rem] font-medium uppercase tracking-wide text-[var(--texto-debil)]">
-              Cargadas al panel
-            </div>
-            <div className="mt-1 font-mono text-[0.95rem] text-[var(--positivo)]">
-              {imp.registrosValidos.toLocaleString("es-ES")}
-            </div>
-          </div>
-          <div className="tarjeta p-4">
-            <div className="text-[0.72rem] font-medium uppercase tracking-wide text-[var(--texto-debil)]">
-              Filas descartadas
-            </div>
-            <div className="mt-1 font-mono text-[0.95rem]">
-              {imp.registrosError.toLocaleString("es-ES")}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          { l: "Archivo", v: imp.archivo },
-          { l: "Tamano", v: kb(imp.tamano) },
-          { l: "Filas de datos", v: imp.registrosTotales.toLocaleString("es-ES") },
-        ].map((d) => (
-          <div key={d.l} className="tarjeta p-4">
-            <div className="text-[0.72rem] font-medium uppercase tracking-wide text-[var(--texto-debil)]">
-              {d.l}
-            </div>
-            <div className="mt-1 truncate font-mono text-[0.95rem]">{d.v}</div>
-          </div>
-        ))}
-      </div>
-
-      {imp.columnas.length > 0 && (
-        <div>
-          <p className="mb-2 text-sm font-semibold">
-            Columnas detectadas ({imp.columnas.length})
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {imp.columnas.map((c) => (
-              <span key={c} className="chip">
-                {c}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {imp.muestra.length > 0 && (
-        <div>
-          <p className="mb-2 text-sm font-semibold">
-            Vista previa (primeras {imp.muestra.length} filas)
-          </p>
-          <div className="overflow-x-auto rounded-xl border border-[var(--borde)]">
-            <table className="w-full text-[0.82rem]">
-              <thead className="bg-[var(--superficie-2)] text-left">
-                <tr>
-                  {imp.columnas.map((c) => (
-                    <th key={c} className="whitespace-nowrap px-3 py-2 font-semibold">
-                      {c}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {imp.muestra.map((fila, i) => (
-                  <tr key={i} className="border-t border-[var(--borde)]">
-                    {imp.columnas.map((_, j) => (
-                      <td key={j} className="whitespace-nowrap px-3 py-1.5">
-                        {fila[j] ?? ""}
-                      </td>
-                    ))}
-                  </tr>
+        <div className="tarjeta flex flex-col gap-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[0.9rem] text-[var(--texto-tenue)]">
+              {t.resultadoImportacion.faltaPaso}
+            </p>
+            <div className="flex items-end gap-3">
+              <Selector
+                etiqueta={t.resultadoImportacion.monedaDelArchivo}
+                value={monedaArchivo}
+                onChange={(e) => {
+                  setMonedaArchivo(e.target.value);
+                  setConfirmarMoneda(false);
+                }}
+                className="w-32"
+              >
+                {MONEDAS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
-              </tbody>
-            </table>
+              </Selector>
+              <Boton
+                type="button"
+                onClick={procesar}
+                cargando={procesando}
+                disabled={monedaDistinta && !confirmarMoneda}
+              >
+                <Sparkles className="size-4" strokeWidth={2} />
+                {t.resultadoImportacion.procesarYCargar}
+              </Boton>
+            </div>
           </div>
+
+          {monedaDistinta && (
+            <div className="aviso aviso-advertencia">
+              <span>{t.resultadoImportacion.monedaDistinta(monedaNegocio, monedaArchivo)}</span>
+            </div>
+          )}
+          {monedaDistinta && (
+            <label className="flex items-center gap-2.5 text-[0.85rem] text-[var(--texto-tenue)]">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--advertencia)]"
+                checked={confirmarMoneda}
+                onChange={(e) => setConfirmarMoneda(e.target.checked)}
+              />
+              {t.resultadoImportacion.entiendoMonedaDistinta}
+            </label>
+          )}
         </div>
       )}
 
-      <div className="flex gap-2">
-        <Link to="/importar" className="boton boton-secundario">
-          Subir otro archivo
-        </Link>
-        <Link to="/panel" className="boton boton-fantasma">
-          Volver al resumen
-        </Link>
+      {/* lo importante: en palabras simples, que gano el negocio con esto */}
+      {imp.procesado && (
+        <div className="tarjeta border-[var(--acento)] p-5 shadow-[var(--sombra-2)]">
+          <p className="text-[1.02rem] leading-relaxed">
+            <b className="text-[var(--positivo)]">
+              {t.resultadoImportacion.seCargaronVentas(
+                imp.registrosValidos.toLocaleString("es-ES"),
+              )}
+            </b>{" "}
+            {t.resultadoImportacion.aTuNegocio}
+            {imp.registrosError > 0 && (
+              <> {t.resultadoImportacion.noPudimosUsar(imp.registrosError)}</>
+            )}
+          </p>
+          <Link to="/panel" className="boton boton-primario mt-4">
+            {t.resultadoImportacion.verResumenNegocio}
+            <ArrowRight className="size-4" strokeWidth={2} />
+          </Link>
+        </div>
+      )}
+
+      {/* datos tecnicos del archivo: secundario, plegado */}
+      {(imp.columnas.length > 0 || imp.muestra.length > 0) && (
+        <details className="tarjeta group p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[0.85rem] font-medium text-[var(--texto-tenue)]">
+            {t.resultadoImportacion.verDatosOriginales}
+            <ChevronDown
+              className="size-4 shrink-0 transition-transform group-open:rotate-180"
+              strokeWidth={2}
+            />
+          </summary>
+
+          <div className="mt-4 flex flex-col gap-4">
+            {imp.columnas.length > 0 && (
+              <div>
+                <p className="mb-2 text-[0.8rem] text-[var(--texto-debil)]">
+                  {t.resultadoImportacion.columnasDetectadas(imp.columnas.length)}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {imp.columnas.map((c) => (
+                    <span key={c} className="chip">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {imp.muestra.length > 0 && (() => {
+              const totalPaginas = Math.max(
+                1,
+                Math.ceil(imp.muestra.length / FILAS_POR_PAGINA),
+              );
+              const pagina = Math.min(paginaVistaPrevia, totalPaginas - 1);
+              const inicio = pagina * FILAS_POR_PAGINA;
+              const filasPagina = imp.muestra.slice(inicio, inicio + FILAS_POR_PAGINA);
+
+              return (
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-[0.8rem] text-[var(--texto-debil)]">
+                      {t.resultadoImportacion.vistaPrevia(imp.muestra.length)}
+                    </p>
+                    {totalPaginas > 1 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={pagina === 0}
+                          onClick={() => setPaginaVistaPrevia((p) => Math.max(0, p - 1))}
+                          className="flex size-6 items-center justify-center rounded-md text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)] disabled:opacity-30"
+                        >
+                          <ChevronLeftIcon className="size-3.5" strokeWidth={2} />
+                        </button>
+                        <span className="text-[0.78rem] text-[var(--texto-debil)]">
+                          {t.resultadoImportacion.paginaDe(pagina + 1, totalPaginas)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={pagina >= totalPaginas - 1}
+                          onClick={() =>
+                            setPaginaVistaPrevia((p) => Math.min(totalPaginas - 1, p + 1))
+                          }
+                          className="flex size-6 items-center justify-center rounded-md text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)] disabled:opacity-30"
+                        >
+                          <ChevronRightIcon className="size-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="overflow-x-auto rounded-xl border border-[var(--borde)]">
+                    <table className="w-full text-[0.82rem]">
+                      <thead className="bg-[var(--superficie-2)] text-left">
+                        <tr>
+                          {imp.columnas.map((c) => (
+                            <th
+                              key={c}
+                              className="whitespace-nowrap px-3 py-2 font-semibold"
+                            >
+                              {c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filasPagina.map((fila, i) => (
+                          <tr key={inicio + i} className="border-t border-[var(--borde)]">
+                            {imp.columnas.map((_, j) => (
+                              <td key={j} className="whitespace-nowrap px-3 py-1.5">
+                                {fila[j] ?? ""}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </details>
+      )}
+
+      <Link
+        to="/importar"
+        className="boton boton-fantasma w-fit text-[0.85rem]"
+      >
+        {t.resultadoImportacion.subirOtroArchivo}
+      </Link>
+
+      {/* borrado permanente: archivo y, si estaba procesado, sus ventas */}
+      <div className="tarjeta border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))] p-5">
+        <h2 className="text-[1rem] font-semibold">{t.resultadoImportacion.eliminarEsteArchivo}</h2>
+        <p className="mt-1 text-[0.85rem] text-[var(--texto-tenue)]">
+          {imp.procesado
+            ? t.resultadoImportacion.seBorranArchivoYVentas
+            : t.resultadoImportacion.seBorraArchivo}
+        </p>
+        <label className="mt-3 flex items-center gap-2.5 text-[0.85rem] text-[var(--texto-tenue)]">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--negativo)]"
+            checked={confirmarBorrado}
+            onChange={(e) => setConfirmarBorrado(e.target.checked)}
+          />
+          {t.comun.accionPermanente}
+        </label>
+        <Boton
+          type="button"
+          disabled={!confirmarBorrado}
+          onClick={eliminar}
+          cargando={eliminando}
+          textoCargando={t.resultadoImportacion.eliminandoArchivo}
+          className="mt-3 border-[var(--negativo)] text-[var(--negativo)] hover:bg-[color-mix(in_srgb,var(--negativo)_10%,#fff)]"
+          variante="secundario"
+        >
+          <Trash2 className="size-4" strokeWidth={1.75} />
+          {t.resultadoImportacion.eliminarArchivoBoton}
+        </Boton>
       </div>
     </section>
   );

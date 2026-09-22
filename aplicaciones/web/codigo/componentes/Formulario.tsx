@@ -6,7 +6,7 @@ import type {
   ReactNode,
   SelectHTMLAttributes,
 } from "react";
-import { TriangleAlert } from "lucide-react";
+import { LoaderCircle, TriangleAlert } from "lucide-react";
 
 export function Campo({
   etiqueta,
@@ -38,12 +38,15 @@ export function Selector({
 export function Boton({
   children,
   cargando = false,
+  textoCargando,
   variante = "primario",
   className = "",
   ...props
 }: {
   children: ReactNode;
   cargando?: boolean;
+  /** Texto a mostrar mientras carga (por defecto, deja el mismo texto del boton). */
+  textoCargando?: string;
   variante?: "primario" | "secundario" | "fantasma";
   className?: string;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -51,9 +54,13 @@ export function Boton({
     <button
       {...props}
       disabled={props.disabled || cargando}
+      aria-busy={cargando}
       className={`boton boton-${variante} ${className}`}
     >
-      {cargando ? "Un momento..." : children}
+      {cargando && (
+        <LoaderCircle className="size-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+      )}
+      {cargando ? (textoCargando ?? children) : children}
     </button>
   );
 }

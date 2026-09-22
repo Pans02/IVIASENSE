@@ -1,20 +1,33 @@
 """Lectura de la configuracion desde variables de entorno.
 
-El archivo .env vive en la raiz del repositorio; aqui se calcula su ruta
-absoluta para que funcione sin importar desde donde se arranque el servicio.
+El archivo .env vive en la raiz del repositorio; aqui se busca subiendo
+directorios desde este archivo, en vez de asumir una profundidad fija, porque
+esa profundidad cambia segun donde se ejecute el servicio: en local hay cuatro
+niveles hasta la raiz del monorepo, pero dentro del contenedor Docker (que solo
+copia ./aplicaciones/analisis, sin el resto del monorepo) esos niveles no
+existen. Si no se encuentra .env (como en Docker, donde las variables las
+inyecta docker-compose directamente), se sigue sin el, sin fallar.
 """
 
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# configuracion.py -> nucleo -> codigo -> analisis -> aplicaciones -> raiz
-RAIZ = Path(__file__).resolve().parents[4]
+
+def _buscar_env() -> Path | None:
+    for directorio in Path(__file__).resolve().parents:
+        candidato = directorio / ".env"
+        if candidato.is_file():
+            return candidato
+    return None
+
+
+RAIZ = (_buscar_env() or Path(__file__).resolve()).parent
 
 
 class Configuracion(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(RAIZ / ".env"), extra="ignore"
+        env_file=str(_buscar_env()) if _buscar_env() else None, extra="ignore"
     )
 
     entorno: str = "desarrollo"

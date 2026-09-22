@@ -4,13 +4,15 @@
 
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useSesion } from "../contexto/SesionContexto";
+import { useT } from "../i18n/contexto";
 import { Cargando } from "./Cargando";
 
 export function RutaProtegida() {
   const { cargando, usuario } = useSesion();
   const ubicacion = useLocation();
+  const t = useT();
 
-  if (cargando) return <Cargando texto="Comprobando tu sesion..." />;
+  if (cargando) return <Cargando texto={t.comun.comprobandoSesion} />;
 
   if (!usuario) {
     return <Navigate to="/acceso" replace state={{ desde: ubicacion.pathname }} />;

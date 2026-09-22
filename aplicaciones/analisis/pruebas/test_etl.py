@@ -32,6 +32,39 @@ def test_detecta_columnas_que_faltan():
     assert "cantidad" in faltan
 
 
+def test_sucursal_y_medio_pago_son_opcionales():
+    # Sin esas columnas, el archivo se sigue procesando (no son obligatorias).
+    mapa_sin = mapear_columnas(["fecha", "producto", "cantidad", "precio"])
+    assert mapa_sin["sucursal"] is None
+    assert mapa_sin["medio_pago"] is None
+    assert faltan_obligatorias(mapa_sin) == []
+
+    # Con ellas, se detectan igual que cualquier otro concepto.
+    mapa_con = mapear_columnas(
+        ["fecha", "producto", "cantidad", "precio", "store_id", "payment method"]
+    )
+    assert mapa_con["sucursal"] == "store_id"
+    assert mapa_con["medio_pago"] == "payment method"
+
+
+def test_mapea_cabeceras_en_ingles():
+    # Planillas de sistemas extranjeros (POS, exports de Kaggle) llegan en ingles.
+    mapa = mapear_columnas(
+        ["date", "product", "quantity", "unit_price", "line_total"]
+    )
+    assert mapa["fecha"] == "date"
+    assert mapa["producto"] == "product"
+    assert mapa["cantidad"] == "quantity"
+    assert mapa["precio"] == "unit_price"
+    assert mapa["total"] == "line_total"
+    assert faltan_obligatorias(mapa) == []
+
+    mapa2 = mapear_columnas(
+        ["Date", "Product Category", "Quantity", "Price per Unit", "Total Amount"]
+    )
+    assert faltan_obligatorias(mapa2) == []
+
+
 def test_numeros_en_varios_formatos():
     assert a_numero("1.234,56") == 1234.56
     assert a_numero("$ 1.500") == 1500.0

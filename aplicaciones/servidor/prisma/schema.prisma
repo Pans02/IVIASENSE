@@ -358,12 +358,58 @@ model DimProducto {
   @@schema("analitica")
 }
 
+/// Sucursal/local de un negocio. Opcional: solo existe si el archivo subido
+/// trae una columna de sucursal/tienda/region (no todos los negocios tienen
+/// mas de un local, y no todos los archivos identifican de cual vino cada
+/// venta). Se crea sola la primera vez que aparece un nombre nuevo para ese
+/// negocio (alta bajo demanda, igual que DimProducto).
+model DimSucursal {
+  idSucursal String  @id @default(cuid()) @map("id_sucursal")
+  idNegocio  String  @map("id_negocio")
+  nombre     String
+  region     String?
+  comuna     String?
+
+  ventas FactVenta[]
+
+  @@unique([idNegocio, nombre])
+  @@index([idNegocio])
+  @@map("dim_sucursal")
+  @@schema("analitica")
+}
+
+/// Medio de pago (efectivo, tarjeta, transferencia...). Igual de opcional y
+/// bajo demanda que DimSucursal: por negocio, porque cada uno puede nombrar
+/// sus medios de pago distinto (ej. "debito" vs "tarjeta de debito").
+model DimMedioPago {
+  idMedioPago String @id @default(cuid()) @map("id_medio_pago")
+  idNegocio   String @map("id_negocio")
+  nombre      String
+
+  ventas FactVenta[]
+
+  @@unique([idNegocio, nombre])
+  @@index([idNegocio])
+  @@map("dim_medio_pago")
+  @@schema("analitica")
+}
+
 /// Hecho principal: una fila por linea de venta.
 model FactVenta {
   idVenta        String  @id @default(cuid()) @map("id_venta")
   idTiempo       Int     @map("id_tiempo")
   idNegocio      String  @map("id_negocio")
   idProducto     String  @map("id_producto")
+  /// Null si el archivo no traia columna de sucursal/tienda (sigue siendo
+  /// una venta valida, solo que sin ese dato).
+  idSucursal     String? @map("id_sucursal")
+  /// Null si el archivo no traia columna de medio de pago.
+  idMedioPago    String? @map("id_medio_pago")
+  /// De que importacion (gestion.importaciones) vino esta fila. Sin relacion
+  /// declarada a proposito: analitica es derivado y se acopla a gestion solo
+  /// por este id, nunca por una FK de base de datos entre esquemas (decision
+  /// 0003). Null en filas cargadas antes de que existiera este campo.
+  idImportacion  String? @map("id_importacion")
   cantidad       Decimal @db.Decimal(14, 3)
   precioUnitario Decimal @map("precio_unitario") @db.Decimal(14, 2)
   descuento      Decimal @default(0) @db.Decimal(14, 2)
@@ -372,12 +418,17 @@ model FactVenta {
   margen         Decimal @default(0) @db.Decimal(14, 2)
   impuesto       Decimal @default(0) @db.Decimal(14, 2)
 
-  tiempo   DimTiempo   @relation(fields: [idTiempo], references: [idTiempo])
-  negocio  DimNegocio  @relation(fields: [idNegocio], references: [idNegocio])
-  producto DimProducto @relation(fields: [idProducto], references: [idProducto])
+  tiempo    DimTiempo     @relation(fields: [idTiempo], references: [idTiempo])
+  negocio   DimNegocio    @relation(fields: [idNegocio], references: [idNegocio])
+  producto  DimProducto   @relation(fields: [idProducto], references: [idProducto])
+  sucursal  DimSucursal?  @relation(fields: [idSucursal], references: [idSucursal])
+  medioPago DimMedioPago? @relation(fields: [idMedioPago], references: [idMedioPago])
 
   @@index([idNegocio, idTiempo])
   @@index([idProducto])
+  @@index([idImportacion])
+  @@index([idSucursal])
+  @@index([idMedioPago])
   @@map("fact_ventas")
   @@schema("analitica")
 }
