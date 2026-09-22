@@ -88,7 +88,9 @@ gratuito). Cupo: **8 preguntas por persona al día** (no por negocio).
       por API): el modelo respondía con formato Markdown (`**negrita**`),
       pero la pantalla de chat muestra texto plano, así que aparecían los
       asteriscos literales. Se le agregó la instrucción explícita de no usar
-      Markdown; verificado con una pregunta nueva que ya no lo hace.
+      Markdown — corregido solo a medias: el modelo la sigue casi siempre,
+      pero no siempre (visto de nuevo en la Semana 14). Ver la corrección
+      definitiva ahí.
 - [x] Probado de punta a punta en un navegador real (Playwright): login,
       cambiar de negocio, pestaña Conversación, pregunta con memoria de
       contexto, cupo bajando en pantalla.
@@ -186,3 +188,21 @@ chatbot.
       independientes con temas distintos, cada una con su propio título e
       historial; borrar una no afecta a las demás.
 - [x] 7 pruebas nuevas en `ia.prueba.ts` (47 en total en servidor).
+
+### Semana 14 — Limpieza de Markdown a prueba de modelo (ajuste posterior)
+
+- [x] Se detectó de nuevo el bug de la Semana 10: el system prompt le pide
+      al modelo no usar Markdown, y casi siempre obedece, pero no siempre
+      (se probó pidiéndole la misma pregunta varias veces). Confiar solo en
+      la instrucción no bastaba — es una probabilidad, no una garantía.
+- [x] Corrección definitiva: `proveedor_ia.py` (el único punto de contacto
+      con el modelo) le pasa la respuesta por una función `_texto_plano()`
+      antes de devolverla, que le quita cualquier negrita, cursiva, código
+      en línea, encabezado o viñeta con expresiones regulares — sin
+      importar si el modelo obedeció el prompt o no. Corre para el chatbot
+      y para el generador de hallazgos por igual (mismo punto de entrada).
+- [x] Verificado que la limpieza no rompe el JSON que usa el generador de
+      hallazgos: solo toca el texto dentro de los valores, nunca la
+      sintaxis del JSON en sí.
+- [x] 8 pruebas nuevas en `test_ia.py` (26 en total en análisis), incluida
+      una con el texto exacto del bug real visto en el navegador.

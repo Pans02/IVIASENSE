@@ -18,6 +18,7 @@ la respuesta final en palabras.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -56,6 +57,32 @@ class RespuestaIa:
 
     texto: str | None
     llamadas_herramientas: list[LlamadaHerramienta] = field(default_factory=list)
+
+
+# El system prompt le pide al modelo no usar Markdown (chat.py, hallazgos.py),
+# pero eso es solo una instruccion: se probo en vivo que a veces igual
+# devuelve "**negrita**" (los LLM tienden a este formato por su
+# entrenamiento, con cualquier temperatura). Confiar solo en la instruccion
+# no basta - esto lo limpia siempre, sin depender de que el modelo obedezca.
+_PATRON_NEGRITA = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
+_PATRON_CURSIVA = re.compile(r"(?<!\*)\*(?!\*)([^*\n]+?)\*(?!\*)|(?<!_)_(?!_)([^_\n]+?)_(?!_)")
+_PATRON_CODIGO_EN_LINEA = re.compile(r"`([^`\n]+?)`")
+_PATRON_ENCABEZADO = re.compile(r"^#{1,6}\s+", re.MULTILINE)
+_PATRON_VINETA = re.compile(r"^[-*]\s+", re.MULTILINE)
+
+
+def _texto_plano(texto: str | None) -> str | None:
+    """Quita cualquier Markdown que el modelo haya usado, para que la
+    pantalla de chat (que muestra texto tal cual, sin interpretarlo) no
+    termine mostrando asteriscos o gatos literales."""
+    if not texto:
+        return texto
+    texto = _PATRON_NEGRITA.sub(lambda m: m.group(1) or m.group(2), texto)
+    texto = _PATRON_CURSIVA.sub(lambda m: m.group(1) or m.group(2), texto)
+    texto = _PATRON_CODIGO_EN_LINEA.sub(r"\1", texto)
+    texto = _PATRON_ENCABEZADO.sub("", texto)
+    texto = _PATRON_VINETA.sub("• ", texto)
+    return texto
 
 
 def _cliente() -> Groq:
@@ -121,7 +148,7 @@ def generar_respuesta(
         )
         for tc in (eleccion.tool_calls or [])
     ]
-    return RespuestaIa(texto=eleccion.content, llamadas_herramientas=llamadas)
+    return RespuestaIa(texto=_texto_plano(eleccion.content), llamadas_herramientas=llamadas)
 
 
 def _leer_json(texto: str) -> dict[str, Any]:

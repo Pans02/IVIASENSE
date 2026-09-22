@@ -471,7 +471,8 @@ docker exec iviasense-servidor sh -c \
 - [x] Memoria real (últimos 10 mensajes de contexto)
 - [x] Persistencia en `conversaciones`/`mensajes`
 - [x] Cupo visible en pantalla, con aviso y bloqueo al agotarse
-- [x] Bug de formato Markdown en la pantalla de chat, corregido
+- [x] Bug de formato Markdown en la pantalla de chat, mitigado con una
+      instrucción en el prompt (corrección definitiva en la Semana 14)
 - [ ] Techo dinámico del cupo — pendiente de medir consumo real
 
 **Semana 11 — Hallazgos automáticos + comparación entre negocios**
@@ -486,6 +487,20 @@ docker exec iviasense-servidor sh -c \
 - [x] 60 pruebas automatizadas (18 Python + 42 Node), todas en verde
 - [x] `revisar-tipos` limpio en servidor y web
 - [x] Documentación completa del mes (este documento)
+
+**Semana 13 — Varias conversaciones por negocio (ajuste posterior)**
+- [x] El chat pasó de una sola conversación continua a varias por negocio,
+      como distintos chats de Claude/ChatGPT (crear, cambiar, borrar)
+- [x] Sin migración: la tabla ya lo permitía, solo cambió la lógica
+- [x] Título automático por conversación, memoria ya no compartida entre chats
+- [x] 7 pruebas nuevas (47 en total en servidor)
+
+**Semana 14 — Limpieza de Markdown a prueba de modelo (ajuste posterior)**
+- [x] El bug de Markdown de la Semana 10 reapareció (la instrucción del
+      prompt no es garantía, es solo una probabilidad alta)
+- [x] Corrección definitiva en `proveedor_ia.py`: limpieza con expresiones
+      regulares sobre la respuesta del modelo, sin depender de que obedezca
+- [x] 8 pruebas nuevas (26 en total en análisis)
 
 **El Mes 4 empieza con el agente predictivo:** modelos estadísticos sobre
 `fact_ventas` (no el LLM "adivinando" números) para proyectar ventas

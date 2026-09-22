@@ -1,7 +1,10 @@
 """Pruebas de la parte de IA que no necesita red ni base de datos:
-formato de montos, armado de filtros, y las reglas de seguridad de
-`ejecutar_herramienta` (Semana 9, Mes 3).
+formato de montos, armado de filtros, las reglas de seguridad de
+`ejecutar_herramienta`, y la limpieza de Markdown de las respuestas
+(Semana 9 y 14, Mes 3).
 """
+
+import json
 
 import pytest
 
@@ -12,6 +15,7 @@ from codigo.ia.herramientas import (
     _formatear_monto,
     ejecutar_herramienta,
 )
+from codigo.ia.proveedor_ia import _texto_plano
 
 
 def test_formatear_monto_usa_punto_de_miles_y_moneda():
@@ -119,3 +123,50 @@ def test_comparar_sector_no_tiene_parametros_libres():
     # nada que no sea vacio.
     definicion = next(d for d in DEFINICIONES if d["function"]["name"] == "comparar_sector")
     assert definicion["function"]["parameters"]["properties"] == {}
+
+
+def test_texto_plano_quita_negrita():
+    # Bug real visto en el navegador: el modelo obedece la instruccion del
+    # system prompt casi siempre, pero no siempre - esto lo garantiza sin
+    # depender de que obedezca.
+    texto = "El producto que más vendiste es **Te verde**, con 74 unidades."
+    assert _texto_plano(texto) == "El producto que más vendiste es Te verde, con 74 unidades."
+
+
+def test_texto_plano_quita_negrita_con_guion_bajo():
+    assert _texto_plano("Tu margen es __40%__ del total.") == "Tu margen es 40% del total."
+
+
+def test_texto_plano_quita_cursiva():
+    assert _texto_plano("Ojo con *este* producto.") == "Ojo con este producto."
+    assert _texto_plano("Ojo con _este_ producto.") == "Ojo con este producto."
+
+
+def test_texto_plano_quita_codigo_en_linea():
+    assert _texto_plano("Usa el campo `ingresos_formateado`.") == "Usa el campo ingresos_formateado."
+
+
+def test_texto_plano_quita_encabezados_y_vinetas():
+    texto = "## Resumen\n- Ingresos: $100\n* Margen: $40"
+    assert _texto_plano(texto) == "Resumen\n• Ingresos: $100\n• Margen: $40"
+
+
+def test_texto_plano_no_toca_texto_ya_plano():
+    texto = "Tus ventas totales suman $794 CLP, con costos de $476 CLP."
+    assert _texto_plano(texto) == texto
+
+
+def test_texto_plano_no_rompe_valores_dentro_de_un_json():
+    # forzar_json (hallazgos.py) manda el texto crudo del modelo a
+    # json.loads() despues de limpiarlo - la limpieza no debe romper la
+    # sintaxis del JSON, solo el Markdown que haya dentro de los valores.
+    crudo = json.dumps({"hallazgos": [{"titulo": "Margen alto", "texto": "Tu **margen** es 40%."}]})
+    limpio = _texto_plano(crudo)
+    analizado = json.loads(limpio)
+    assert analizado["hallazgos"][0]["texto"] == "Tu margen es 40%."
+
+
+def test_texto_plano_ignora_asterisco_suelto():
+    # Un solo asterisco sin pareja (no es Markdown real) se deja tal cual,
+    # en vez de arriesgarse a comerse texto de mas.
+    assert _texto_plano("Precio: $100 * 2 unidades") == "Precio: $100 * 2 unidades"
