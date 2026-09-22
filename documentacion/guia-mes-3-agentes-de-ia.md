@@ -51,7 +51,83 @@ ni con Groq directamente (misma regla del Mes 1: decisión 0002).
 
 ---
 
-## 2. El orquestador (sin IA)
+## 2. Dónde vive esto: carpetas y Docker
+
+Nada de esto necesitó un servicio nuevo ni una imagen Docker aparte: los
+agentes de IA son código agregado **dentro** de las dos imágenes que ya
+existían (`analisis` y `servidor`), en carpetas nuevas y bien delimitadas.
+No hay ningún contenedor extra que arrancar ni puerto nuevo que abrir.
+
+| Carpeta / archivo | Imagen | Qué contiene |
+|---|---|---|
+| `aplicaciones/analisis/codigo/ia/` | `iviasense-analisis` | Todo el "cerebro": conexión a Groq, las 9 herramientas, el ciclo de conversación, el generador de hallazgos. |
+| ↳ `proveedor_ia.py` | `iviasense-analisis` | Único archivo que sabe hablar con Groq. Cambiar de proveedor de IA a futuro significa tocar solo este. |
+| ↳ `herramientas.py` | `iviasense-analisis` | Las 9 definiciones JSON Schema + las funciones Python que las ejecutan de verdad. |
+| ↳ `chat.py` | `iviasense-analisis` | El ciclo de conversación (pregunta → modelo → herramienta → respuesta). |
+| ↳ `hallazgos.py` | `iviasense-analisis` | El generador automático que dispara el ETL, sin conversación. |
+| `aplicaciones/servidor/codigo/modulos/ia/` | `iviasense-servidor` | La puerta de entrada: rutas HTTP, control de cupo diario, y el reenvío hacia análisis. |
+| ↳ `ia.rutas.ts` | `iviasense-servidor` | Las 4 rutas expuestas al navegador (chat, cupo, conversación, hallazgos). |
+| ↳ `ia.servicio.ts` | `iviasense-servidor` | Lógica: cupo diario, historial de mensajes, llamada HTTP a análisis. |
+| ↳ `ia.esquemas.ts` | `iviasense-servidor` | Validación de la pregunta con zod (máx. 500 caracteres, no vacía). |
+
+```
+ Código en el host (repo git)              requisitos.txt
+ aplicaciones/analisis/codigo/ia/          agregó: groq>=1.7,<2
+ aplicaciones/servidor/codigo/                   │
+ modulos/ia/                                     │ cambia esto → pide --build
+      │                                          ▼
+      │ volumes: (bind mount)          ┌──────────────────────┐
+      ├─────────────────────────────►  │ Contenedor analisis  │◄───┘
+      │                                │ imagen: iviasense-   │
+      │                                │ analisis             │
+      │                                │ ve /app/codigo/ia    │
+      │                                │ en vivo              │
+      │                                └──────────────────────┘
+      │                                ┌──────────────────────┐
+      └─────────────────────────────►  │ Contenedor servidor  │
+                                        │ imagen: iviasense-   │
+      .env + docker-compose.yml   ┌───►│ servidor             │
+      PROVEEDOR_IA, CLAVE_IA,     │    │ ve /app/aplicaciones/│
+      TOKEN_ENTRE_SERVICIOS   ────┴───►│ servidor             │
+      (variables de entorno: un        └──────────────────────┘
+       cambio acá exige recrear
+       el contenedor, no basta con
+       guardar)
+```
+
+Diagrama 2 — El código de IA vive montado como volumen (se recarga solo);
+las variables de entorno y las librerías nuevas sí piden recrear/reconstruir
+el contenedor.
+
+**Por qué no hizo falta una imagen Docker nueva:** los agentes son solo
+módulos de Python y TypeScript dentro de los servicios que ya existían — no
+necesitan su propio proceso, puerto, ni base de datos. "Agregar IA a la
+plataforma" fue agregar archivos y una librería (`groq`), no infraestructura
+nueva.
+
+**Qué cambió en `docker-compose.yml`:**
+
+```yaml
+analisis:
+  environment:
+    # ...variables que ya existian...
+    TOKEN_ENTRE_SERVICIOS: ${TOKEN_ENTRE_SERVICIOS}  # ya existia para /etl, faltaba aca (bug cerrado)
+    PROVEEDOR_IA: ${PROVEEDOR_IA:-groq}               # nuevo: que proveedor de IA usar
+    CLAVE_IA: ${CLAVE_IA:-}                            # nuevo: API key de Groq (viene de .env, nunca del repo)
+```
+
+**Cómo se actualiza en desarrollo:** las carpetas de código están montadas
+como volumen (`./aplicaciones/analisis:/app`,
+`./aplicaciones/servidor:/app/aplicaciones/servidor`), así que editar
+`chat.py` o `ia.rutas.ts` se refleja al instante — **no hace falta
+reconstruir la imagen**. Sí hace falta `docker compose up -d --build` cuando
+cambia `requisitos.txt`/`package.json` (se agregó la librería `groq`) o
+cuando se agrega una variable de entorno nueva en `docker-compose.yml` — las
+variables de entorno se fijan al crear el contenedor, no se releen solas.
+
+---
+
+## 3. El orquestador (sin IA)
 
 Es la pieza más simple de las tres, a propósito. Antes de esta decisión, la
 idea era que un LLM decidiera "a qué agente mandar cada mensaje" — eso
@@ -69,7 +145,7 @@ de programa: no necesita entender lenguaje natural.
                             activa: generador de hallazgos sin conversación
 ```
 
-Diagrama 2 — El orquestador solo enruta por tipo de evento, nunca interpreta
+Diagrama 3 — El orquestador solo enruta por tipo de evento, nunca interpreta
 lenguaje.
 
 **Dónde vive en el código:** no es un archivo `orquestador.py` aparte — es la
@@ -79,7 +155,7 @@ línea `if insertadas > 0: generar_hallazgos(id_negocio)` al final de
 
 ---
 
-## 3. Las 9 herramientas del chatbot
+## 4. Las 9 herramientas del chatbot
 
 Cada herramienta tiene una definición en JSON Schema (lo único que ve el
 modelo) y una función de Python que consulta las vistas SQL ya construidas
@@ -131,7 +207,7 @@ validado por `negocioPropio` en el servidor.
 
 ---
 
-## 4. Memoria real de la conversación
+## 5. Memoria real de la conversación
 
 Sin esto, cada pregunta sería una conversación nueva que no recuerda nada de
 lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
@@ -150,7 +226,7 @@ lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
     autor: "ia")
 ```
 
-Diagrama 3 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
+Diagrama 4 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
 verde" → "¿y cuánto margen deja ese?" resolvió correctamente sin repetir el
 nombre.
 
@@ -161,7 +237,7 @@ cerrar el navegador.
 
 ---
 
-## 5. Generador automático de hallazgos
+## 6. Generador automático de hallazgos
 
 No es una conversación: se dispara solo, justo después de procesar un
 archivo, mira los indicadores una sola vez, y escribe 2-4 frases para la
@@ -202,7 +278,7 @@ impedir que el usuario vea "tu archivo se procesó correctamente".
 
 ---
 
-## 6. Comparación entre negocios, con privacidad
+## 7. Comparación entre negocios, con privacidad
 
 La novena herramienta del chatbot: compara el margen de un negocio contra
 el promedio de otros negocios de su mismo rubro — nunca contra el dato de
@@ -223,7 +299,7 @@ pregunta:                    por sector, sin exponer                 promedio de
                                     Respuesta al usuario
 ```
 
-Diagrama 4 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
+Diagrama 5 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
 respondió correctamente que no hay suficientes negocios para comparar.
 
 **Por qué 5, y por qué no menos:** con solo 2-3 negocios en el grupo, el
@@ -233,7 +309,7 @@ umbral protege la privacidad de todos, no solo la de quien pregunta. Ese
 
 ---
 
-## 7. Seguridad de los agentes
+## 8. Seguridad de los agentes
 
 La regla central: el modelo **nunca puede ejecutar código**. Solo puede
 pedir una de 9 funciones de lectura, con parámetros validados. No existe
@@ -251,9 +327,9 @@ comandos.
 
 ---
 
-## 8. Librerías y comandos nuevos del Mes 3
+## 9. Librerías y comandos nuevos del Mes 3
 
-### 8.1 Servicio de análisis (Python)
+### 9.1 Servicio de análisis (Python)
 
 | Librería | Qué es | Cómo se usa acá |
 |---|---|---|
@@ -267,7 +343,7 @@ pip install "groq>=1.7,<2"
 python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c.models.list().data]"
 ```
 
-### 8.2 Conceptos de IA usados (glosario corto)
+### 9.2 Conceptos de IA usados (glosario corto)
 
 | Término | Qué significa |
 |---|---|
@@ -279,7 +355,7 @@ python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c
 | `response_format: json_object` | Le pide al modelo que su respuesta completa sea JSON válido (usado por el generador de hallazgos, que no conversa). |
 | Rate limit | Límite de peticiones/tokens que impone el proveedor — de ahí sale el cupo diario de 8 preguntas por persona. |
 
-### 8.3 Comandos útiles para probar el Mes 3
+### 9.3 Comandos útiles para probar el Mes 3
 
 ```bash
 # Preguntarle al chatbot directo al servicio de analisis (sin pasar por el servidor)
@@ -303,7 +379,7 @@ docker exec iviasense-servidor sh -c \
 
 ---
 
-## 9. Checklist de cierre del Mes 3
+## 10. Checklist de cierre del Mes 3
 
 **Semana 9 — Base del chatbot y conexión con Groq**
 - [x] Cuenta y API key de Groq configuradas
