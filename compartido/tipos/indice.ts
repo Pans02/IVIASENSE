@@ -167,6 +167,22 @@ export interface PuntoTendencia {
   numeroVentas: number;
 }
 
+/**
+ * Un punto de la serie SEMANAL de tendencia (Semana 16): la vista diaria ya
+ * existia y la mensual tambien (arriba), pero faltaba el punto medio - una
+ * caida de una semana puntual se diluye en el promedio del mes y no se ve
+ * dia a dia sin mirar 7 numeros sueltos.
+ */
+export interface PuntoTendenciaSemanal {
+  /** Lunes de esa semana (AAAA-MM-DD), como referencia para mostrarla. */
+  inicioSemana: string;
+  ingresos: number;
+  costos: number;
+  margen: number;
+  cantidad: number;
+  numeroVentas: number;
+}
+
 /** Un producto dentro del ranking de mas/menos vendidos. */
 export interface ProductoIndicador {
   idProducto: string;
@@ -174,6 +190,10 @@ export interface ProductoIndicador {
   cantidad: number;
   ingresos: number;
   margen: number;
+  /** Ganancia por cada unidad vendida (margen / cantidad) - Semana 16.
+   * Distinto de "margen": un producto puede tener mas margen total por
+   * venderse mucho, aunque cada unidad deje poca ganancia (y viceversa). */
+  margenUnitario: number;
 }
 
 /**

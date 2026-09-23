@@ -5,10 +5,11 @@ Documento complementario a
 (arquitectura general del proyecto) y
 [plan-mes-3.md](plan-mes-3.md) (registro semana a semana). Este cubre el
 "por qué" y el "cómo" de lo construido en el Mes 3: el orquestador sin IA,
-el chatbot con 9 herramientas, el generador automático de hallazgos, la
-memoria de conversación, el cupo diario, la seguridad, y las librerías
-nuevas. Generado el 2026-09-22, al cierre del Mes 3. Versión en PDF con
-diagramas: `guia-mes-3-agentes-de-ia.pdf`.
+el chatbot con 10 herramientas, el generador automático de hallazgos
+accionables, los indicadores nuevos del panel, la memoria de conversación,
+el cupo diario, la seguridad, y las librerías nuevas. Generado el
+2026-09-22, actualizado el 2026-09-23. Versión en PDF con diagramas:
+`guia-mes-3-agentes-de-ia.pdf`.
 
 ---
 
@@ -79,12 +80,12 @@ B y C se repiten.
 3. *Mes 2:* el servidor llama a análisis: `POST /etl/ejecutar` (con el token entre servicios) — análisis es el único que limpia y transforma datos.
 4. *Mes 2:* análisis limpia, valida, y calcula: inserta filas en `analitica.fact_ventas` + las dimensiones (producto, sucursal, medio de pago, fecha).
 5. *Mes 3 (nuevo):* si hubo filas insertadas, el orquestador (la línea `if` al final de `proceso.py`) dispara `generar_hallazgos(id_negocio)` — sin que el usuario pida nada ni pase por el chat.
-6. *Mes 3 (nuevo):* `hallazgos.py` reúne resumen + concentración + estancados + tendencia (ya calculados con las vistas SQL del Mes 2) y le pide a Groq 2-4 hallazgos en una sola llamada JSON.
-7. *Mes 3 (nuevo):* los hallazgos se guardan en `gestion.negocios.configuracion`, y análisis responde al servidor que el archivo se procesó con éxito — con o sin hallazgos: un fallo de la IA acá nunca bloquea la respuesta.
+6. *Mes 3 (actualizado, Semana 16):* `hallazgos.py` reúne 10 ángulos distintos ya calculados con las vistas SQL del Mes 2 — resumen, concentración, estancados, tendencia mensual **y semanal**, productos con más/menos ganancia total, productos con **mejor ganancia por unidad**, ventas por día de semana, y comparación con el rubro — y le pide a Groq entre 5 y 8 hallazgos **accionables** (no solo observaciones) en una sola llamada JSON.
+7. *Mes 3:* los hallazgos se guardan en `gestion.negocios.configuracion`, y análisis responde al servidor que el archivo se procesó con éxito — con o sin hallazgos: un fallo de la IA acá nunca bloquea la respuesta.
 
 **B. Abrir el Panel (dashboard)**
 
-1. El navegador pide los indicadores de cada gráfico (`GET /api/negocios/:id/indicadores/...`).
+1. El navegador pide los indicadores de cada gráfico (`GET /api/negocios/:id/indicadores/...`), incluidos los dos nuevos de la Semana 16: `tendencia_semanal` (toggle "por mes/por semana" en el gráfico de ingresos) y la columna "ganancia por unidad" en la tabla de productos.
 2. El servidor reenvía cada pedido a análisis, que consulta las vistas SQL de `analitica` (`vista_ventas_diaria`, `vista_ventas_producto`, etc.) y calcula el número al vuelo — una vista SQL no guarda una copia aparte, se recalcula cada vez que se lee.
 3. Para la pestaña "Hallazgos" del Asistente, el navegador pide `GET /api/negocios/:id/ia/hallazgos` — el servidor solo **lee** lo que ya se guardó en el paso A.7, no vuelve a llamar a Groq.
 
@@ -93,7 +94,7 @@ B y C se repiten.
 1. El usuario escribe una pregunta en un chat (existente o nuevo) → `POST /api/negocios/:id/ia/chat` (servidor), con la pregunta y, si ya hay un chat abierto, su `idConversacion` (si no se manda, el servidor crea uno).
 2. El servidor valida: ¿el negocio es del usuario? ¿esa conversación es suya? ¿queda cupo hoy (máx. 8, compartido entre todos sus chats)? ¿la pregunta mide menos de 500 caracteres?
 3. El servidor busca los últimos 10 mensajes **de esa conversación** en `gestion.mensajes` (cada chat tiene su propia memoria), guarda la pregunta nueva, y llama a análisis: `POST /ia/chat` con `{id_negocio, pregunta, historial}` (+ token entre servicios).
-4. análisis (`chat.py`) arma la lista de mensajes (system prompt + historial + pregunta) y se la manda a Groq junto con las 9 definiciones de herramientas.
+4. análisis (`chat.py`) arma la lista de mensajes (system prompt + historial + pregunta) y se la manda a Groq junto con las 10 definiciones de herramientas.
 5. Groq decide: responde directo, o pide ejecutar una herramienta (ej. `productos`).
 6. Si pide una herramienta: `herramientas.py` ejecuta la función Python correspondiente, que consulta `analitica.*` **directamente por SQLAlchemy** — no vuelve a pasar por el servidor — y le devuelve el resultado a Groq.
 7. Groq arma la respuesta final en texto plano; `chat.py` se la devuelve al servidor.
@@ -130,9 +131,9 @@ No hay ningún contenedor extra que arrancar ni puerto nuevo que abrir.
 
 | Carpeta / archivo | Imagen | Qué contiene |
 |---|---|---|
-| `aplicaciones/analisis/codigo/ia/` | `iviasense-analisis` | Todo el "cerebro": conexión a Groq, las 9 herramientas, el ciclo de conversación, el generador de hallazgos. |
+| `aplicaciones/analisis/codigo/ia/` | `iviasense-analisis` | Todo el "cerebro": conexión a Groq, las 10 herramientas, el ciclo de conversación, el generador de hallazgos. |
 | ↳ `proveedor_ia.py` | `iviasense-analisis` | Único archivo que sabe hablar con Groq. Cambiar de proveedor de IA a futuro significa tocar solo este. |
-| ↳ `herramientas.py` | `iviasense-analisis` | Las 9 definiciones JSON Schema + las funciones Python que las ejecutan de verdad. |
+| ↳ `herramientas.py` | `iviasense-analisis` | Las 10 definiciones JSON Schema + las funciones Python que las ejecutan de verdad. |
 | ↳ `chat.py` | `iviasense-analisis` | El ciclo de conversación (pregunta → modelo → herramienta → respuesta). |
 | ↳ `hallazgos.py` | `iviasense-analisis` | El generador automático que dispara el ETL, sin conversación. |
 | `aplicaciones/servidor/codigo/modulos/ia/` | `iviasense-servidor` | La puerta de entrada: rutas HTTP, control de cupo diario, y el reenvío hacia análisis. |
@@ -208,7 +209,7 @@ de programa: no necesita entender lenguaje natural.
 ```
                          ┌─ Llegó un mensaje de chat ──► chat.py
 ¿Qué pasó?  ─────────────┤  (POST /ia/chat)               conversación con memoria,
-(el orquestador,         │  activa: chatbot conversacional 9 herramientas disponibles
+(el orquestador,         │  activa: chatbot conversacional 10 herramientas disponibles
  en código)              │
                          └─ El ETL terminó bien ───────► hallazgos.py
                             (dentro de proceso.py)         1 sola llamada JSON,
@@ -279,7 +280,7 @@ arman su propio prompt, pero comparten el mismo camino final hacia Groq.
 | Agente | Archivo | Variable | Qué define |
 |---|---|---|---|
 | Chatbot | `aplicaciones/analisis/codigo/ia/chat.py` | `INSTRUCCIONES_SISTEMA` | Idioma, tono, qué NO puede hacer (seguridad), cómo usar los montos, y la regla de "nunca Markdown". |
-| Generador de hallazgos | `aplicaciones/analisis/codigo/ia/hallazgos.py` | `INSTRUCCIONES_HALLAZGOS` | Cuántos hallazgos escribir (2-4), largo máximo, y que responda solo JSON. |
+| Generador de hallazgos | `aplicaciones/analisis/codigo/ia/hallazgos.py` | `INSTRUCCIONES_HALLAZGOS` | Cuántos hallazgos escribir (5-8, accionables), largo máximo, y que responda solo JSON. |
 
 Ambas son simples strings de Python (con triple comilla) — **cambiar el
 tono, agregar una regla nueva, o ajustar el idioma es editar ese texto
@@ -326,7 +327,7 @@ herramienta nueva) — ver la sección 6.
 
 ---
 
-## 6. Las 9 herramientas del chatbot
+## 6. Las 10 herramientas del chatbot
 
 Cada herramienta tiene una definición en JSON Schema (lo único que ve el
 modelo) y una función de Python que consulta las vistas SQL ya construidas
@@ -337,13 +338,21 @@ estos parámetros".
 |---|---|---|
 | `resumen` | Ingresos, costos, margen, nº de ventas de un período. | `vista_ventas_diaria` |
 | `tendencia` | Serie mensual de ingresos y margen. | `vista_ventas_diaria` |
-| `productos` | Ranking por cantidad, ingresos o margen (más/menos). | `vista_ventas_producto` |
+| `tendencia_semanal` | Serie semanal de ingresos y margen (Semana 16). | `vista_ventas_diaria` |
+| `productos` | Ranking por cantidad, ingresos, margen total, **o margen por unidad** (más/menos). | `vista_ventas_producto` |
 | `concentracion` | Regla 80/20: cuántos productos concentran el 80% de ingresos. | `vista_ventas_producto` |
 | `estancados` | Productos sin ninguna venta hace N días. | `vista_ventas_producto` + `vista_ventas_diaria` |
 | `dia_semana` | Ingresos por día de la semana. | `vista_ventas_diaria` |
 | `ventas_sucursal` | Ingresos por local (si el negocio identifica sucursales). | `vista_ventas_sucursal` |
 | `ventas_medio_pago` | Ingresos por medio de pago (si el negocio lo identifica). | `vista_ventas_medio_pago` |
 | `comparar_sector` | Margen propio vs. promedio del rubro (mín. 5 negocios). | `vista_benchmark_sector` |
+
+**Novedad de la Semana 16 — `margen_unitario` como criterio de `productos`:**
+responde una pregunta distinta de "margen" a secas: qué producto deja más
+ganancia **por cada unidad vendida**, no en total (un producto puede ganar
+mucho en total solo por venderse mucho, aunque cada unidad deje poco — y al
+revés, uno caro con pocas ventas puede ser el más rentable por unidad). Útil
+para responder "¿en qué producto me conviene enfocarme?".
 
 **Ejemplo — definición JSON Schema de una herramienta:**
 
@@ -357,7 +366,7 @@ estos parámetros".
       "type": "object",
       "properties": {
         "direccion": {"type": ["string","null"], "enum": ["mas","menos",null]},
-        "criterio":  {"type": ["string","null"], "enum": ["cantidad","ingresos","margen",null]},
+        "criterio":  {"type": ["string","null"], "enum": ["cantidad","ingresos","margen","margen_unitario",null]},
         "limite":    {"type": ["integer","null"]}
       }
     }
@@ -375,6 +384,16 @@ función real, para que se apliquen los valores por defecto de Python.
 cualquier `id_negocio` que el modelo intente mandar entre sus argumentos —
 el que se usa siempre es el que llegó de la sesión real del usuario,
 validado por `negocioPropio` en el servidor.
+
+**Los mismos dos indicadores nuevos, también sin IA (Semana 16):**
+`tendencia_semanal` y "margen por unidad" no son exclusivos del chatbot —
+existen igual de simples en el Panel (Mes 2), sin ningún modelo de por
+medio: un toggle "Por mes / Por semana" en el gráfico de ingresos, y una
+columna "Ganancia por unidad" en la tabla de productos
+(`indicadores.catalogo.ts`, mismo patrón que el resto del catálogo). El
+chatbot y el Panel comparten la misma idea — cada uno la calcula con su
+propio código (Python y TypeScript), no hay una sola implementación
+compartida entre los dos servicios.
 
 ---
 
@@ -422,12 +441,14 @@ del Asistente — no simples observaciones de un número, sino qué hacer con
 él (Semana 15, actualizado: antes eran 2-4 hallazgos más descriptivos que
 accionables).
 
-**Qué mira ahora (antes eran solo 4 ángulos, ahora son 8):** resumen,
-concentración de productos, productos estancados, tendencia mensual,
-productos más y menos rentables, ventas por día de la semana, y
+**Qué mira ahora (antes eran 4 ángulos, luego 8, ahora 10 — Semana 16):**
+resumen, concentración de productos, productos estancados, tendencia
+mensual **y semanal**, productos con más y menos ganancia total, productos
+con **mejor ganancia por unidad**, ventas por día de la semana, y
 comparación con el promedio del rubro. Con más ángulos, el modelo puede
 proponer ideas más específicas — no solo "tu margen es alto", sino "tus
-miércoles venden el doble: haz de ese tu día de promociones".
+miércoles venden el doble: haz de ese tu día de promociones" o "el café
+deja mejor ganancia por unidad que las galletas: empújalo más".
 
 **Ejemplo real, generado con datos de prueba:**
 
@@ -435,9 +456,9 @@ miércoles venden el doble: haz de ese tu día de promociones".
 > oferta especial solo ese día, como 10% de descuento en té verde o
 > galletas, para atraer más clientes."
 
-> **Combo té y galletas** — "Vende juntos té verde y galletas a precio
-> especial; el combo impulsa ambos productos y aumenta el monto de cada
-> compra medio."
+> **Combo té y galletas** — "El té tiene $2 de margen por unidad y las
+> galletas $1. Vende un paquete de té + galletas a precio atractivo que
+> mantenga al menos $2 de margen total."
 
 > **Revisa costo del café** — "El margen del café es bajo; negocia con el
 > proveedor o busca alternativas más baratas para mejorar la ganancia."
@@ -478,9 +499,9 @@ el modelo obedezca.
 
 ## 9. Comparación entre negocios, con privacidad
 
-La novena herramienta del chatbot: compara el margen de un negocio contra
-el promedio de otros negocios de su mismo rubro — nunca contra el dato de
-un negocio en concreto.
+Una de las herramientas del chatbot (`comparar_sector`, Semana 11): compara
+el margen de un negocio contra el promedio de otros negocios de su mismo
+rubro — nunca contra el dato de un negocio en concreto.
 
 ```
 Negocio A                    vista_benchmark_sector                Respuesta al usuario
@@ -577,55 +598,13 @@ docker exec iviasense-servidor sh -c \
 
 ---
 
-## 12. Checklist de cierre del Mes 3
-
-**Semana 9 — Base del chatbot y conexión con Groq**
-- [x] Cuenta y API key de Groq configuradas
-- [x] Interfaz intercambiable con el proveedor de IA (`proveedor_ia.py`)
-- [x] 9 herramientas conectadas a las vistas SQL reales
-- [x] Ciclo de conversación (`chat.py`) con tope de vueltas
-- [x] Rutas protegidas en servidor y análisis, con token entre servicios
-- [x] Seguridad contra inyección de instrucciones, probada con un intento real
-- [x] Hueco de seguridad preexistente en Docker, cerrado
-- [x] Bug de formato de montos, corregido
-
-**Semana 10 — Interfaz de chat + memoria**
-- [x] Pantalla de chat real en el Asistente
-- [x] Memoria real (últimos 10 mensajes de contexto)
-- [x] Persistencia en `conversaciones`/`mensajes`
-- [x] Cupo visible en pantalla, con aviso y bloqueo al agotarse
-- [x] Bug de formato Markdown en la pantalla de chat, mitigado con una
-      instrucción en el prompt (corrección definitiva en la Semana 14)
-- [ ] Techo dinámico del cupo — pendiente de medir consumo real
-
-**Semana 11 — Hallazgos automáticos + comparación entre negocios**
-- [x] Generador de hallazgos disparado por el ETL, sin intervención del usuario
-- [x] Guardado en `negocios.configuracion`, expuesto por API
-- [x] Pestaña "Hallazgos" del Asistente con datos reales
-- [x] Novena herramienta: `comparar_sector`, con umbral de privacidad
-- [x] Bug de `tool_choice`/`response_format` nulos en Groq, corregido
-
-**Semana 12 — Cierre del mes**
-- [x] Recorrido completo probado con Playwright, en navegador real
-- [x] 60 pruebas automatizadas (18 Python + 42 Node), todas en verde
-- [x] `revisar-tipos` limpio en servidor y web
-- [x] Documentación completa del mes (este documento)
-
-**Semana 13 — Varias conversaciones por negocio (ajuste posterior)**
-- [x] El chat pasó de una sola conversación continua a varias por negocio,
-      como distintos chats de Claude/ChatGPT (crear, cambiar, borrar)
-- [x] Sin migración: la tabla ya lo permitía, solo cambió la lógica
-- [x] Título automático por conversación, memoria ya no compartida entre chats
-- [x] 7 pruebas nuevas (47 en total en servidor)
-
-**Semana 14 — Limpieza de Markdown a prueba de modelo (ajuste posterior)**
-- [x] El bug de Markdown de la Semana 10 reapareció (la instrucción del
-      prompt no es garantía, es solo una probabilidad alta)
-- [x] Corrección definitiva en `proveedor_ia.py`: limpieza con expresiones
-      regulares sobre la respuesta del modelo, sin depender de que obedezca
-- [x] 8 pruebas nuevas (26 en total en análisis)
+## Qué sigue: Mes 4
 
 **El Mes 4 empieza con el agente predictivo:** modelos estadísticos sobre
 `fact_ventas` (no el LLM "adivinando" números) para proyectar ventas
-futuras y simular escenarios "qué pasaría si", integrados como una décima
-herramienta del mismo chatbot.
+futuras y simular escenarios "qué pasaría si", integrados como una
+herramienta más del mismo chatbot (la número 11).
+
+El registro semana a semana con el detalle de cada entrega, corrección y
+prueba queda en [plan-mes-3.md](plan-mes-3.md) — este documento explica el
+diseño ya terminado, no el recuento del proceso para llegar a él.

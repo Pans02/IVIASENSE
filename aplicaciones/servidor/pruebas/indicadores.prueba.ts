@@ -39,6 +39,7 @@ describe("catalogo de indicadores (lista blanca)", () => {
       "productos",
       "resumen",
       "tendencia",
+      "tendencia_semanal",
       "ventas_medio_pago",
       "ventas_sucursal",
     ]);

@@ -20,7 +20,9 @@ export type RangoFechas = z.infer<typeof esquemaRangoFechas>;
 /** Parametros del indicador "productos" (mas y menos vendidos). */
 export const esquemaParametrosProductos = esquemaRangoFechas.extend({
   direccion: z.enum(["mas", "menos"]).default("mas"),
-  criterio: z.enum(["cantidad", "ingresos", "margen"]).default("cantidad"),
+  criterio: z
+    .enum(["cantidad", "ingresos", "margen", "margen_unitario"])
+    .default("cantidad"),
   limite: z.coerce.number().int().min(1).max(50).default(10),
 });
 

@@ -35,6 +35,14 @@ export function nombreMes(ano: number, mes: number): string {
   return `${MESES[mes - 1]} ${ano}`;
 }
 
+/** "2026-01-06" -> "6 Ene": etiqueta corta para el grafico semanal. */
+export function nombreSemana(inicioSemanaIso: string): string {
+  const [, mesStr, diaStr] = inicioSemanaIso.split("-");
+  const dia = Number(diaStr);
+  const mes = Number(mesStr);
+  return `${dia} ${MESES[mes - 1]}`;
+}
+
 /** "AAAA-MM-DD" de hace N dias, en hora local. */
 export function fechaHaceDias(dias: number): string {
   const d = new Date();

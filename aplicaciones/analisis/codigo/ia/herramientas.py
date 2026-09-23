@@ -150,7 +150,61 @@ def _tendencia(
     }
 
 
-_COLUMNA_CRITERIO = {"cantidad": "cantidad", "ingresos": "ingresos", "margen": "margen"}
+def _tendencia_semanal(
+    id_negocio: str,
+    desde: str | None = None,
+    hasta: str | None = None,
+    id_importacion: str | None = None,
+) -> dict[str, Any]:
+    """Serie semanal (cada semana empieza el lunes). Ya existia la mensual
+    (arriba) y la diaria (fila a fila) - faltaba el punto medio: una caida de
+    una semana puntual se diluye en el promedio del mes."""
+    filtro, parametros = _filtro_fechas(desde, hasta, id_importacion)
+    parametros["id_negocio"] = id_negocio
+    with motor().connect() as cx:
+        filas = cx.execute(
+            text(f"""
+                SELECT date_trunc('week', fecha)::date AS inicio_semana,
+                  coalesce(sum(ingresos), 0) AS ingresos,
+                  coalesce(sum(margen), 0) AS margen
+                FROM analitica.vista_ventas_diaria
+                WHERE id_negocio = :id_negocio
+                {filtro}
+                GROUP BY inicio_semana
+                ORDER BY inicio_semana
+            """),
+            parametros,
+        ).mappings().all()
+
+    moneda = moneda_del_negocio(id_negocio)
+    return {
+        "semanas": [
+            {
+                "inicio_semana": f["inicio_semana"].isoformat(),
+                "ingresos": float(f["ingresos"]),
+                "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
+                "margen": float(f["margen"]),
+                "margen_formateado": _formatear_monto(float(f["margen"]), moneda),
+            }
+            for f in filas
+        ]
+    }
+
+
+_COLUMNA_CRITERIO = {
+    "cantidad": "cantidad",
+    "ingresos": "ingresos",
+    "margen": "margen",
+    # Expresion, no un alias (no existia uno para esto): responde una
+    # pregunta distinta de "margen" - que producto deja mas ganancia POR
+    # UNIDAD, no en total (uno puede ganar mucho en total solo por venderse
+    # mucho, aunque cada unidad deje poco).
+    "margen_unitario": "(sum(margen) / nullif(sum(cantidad), 0))",
+}
+
+
+def _margen_unitario(margen: float, cantidad: float) -> float:
+    return margen / cantidad if cantidad > 0 else 0.0
 
 
 def _productos(
@@ -196,6 +250,9 @@ def _productos(
                 "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
                 "margen": float(f["margen"]),
                 "margen_formateado": _formatear_monto(float(f["margen"]), moneda),
+                "margen_unitario_formateado": _formatear_monto(
+                    _margen_unitario(float(f["margen"]), float(f["cantidad"])), moneda
+                ),
             }
             for f in filas
         ]
@@ -522,6 +579,14 @@ DEFINICIONES: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "tendencia_semanal",
+            "description": "Serie semanal de ingresos y margen (cada semana empieza el lunes). Usar para preguntas como '¿como van mis ventas semana a semana?' o '¿hubo alguna semana mala?' - mas fino que la tendencia mensual, menos ruidoso que mirar dia por dia.",
+            "parameters": {"type": "object", "properties": _PARAMETROS_FECHAS_BASE},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "productos",
             "description": "Ranking de productos mas o menos vendidos, por cantidad. Usar para preguntas como '¿cual es mi producto estrella?' o '¿que no se vende?'.",
             "parameters": {
@@ -535,8 +600,8 @@ DEFINICIONES: list[dict[str, Any]] = [
                     },
                     "criterio": {
                         "type": ["string", "null"],
-                        "enum": ["cantidad", "ingresos", "margen", None],
-                        "description": "Por que ordenar: 'cantidad' (unidades), 'ingresos', o 'margen' (ganancia). Usar 'margen' para preguntas como 'que producto deja menos ganancia'. Usar null para 'cantidad' por defecto.",
+                        "enum": ["cantidad", "ingresos", "margen", "margen_unitario", None],
+                        "description": "Por que ordenar: 'cantidad' (unidades), 'ingresos', 'margen' (ganancia total) o 'margen_unitario' (ganancia por cada unidad vendida - distinto de 'margen': un producto puede ganar mucho en total solo por venderse mucho, aunque cada unidad deje poco). Usar 'margen_unitario' para preguntas como 'que producto me conviene mas vender' o 'que producto deja mejor ganancia por unidad'. Usar null para 'cantidad' por defecto.",
                     },
                     "limite": {
                         "type": ["integer", "null"],
@@ -612,6 +677,7 @@ DEFINICIONES: list[dict[str, Any]] = [
 _IMPLEMENTACIONES: dict[str, Callable[..., dict[str, Any]]] = {
     "resumen": _resumen,
     "tendencia": _tendencia,
+    "tendencia_semanal": _tendencia_semanal,
     "productos": _productos,
     "concentracion": _concentracion,
     "estancados": _estancados,

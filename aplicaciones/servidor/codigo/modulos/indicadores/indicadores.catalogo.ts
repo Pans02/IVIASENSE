@@ -13,6 +13,7 @@ import type {
   ProductoEstancado,
   ProductoIndicador,
   PuntoTendencia,
+  PuntoTendenciaSemanal,
   ResumenIndicadores,
   VentasPorDiaSemana,
   VentasPorMedioPago,
@@ -46,6 +47,14 @@ function filtroFechas(rango: RangoFechas): Prisma.Sql {
 
 function aNumero(valor: Prisma.Decimal | number | null): number {
   return valor === null ? 0 : Number(valor);
+}
+
+/** Ganancia por cada unidad vendida (Semana 16) - distinto del margen total:
+ * un producto puede tener mucho margen total solo por venderse mucho, aunque
+ * cada unidad deje poca ganancia (y al reves, un producto caro con pocas
+ * ventas puede dejar la mejor ganancia por unidad de todo el catalogo). */
+function calcularMargenUnitario(margen: number, cantidad: number): number {
+  return cantidad > 0 ? margen / cantidad : 0;
 }
 
 async function resumen(
@@ -131,6 +140,51 @@ async function tendencia(
 }
 
 /**
+ * Serie SEMANAL de tendencia (Semana 16): ya existia la diaria (fila a fila
+ * en el archivo) y la mensual (arriba) - faltaba el punto medio. Una caida
+ * de una semana puntual se diluye en el promedio del mes, y verla dia a dia
+ * exige mirar 7 numeros sueltos. Cada semana empieza el lunes (date_trunc de
+ * Postgres), igual que el estandar ISO que usa Chile.
+ */
+async function tendenciaSemanal(
+  idNegocio: string,
+  parametros: RangoFechas,
+): Promise<PuntoTendenciaSemanal[]> {
+  const filas = await prisma.$queryRaw<
+    {
+      inicio_semana: Date;
+      ingresos: Prisma.Decimal | null;
+      costos: Prisma.Decimal | null;
+      margen: Prisma.Decimal | null;
+      cantidad: Prisma.Decimal | null;
+      numero_ventas: bigint | null;
+    }[]
+  >(Prisma.sql`
+    SELECT
+      date_trunc('week', fecha)::date AS inicio_semana,
+      sum(ingresos) AS ingresos,
+      sum(costos) AS costos,
+      sum(margen) AS margen,
+      sum(cantidad) AS cantidad,
+      sum(numero_ventas) AS numero_ventas
+    FROM analitica.vista_ventas_diaria
+    WHERE id_negocio = ${idNegocio}
+    ${filtroFechas(parametros)}
+    GROUP BY inicio_semana
+    ORDER BY inicio_semana
+  `);
+
+  return filas.map((f) => ({
+    inicioSemana: f.inicio_semana.toISOString().slice(0, 10),
+    ingresos: aNumero(f.ingresos),
+    costos: aNumero(f.costos),
+    margen: aNumero(f.margen),
+    cantidad: aNumero(f.cantidad),
+    numeroVentas: f.numero_ventas ? Number(f.numero_ventas) : 0,
+  }));
+}
+
+/**
  * Ingresos por dia de la semana. No requiere ninguna columna nueva: sale de
  * agrupar por EXTRACT(DOW) la misma vista diaria. Responde "que dia vendo
  * mas/menos", algo que no se lee fila a fila en el archivo original.
@@ -168,11 +222,17 @@ async function diaSemana(
 }
 
 // Lista blanca: unica forma de traducir el parametro "criterio" a una columna
-// SQL real. Nunca se interpola el valor del cliente directamente.
+// (o expresion) SQL real. Nunca se interpola el valor del cliente
+// directamente. "margen_unitario" (Semana 16) responde una pregunta
+// distinta de "margen": que producto deja mas ganancia POR UNIDAD, no en
+// total (un producto puede ganar mucho en total solo por venderse mucho).
 const COLUMNA_CRITERIO: Record<ParametrosProductos["criterio"], Prisma.Sql> = {
   cantidad: Prisma.sql`cantidad`,
   ingresos: Prisma.sql`ingresos`,
   margen: Prisma.sql`margen`,
+  // Expresion, no un alias del SELECT (no existia uno para esto): ordena por
+  // la ganancia por unidad calculada al vuelo con los mismos totales.
+  margen_unitario: Prisma.sql`(sum(margen) / nullif(sum(cantidad), 0))`,
 };
 
 async function productos(
@@ -205,13 +265,18 @@ async function productos(
     LIMIT ${parametros.limite}
   `);
 
-  return filas.map((f) => ({
-    idProducto: f.id_producto,
-    nombre: f.nombre_producto,
-    cantidad: aNumero(f.cantidad),
-    ingresos: aNumero(f.ingresos),
-    margen: aNumero(f.margen),
-  }));
+  return filas.map((f) => {
+    const cantidad = aNumero(f.cantidad);
+    const margen = aNumero(f.margen);
+    return {
+      idProducto: f.id_producto,
+      nombre: f.nombre_producto,
+      cantidad,
+      ingresos: aNumero(f.ingresos),
+      margen,
+      margenUnitario: calcularMargenUnitario(margen, cantidad),
+    };
+  });
 }
 
 /** Que fraccion de los ingresos hace falta acumular para hablar de "concentracion". */
@@ -263,13 +328,18 @@ async function concentracion(
     }
   }
 
-  const productos = filas.slice(0, n).map((f) => ({
-    idProducto: f.id_producto,
-    nombre: f.nombre_producto,
-    cantidad: aNumero(f.cantidad),
-    ingresos: aNumero(f.ingresos),
-    margen: aNumero(f.margen),
-  }));
+  const productos = filas.slice(0, n).map((f) => {
+    const cantidad = aNumero(f.cantidad);
+    const margen = aNumero(f.margen);
+    return {
+      idProducto: f.id_producto,
+      nombre: f.nombre_producto,
+      cantidad,
+      ingresos: aNumero(f.ingresos),
+      margen,
+      margenUnitario: calcularMargenUnitario(margen, cantidad),
+    };
+  });
 
   return {
     totalProductos: filas.length,
@@ -449,6 +519,13 @@ export const CATALOGO_INDICADORES: EntradaCatalogo[] = [
     descripcion: "Serie mensual de ingresos, costos y margen.",
     parametros: esquemaRangoFechas,
     ejecutar: (idNegocio, parametros) => tendencia(idNegocio, parametros as RangoFechas),
+  },
+  {
+    nombre: "tendencia_semanal",
+    descripcion: "Serie semanal de ingresos, costos y margen (cada semana empieza el lunes).",
+    parametros: esquemaRangoFechas,
+    ejecutar: (idNegocio, parametros) =>
+      tendenciaSemanal(idNegocio, parametros as RangoFechas),
   },
   {
     nombre: "dia_semana",

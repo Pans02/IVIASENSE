@@ -30,6 +30,7 @@ from codigo.ia.herramientas import (
     _productos,
     _resumen,
     _tendencia,
+    _tendencia_semanal,
     moneda_del_negocio,
 )
 from codigo.ia.proveedor_ia import ErrorProveedorIa, generar_respuesta
@@ -58,8 +59,10 @@ Reglas, sin excepcion:
   frases, maximo 35 palabras) con una IDEA CONCRETA Y ACCIONABLE: que
   producto empujar o promocionar, en que dia conviene hacer una oferta, que
   producto comprar mas o dejar de comprar, que combo armar con productos
-  que se venden juntos, si conviene revisar un precio o un costo, o como
-  reaccionar si el negocio esta por debajo de negocios parecidos.
+  que se venden juntos, si conviene revisar un precio o un costo, en que
+  producto enfocarse por dejar mejor ganancia por unidad (no solo por
+  venderse mucho), si hubo alguna semana floja que valga la pena entender,
+  o como reaccionar si el negocio esta por debajo de negocios parecidos.
 - PROHIBIDO escribir un hallazgo que solo describa un numero sin decir que
   hacer con el ("tus ventas subieron este mes" no sirve; "aprovecha que
   los sabados vendes el doble: hazlos tu dia de promociones" si sirve).
@@ -115,17 +118,22 @@ def _lenguaje_simple(texto: str) -> str:
 def _reunir_datos(id_negocio: str) -> dict[str, Any]:
     """Junta los indicadores clave ya calculados (nunca los recalcula el
     modelo: solo interpreta numeros que ya vienen resueltos). Mientras mas
-    angulos distintos vea (ventas por dia, productos, comparacion con el
-    rubro...), mas ideas concretas y variadas puede proponer - no solo
-    "tu margen es alto", sino "promociona los sabados" o "compra mas de
-    este producto y menos de este otro"."""
+    angulos distintos vea (ventas por dia, por semana, productos por
+    ganancia total y por unidad, comparacion con el rubro...), mas ideas
+    concretas y variadas puede proponer - no solo "tu margen es alto", sino
+    "promociona los sabados" o "compra mas de este producto y menos de este
+    otro" (Semana 16: se agregaron semanas y ganancia por unidad)."""
     return {
         "resumen": _resumen(id_negocio),
         "concentracion": _concentracion(id_negocio),
         "estancados": _estancados(id_negocio, dias_sin_venta=30, limite=5),
-        "tendencia": _tendencia(id_negocio),
-        "productos_mas_vendidos": _productos(id_negocio, direccion="mas", criterio="margen", limite=5),
-        "productos_menos_vendidos": _productos(id_negocio, direccion="menos", criterio="margen", limite=5),
+        "tendencia_mensual": _tendencia(id_negocio),
+        "tendencia_semanal": _tendencia_semanal(id_negocio),
+        "productos_mas_ganancia_total": _productos(id_negocio, direccion="mas", criterio="margen", limite=5),
+        "productos_menos_ganancia_total": _productos(id_negocio, direccion="menos", criterio="margen", limite=5),
+        "productos_mejor_ganancia_por_unidad": _productos(
+            id_negocio, direccion="mas", criterio="margen_unitario", limite=5
+        ),
         "ventas_por_dia_de_semana": _dia_semana(id_negocio),
         "comparacion_con_el_rubro": _comparar_sector(id_negocio),
     }

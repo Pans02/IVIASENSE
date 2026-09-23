@@ -35,6 +35,7 @@ import type {
   ProductoEstancado,
   ProductoIndicador,
   PuntoTendencia,
+  PuntoTendenciaSemanal,
   ResumenIndicadores,
   VentasPorDiaSemana,
   VentasPorMedioPago,
@@ -48,6 +49,7 @@ import {
   formatoCompacto,
   formatoMoneda,
   formatoPorcentaje,
+  nombreSemana,
   inicioDeAno,
   nombreMes,
 } from "../../utilidades/formato";
@@ -163,6 +165,8 @@ export function Panel() {
   const [resumen, setResumen] = useState<ResumenIndicadores | null>(null);
   const [resumenAnterior, setResumenAnterior] = useState<ResumenIndicadores | null>(null);
   const [tendencia, setTendencia] = useState<PuntoTendencia[]>([]);
+  const [tendenciaSemanal, setTendenciaSemanal] = useState<PuntoTendenciaSemanal[]>([]);
+  const [vistaTendencia, setVistaTendencia] = useState<"mes" | "semana">("mes");
   const [productos, setProductos] = useState<ProductoIndicador[]>([]);
   const [concentracion, setConcentracion] = useState<Concentracion | null>(null);
   const [estancados, setEstancados] = useState<ProductoEstancado[]>([]);
@@ -192,6 +196,7 @@ export function Panel() {
     setResumen(null);
     setResumenAnterior(null);
     setTendencia([]);
+    setTendenciaSemanal([]);
     setProductos([]);
     setConcentracion(null);
     setEstancados([]);
@@ -211,12 +216,15 @@ export function Panel() {
     const comun = parametros.toString();
 
     try {
-      const [r, tend, p, c, e, dsem, dsuc, dmp] = await Promise.all([
+      const [r, tend, tendSem, p, c, e, dsem, dsuc, dmp] = await Promise.all([
         pedir<ResumenIndicadores>(
           `/negocios/${negocioActivo.id}/indicadores/resumen?${comun}`,
         ),
         pedir<PuntoTendencia[]>(
           `/negocios/${negocioActivo.id}/indicadores/tendencia?${comun}`,
+        ),
+        pedir<PuntoTendenciaSemanal[]>(
+          `/negocios/${negocioActivo.id}/indicadores/tendencia_semanal?${comun}`,
         ),
         pedir<ProductoIndicador[]>(
           `/negocios/${negocioActivo.id}/indicadores/productos?${comun}` +
@@ -241,6 +249,7 @@ export function Panel() {
       ]);
       setResumen(r);
       setTendencia(tend);
+      setTendenciaSemanal(tendSem);
       setProductos(p);
       setConcentracion(c);
       setEstancados(e);
@@ -543,8 +552,36 @@ export function Panel() {
           {/* tres graficos chicos: tendencia, de donde viene el ingreso, y que dia vende mas */}
           <div className="grid gap-3 lg:grid-cols-3">
             <div className="tarjeta p-4">
-              <p className="mb-2 text-[0.8rem] font-semibold">{t.panel.ingresosPorMes}</p>
-              {tendencia.length === 0 ? (
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[0.8rem] font-semibold">
+                  {vistaTendencia === "mes" ? t.panel.ingresosPorMes : t.panel.ingresosPorSemana}
+                </p>
+                <div className="flex gap-1 rounded-md bg-[var(--superficie-2)] p-0.5 text-[0.7rem]">
+                  <button
+                    type="button"
+                    onClick={() => setVistaTendencia("mes")}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      vistaTendencia === "mes"
+                        ? "bg-[var(--superficie)] font-semibold shadow-sm"
+                        : "text-[var(--texto-tenue)]"
+                    }`}
+                  >
+                    {t.panel.porMes}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVistaTendencia("semana")}
+                    className={`rounded px-2 py-0.5 transition-colors ${
+                      vistaTendencia === "semana"
+                        ? "bg-[var(--superficie)] font-semibold shadow-sm"
+                        : "text-[var(--texto-tenue)]"
+                    }`}
+                  >
+                    {t.panel.porSemana}
+                  </button>
+                </div>
+              </div>
+              {(vistaTendencia === "mes" ? tendencia.length : tendenciaSemanal.length) === 0 ? (
                 <p className="py-8 text-center text-[0.8rem] text-[var(--texto-tenue)]">
                   {t.panel.sinTendencia}
                 </p>
@@ -552,10 +589,17 @@ export function Panel() {
                 <div className="h-40 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
-                      data={tendencia.map((pt) => ({
-                        etiqueta: nombreMes(pt.ano, pt.mes),
-                        ingresos: pt.ingresos,
-                      }))}
+                      data={
+                        vistaTendencia === "mes"
+                          ? tendencia.map((pt) => ({
+                              etiqueta: nombreMes(pt.ano, pt.mes),
+                              ingresos: pt.ingresos,
+                            }))
+                          : tendenciaSemanal.map((pt) => ({
+                              etiqueta: nombreSemana(pt.inicioSemana),
+                              ingresos: pt.ingresos,
+                            }))
+                      }
                       margin={{ top: 4, right: 4, left: 0, bottom: 0 }}
                     >
                       <CartesianGrid vertical={false} stroke="var(--borde)" strokeDasharray="0" />
@@ -724,6 +768,7 @@ export function Panel() {
                       <th className="pb-2 font-medium">{t.panel.columnaCantidad}</th>
                       <th className="pb-2 font-medium">{t.panel.columnaIngresos}</th>
                       <th className="pb-2 font-medium">{t.panel.columnaMargen}</th>
+                      <th className="pb-2 font-medium">{t.panel.columnaMargenUnitario}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -738,8 +783,11 @@ export function Panel() {
                         <td className="py-2 pr-3 font-mono tabular-nums">
                           {formatoMoneda(p.ingresos, moneda)}
                         </td>
-                        <td className="py-2 font-mono tabular-nums">
+                        <td className="py-2 pr-3 font-mono tabular-nums">
                           {formatoMoneda(p.margen, moneda)}
+                        </td>
+                        <td className="py-2 font-mono tabular-nums text-[var(--texto-tenue)]">
+                          {formatoMoneda(p.margenUnitario, moneda)}
                         </td>
                       </tr>
                     ))}

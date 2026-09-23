@@ -226,3 +226,37 @@ chatbot.
       corrida (promociones por día, combos, revisión de márgenes, recuperar
       caídas de ventas), sin jerga ni Markdown, visibles en el Asistente.
 - [x] 6 pruebas nuevas en `test_ia.py` (32 en total en análisis).
+
+### Semana 16 — Indicadores nuevos + limpieza del documento del Mes 3 (ajuste posterior)
+
+- [x] Pedido explícito: si hay indicadores nuevos que le sirvan de verdad
+      al usuario, agregarlos — incluso si eso hace que la IA use más de 5
+      hallazgos, mientras se mantenga el cupo de 8 preguntas/día/usuario
+      (son mecanismos independientes: los hallazgos no gastan cupo, solo
+      lo gasta el chat).
+- [x] Indicador nuevo `tendencia_semanal` (servidor y análisis): serie
+      semanal de ingresos y margen — ya existía la diaria (implícita) y la
+      mensual, faltaba el punto medio. En el Panel es un toggle "Por mes /
+      Por semana" en el gráfico de ingresos; en el chatbot, una herramienta
+      más (ahora 10 en total).
+- [x] Criterio nuevo `margen_unitario` en el indicador `productos`
+      (servidor y análisis): ganancia por cada unidad vendida, distinta de
+      la ganancia total (un producto puede ganar mucho en total solo por
+      venderse mucho, aunque cada unidad deje poco). En el Panel es una
+      columna nueva "Ganancia por unidad"; en el chatbot, un criterio más
+      de ordenamiento.
+- [x] `hallazgos.py` ahora junta 10 ángulos (antes 8): se agregaron
+      tendencia semanal y ganancia por unidad — hallazgos probados en vivo
+      usando ambas señales ("el café deja mejor ganancia por unidad").
+- [x] Glosario actualizado con "Ganancia por unidad" (es/en).
+- [x] Probado en vivo en el navegador: toggle mes/semana funcionando,
+      columna de ganancia por unidad en la tabla de productos, cupo diario
+      sin verse afectado.
+- [x] 3 pruebas nuevas en `test_ia.py` (35 en total en análisis); catálogo
+      de indicadores del servidor actualizado (`tendencia_semanal` en la
+      lista blanca).
+- [x] Documento del Mes 3 (`.md`/`.pdf`) corregido y actualizado: conteos
+      de herramientas (9→10), flujo del Excel con los indicadores nuevos,
+      y la checklist de cierre eliminada del documento — vivía duplicada
+      con este archivo (`plan-mes-3.md`), que es el que de verdad sirve
+      como recuento y verificación de los pasos.

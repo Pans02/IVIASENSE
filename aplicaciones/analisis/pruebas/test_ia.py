@@ -13,6 +13,7 @@ from codigo.ia.herramientas import (
     ErrorHerramienta,
     _filtro_fechas,
     _formatear_monto,
+    _margen_unitario,
     ejecutar_herramienta,
 )
 from codigo.ia.hallazgos import (
@@ -107,8 +108,9 @@ def test_ejecutar_herramienta_descarta_valores_null_del_modelo():
     assert llamadas == [{"direccion": "menos"}]
 
 
-def test_catalogo_tiene_las_9_herramientas():
+def test_catalogo_tiene_las_10_herramientas():
     # Semana 11 agrego "comparar_sector" (benchmarking) a las 8 de la Semana 9.
+    # Semana 16 agrego "tendencia_semanal" (ver Nueva seccion de indicadores).
     nombres = sorted(d["function"]["name"] for d in DEFINICIONES)
     assert nombres == [
         "comparar_sector",
@@ -118,9 +120,25 @@ def test_catalogo_tiene_las_9_herramientas():
         "productos",
         "resumen",
         "tendencia",
+        "tendencia_semanal",
         "ventas_medio_pago",
         "ventas_sucursal",
     ]
+
+
+def test_margen_unitario_divide_margen_por_cantidad():
+    assert _margen_unitario(141.2, 74) == pytest.approx(1.9081, rel=1e-3)
+
+
+def test_margen_unitario_sin_ventas_da_cero():
+    # Evita division por cero (producto sin ninguna unidad vendida en el rango).
+    assert _margen_unitario(0, 0) == 0.0
+
+
+def test_productos_acepta_margen_unitario_como_criterio():
+    definicion = next(d for d in DEFINICIONES if d["function"]["name"] == "productos")
+    criterio = definicion["function"]["parameters"]["properties"]["criterio"]
+    assert "margen_unitario" in criterio["enum"]
 
 
 def test_comparar_sector_no_tiene_parametros_libres():
