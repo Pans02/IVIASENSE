@@ -9,6 +9,7 @@ import { Importar } from "../paginas/importar/Importar";
 import { ResultadoImportacion } from "../paginas/importar/ResultadoImportacion";
 import { Asistente } from "../paginas/asistente/Asistente";
 import { Cuenta } from "../paginas/cuenta/Cuenta";
+import { Glosario } from "../paginas/glosario/Glosario";
 import { Privacidad } from "../paginas/privacidad/Privacidad";
 import { RutaProtegida } from "../componentes/RutaProtegida";
 import { Disposicion } from "../componentes/Disposicion";
@@ -35,6 +36,7 @@ export function App() {
           />
           <Route path="/asistente" element={<Asistente />} />
           <Route path="/cuenta" element={<Cuenta />} />
+          <Route path="/glosario" element={<Glosario />} />
         </Route>
       </Route>
     </Routes>

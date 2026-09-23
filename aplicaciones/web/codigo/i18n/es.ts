@@ -30,6 +30,7 @@ export const es = {
     asistente: "Asistente",
     cambiarNegocio: "Cambiar de negocio",
     miCuenta: "Mi cuenta",
+    glosario: "Glosario",
     cerrarSesion: "Cerrar sesion",
   },
 
@@ -240,7 +241,7 @@ export const es = {
     kpiIngresos: "Ingresos",
     kpiMargen: "Margen",
     kpiCostos: "Costos",
-    kpiTicketPromedio: "Ticket promedio",
+    kpiTicketPromedio: "Gasto promedio",
     ventasUnidad: (n: number) => `${n.toLocaleString("es-ES")} ventas`,
     sobreIngresos: (p: string) => `${p} sobre ingresos`,
     sinCostoCargado: "Sin costo cargado",
@@ -399,6 +400,46 @@ export const es = {
       "¿Que deberia cambiar esta semana?",
       "¿Cuando conviene hacer una promocion?",
       "¿Que dias y horas vendo menos?",
+    ],
+    verGlosario: "¿Alguna palabra no se entiende? Mira el glosario",
+  },
+
+  glosario: {
+    titulo: "Glosario",
+    subtitulo: "Palabras que puedes ver en el panel o en el asistente, explicadas simple. Lo ideal es que nunca lo necesites — esta aqui por si acaso.",
+    categorias: [
+      {
+        titulo: "Plata y ventas",
+        terminos: [
+          { palabra: "Ingresos", definicion: "Toda la plata que entra por vender, antes de descontar nada." },
+          { palabra: "Costos", definicion: "Lo que te cuesta a ti tener el producto (lo que le pagas a tu proveedor, por ejemplo)." },
+          { palabra: "Margen (o ganancia)", definicion: "Lo que de verdad te queda: ingresos menos costos." },
+          { palabra: "Gasto promedio", definicion: "Cuanto gasta en promedio cada cliente cuando te compra." },
+          { palabra: "Moneda", definicion: "En que plata estan tus numeros (pesos chilenos, dolares, etc.)." },
+        ],
+      },
+      {
+        titulo: "Tu negocio",
+        terminos: [
+          { palabra: "Producto estancado", definicion: "Un producto que antes vendias y hace tiempo no se vende nada." },
+          { palabra: "Rubro (o sector)", definicion: "El tipo de negocio que tienes (ej. cafeteria, ferreteria, ropa)." },
+          { palabra: "Sucursal", definicion: "Cada local distinto de tu negocio, si tienes mas de uno." },
+          { palabra: "Medio de pago", definicion: "Como te pagan tus clientes: efectivo, tarjeta, transferencia." },
+          { palabra: "Stock (o inventario)", definicion: "Cuanto te queda de un producto sin vender todavia." },
+        ],
+      },
+      {
+        titulo: "El panel y el asistente",
+        terminos: [
+          { palabra: "Indicador", definicion: "Un numero que resume algo de tu negocio, como tus ventas del mes." },
+          { palabra: "Tendencia", definicion: "Si algo va subiendo, bajando o se mantiene igual con el tiempo." },
+          { palabra: "Periodo", definicion: "El rango de fechas que estas mirando (ej. este mes, esta semana)." },
+          { palabra: "Comparacion con el rubro", definicion: "Ver si te va mejor o peor que otros negocios parecidos al tuyo." },
+          { palabra: "Hallazgo", definicion: "Una idea que el asistente encontro solo en tus datos, sin que le preguntes." },
+          { palabra: "Conversacion (o chat)", definicion: "Cada hilo de preguntas y respuestas que tienes con el asistente." },
+          { palabra: "Cupo", definicion: "Cuantas preguntas te quedan para hacerle al asistente hoy." },
+        ],
+      },
     ],
   },
 

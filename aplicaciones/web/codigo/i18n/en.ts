@@ -33,6 +33,7 @@ export const en: Traducciones = {
     asistente: "Assistant",
     cambiarNegocio: "Switch business",
     miCuenta: "My account",
+    glosario: "Glossary",
     cerrarSesion: "Sign out",
   },
 
@@ -243,7 +244,7 @@ export const en: Traducciones = {
     kpiIngresos: "Revenue",
     kpiMargen: "Margin",
     kpiCostos: "Costs",
-    kpiTicketPromedio: "Average ticket",
+    kpiTicketPromedio: "Average spend",
     ventasUnidad: (n: number) => `${n.toLocaleString("en-US")} sales`,
     sobreIngresos: (p: string) => `${p} of revenue`,
     sinCostoCargado: "No cost loaded",
@@ -402,6 +403,46 @@ export const en: Traducciones = {
       "What should I change this week?",
       "When is a good time to run a promotion?",
       "Which days and hours do I sell the least?",
+    ],
+    verGlosario: "Is there a word you don't understand? Check the glossary",
+  },
+
+  glosario: {
+    titulo: "Glossary",
+    subtitulo: "Words you might see on the panel or the assistant, explained simply. Ideally you'll never need it — it's here just in case.",
+    categorias: [
+      {
+        titulo: "Money and sales",
+        terminos: [
+          { palabra: "Revenue", definicion: "All the money coming in from sales, before subtracting anything." },
+          { palabra: "Costs", definicion: "What it costs you to have the product (what you pay your supplier, for example)." },
+          { palabra: "Margin (or profit)", definicion: "What's really left over: revenue minus costs." },
+          { palabra: "Average spend", definicion: "How much each customer spends on average when they buy from you." },
+          { palabra: "Currency", definicion: "What money your numbers are in (Chilean pesos, dollars, etc.)." },
+        ],
+      },
+      {
+        titulo: "Your business",
+        terminos: [
+          { palabra: "Stagnant product", definicion: "A product that used to sell but hasn't sold at all in a while." },
+          { palabra: "Industry (or sector)", definicion: "The type of business you have (e.g. coffee shop, hardware store, clothing)." },
+          { palabra: "Branch", definicion: "Each separate location of your business, if you have more than one." },
+          { palabra: "Payment method", definicion: "How your customers pay you: cash, card, bank transfer." },
+          { palabra: "Stock (or inventory)", definicion: "How much of a product you have left that hasn't sold yet." },
+        ],
+      },
+      {
+        titulo: "The dashboard and assistant",
+        terminos: [
+          { palabra: "Indicator", definicion: "A number that sums up something about your business, like your sales this month." },
+          { palabra: "Trend", definicion: "Whether something is going up, down, or staying the same over time." },
+          { palabra: "Period", definicion: "The date range you're looking at (e.g. this month, this week)." },
+          { palabra: "Industry comparison", definicion: "Seeing if you're doing better or worse than similar businesses." },
+          { palabra: "Finding", definicion: "An idea the assistant found on its own in your data, without you asking." },
+          { palabra: "Conversation (or chat)", definicion: "Each separate thread of questions and answers you have with the assistant." },
+          { palabra: "Quota", definicion: "How many questions you have left to ask the assistant today." },
+        ],
+      },
     ],
   },
 

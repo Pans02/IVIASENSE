@@ -516,7 +516,15 @@ export function Asistente() {
 
       {pestana === "conversacion" && <Conversacion idNegocio={negocioActivo.id} />}
 
-      <p className="text-xs text-[var(--texto-debil)]">{t.asistente.piePagina}</p>
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-[var(--texto-debil)]">{t.asistente.piePagina}</p>
+        <Link
+          to="/glosario"
+          className="text-xs font-medium text-[var(--acento-fuerte)] hover:underline"
+        >
+          {t.asistente.verGlosario}
+        </Link>
+      </div>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BookOpen,
   LayoutGrid,
   LogOut,
   Sparkles,
@@ -175,6 +176,15 @@ export function Disposicion() {
                     >
                       <UserRound className="size-4" strokeWidth={1.75} />
                       {t.nav.miCuenta}
+                    </Link>
+                    <Link
+                      to="/glosario"
+                      role="menuitem"
+                      onClick={() => setMenu(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-[var(--superficie-2)]"
+                    >
+                      <BookOpen className="size-4" strokeWidth={1.75} />
+                      {t.nav.glosario}
                     </Link>
                     <button
                       type="button"
