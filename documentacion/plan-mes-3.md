@@ -206,3 +206,23 @@ chatbot.
       sintaxis del JSON en sí.
 - [x] 8 pruebas nuevas en `test_ia.py` (26 en total en análisis), incluida
       una con el texto exacto del bug real visto en el navegador.
+
+### Semana 15 — Hallazgos accionables, no genéricos (ajuste posterior)
+
+- [x] Pedido explícito: los hallazgos automáticos eran correctos pero poco
+      útiles ("tu margen es del 99%") — se pidieron ideas concretas que el
+      dueño pueda ejecutar de verdad (ofertas, combos, compras, precios).
+- [x] `INSTRUCCIONES_HALLAZGOS` reescrito: mínimo 5 hallazgos (antes 2-4,
+      máximo 8), cada uno con una acción concreta, prohibido describir un
+      número sin decir qué hacer con él, lenguaje sin ningún término técnico.
+- [x] `_reunir_datos()` ahora junta 8 ángulos distintos (antes 4): se
+      agregaron productos más/menos rentables, ventas por día de semana, y
+      comparación con el rubro — más señal, ideas más específicas.
+- [x] Se repitió el patrón de la Semana 14: la instrucción de "nada de
+      jerga" no bastó (se vio "ticket promedio" y "Bundle" en las pruebas).
+      `_lenguaje_simple()` reemplaza esos términos por su versión cotidiana
+      antes de guardar, sin depender de que el modelo obedezca.
+- [x] Probado en vivo, varias veces seguidas: 6 hallazgos accionables por
+      corrida (promociones por día, combos, revisión de márgenes, recuperar
+      caídas de ventas), sin jerga ni Markdown, visibles en el Asistente.
+- [x] 6 pruebas nuevas en `test_ia.py` (32 en total en análisis).

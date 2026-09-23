@@ -416,20 +416,35 @@ volver a abrirla, incluso después de cerrar el navegador.
 ## 8. Generador automático de hallazgos
 
 No es una conversación: se dispara solo, justo después de procesar un
-archivo, mira los indicadores una sola vez, y escribe 2-4 frases para la
-pestaña "Hallazgos" del Asistente — antes un texto de ejemplo fijo.
+archivo, mira los indicadores desde varios ángulos a la vez, y escribe
+entre **5 y 8 ideas concretas y accionables** para la pestaña "Hallazgos"
+del Asistente — no simples observaciones de un número, sino qué hacer con
+él (Semana 15, actualizado: antes eran 2-4 hallazgos más descriptivos que
+accionables).
+
+**Qué mira ahora (antes eran solo 4 ángulos, ahora son 8):** resumen,
+concentración de productos, productos estancados, tendencia mensual,
+productos más y menos rentables, ventas por día de la semana, y
+comparación con el promedio del rubro. Con más ángulos, el modelo puede
+proponer ideas más específicas — no solo "tu margen es alto", sino "tus
+miércoles venden el doble: haz de ese tu día de promociones".
 
 **Ejemplo real, generado con datos de prueba:**
 
-> **Margen casi total, revisar costos** — "Tu margen es del 99.35%, lo que
-> sugiere costos casi nulos; verifica que no falten gastos importantes."
+> **Aprovecha el miércoles** — "El miércoles genera más ingresos; lanza una
+> oferta especial solo ese día, como 10% de descuento en té verde o
+> galletas, para atraer más clientes."
 
-> **Aumento abrupto de ingresos** — "Los ingresos saltaron de menos de $400
-> CLP a $72.000 CLP en un mes; revisa si es venta puntual o tendencia
-> sostenible."
+> **Combo té y galletas** — "Vende juntos té verde y galletas a precio
+> especial; el combo impulsa ambos productos y aumenta el monto de cada
+> compra medio."
 
-Ninguno de los dos es un hallazgo genérico — el primero detectó un patrón
-sospechoso en los costos, el segundo comparó dos períodos automáticamente.
+> **Revisa costo del café** — "El margen del café es bajo; negocia con el
+> proveedor o busca alternativas más baratas para mejorar la ganancia."
+
+Cada uno propone una acción concreta (una oferta, un combo, una
+negociación) en vez de solo describir un número — esa es la diferencia con
+la versión anterior.
 
 **Cómo — una sola llamada, sin herramientas ni conversación:**
 
@@ -451,6 +466,13 @@ clave `hallazgosIA`. El servidor lo expone en `GET /api/negocios/:id/ia/hallazgo
 **"Best effort":** si Groq falla o el JSON viene mal formado, la función
 devuelve una lista vacía en vez de lanzar un error — un fallo acá nunca debe
 impedir que el usuario vea "tu archivo se procesó correctamente".
+
+**Lenguaje simple garantizado, no solo pedido:** el prompt le prohíbe jerga
+técnica ("ticket promedio", "SKU", "benchmark", anglicismos como "bundle"),
+pero — mismo caso que el Markdown de la Semana 14 — se probó en vivo que el
+modelo la usa igual a veces. `_lenguaje_simple()` reemplaza esos términos
+por su versión cotidiana antes de guardar el hallazgo, sin depender de que
+el modelo obedezca.
 
 ---
 

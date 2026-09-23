@@ -2,11 +2,12 @@
 
 A diferencia del chatbot (que conversa porque alguien le pregunta), esto NO
 es una conversacion: se dispara solo, justo despues de que el ETL procesa un
-archivo (ver `codigo/etl/proceso.py`), mira los indicadores del negocio de
-una sola vez, y escribe entre 2 y 4 frases en lenguaje simple para la
-pestana "Hallazgos" del Asistente. El "orquestador" que decide activar esto
-es codigo normal (el propio ETL llamando a esta funcion al terminar), sin
-IA de por medio en esa decision.
+archivo (ver `codigo/etl/proceso.py`), mira los indicadores del negocio
+desde varios angulos a la vez, y escribe entre 5 y 8 ideas concretas y
+accionables (no solo observaciones) en lenguaje simple para la pestana
+"Hallazgos" del Asistente. El "orquestador" que decide activar esto es
+codigo normal (el propio ETL llamando a esta funcion al terminar), sin IA
+de por medio en esa decision.
 
 Se guarda en `gestion.negocios.configuracion` (columna JSON que ya existia
 para esto, sin necesidad de una tabla nueva).
@@ -15,47 +16,118 @@ para esto, sin necesidad de una tabla nueva).
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from sqlalchemy import text
 
 from codigo.etl.bd import motor
 from codigo.ia.herramientas import (
+    _comparar_sector,
     _concentracion,
+    _dia_semana,
     _estancados,
+    _productos,
     _resumen,
     _tendencia,
     moneda_del_negocio,
 )
 from codigo.ia.proveedor_ia import ErrorProveedorIa, generar_respuesta
 
-INSTRUCCIONES_HALLAZGOS = """
-Eres el analista de IVIASENSE. Se te dan los indicadores YA CALCULADOS de un
-negocio pequeno. Tu trabajo es escribir entre 2 y 4 hallazgos breves para el
-dueno del negocio, en español simple y cotidiano (nunca jerga tecnica).
+# Minimo de hallazgos que se le pide al modelo (antes: 2-4). Si los datos de
+# verdad no alcanzan para tantas ideas honestas, el prompt le permite
+# escribir menos - nunca se le exige inventar uno para completar la cuota.
+MINIMO_HALLAZGOS = 5
+MAXIMO_HALLAZGOS = 8
 
-Reglas:
-- Cada hallazgo tiene un "titulo" corto (3-6 palabras) y un "texto" de una
-  frase (maximo 25 palabras), con numeros concretos cuando aporten algo.
-- Prioriza lo que NO se nota a simple vista viendo el panel: patrones,
-  riesgos u oportunidades, no solo repetir un numero grande.
-- Si un dato no esta disponible o es irrelevante (ej. sin productos
-  estancados), no inventes un hallazgo sobre eso - se honesto y da menos
-  hallazgos si hace falta.
+INSTRUCCIONES_HALLAZGOS = f"""
+Eres un asesor de negocio para el dueño de una PYME - no un analista de
+datos, un socio que mira los numeros y le dice que hacer con ellos. Se te
+dan los indicadores YA CALCULADOS de su negocio: ventas, margenes,
+productos, dias de la semana, y como se compara con negocios parecidos de
+su mismo rubro. Tu trabajo es leer esos numeros como patrones y proponer
+IDEAS CONCRETAS que el dueño pueda usar hoy mismo, sin ser experto en nada.
+
+Reglas, sin excepcion:
+- Escribe entre {MINIMO_HALLAZGOS} y {MAXIMO_HALLAZGOS} hallazgos. Apunta
+  siempre a {MINIMO_HALLAZGOS} o mas: hay varios indicadores distintos, casi
+  siempre alcanza para eso. Si de verdad un dato no da para una idea
+  honesta, sáltalo - nunca inventes un hallazgo solo para completar el
+  numero.
+- Cada hallazgo tiene un "titulo" corto (3-6 palabras) y un "texto" (1-2
+  frases, maximo 35 palabras) con una IDEA CONCRETA Y ACCIONABLE: que
+  producto empujar o promocionar, en que dia conviene hacer una oferta, que
+  producto comprar mas o dejar de comprar, que combo armar con productos
+  que se venden juntos, si conviene revisar un precio o un costo, o como
+  reaccionar si el negocio esta por debajo de negocios parecidos.
+- PROHIBIDO escribir un hallazgo que solo describa un numero sin decir que
+  hacer con el ("tus ventas subieron este mes" no sirve; "aprovecha que
+  los sabados vendes el doble: hazlos tu dia de promociones" si sirve).
+  Si una idea no ayuda a decidir o a actuar, no la escribas.
+- Lenguaje: el mas simple posible, como si le hablaras a alguien sin
+  ningun conocimiento de negocios ni de numeros - ni un niño necesitaria
+  ayuda para entenderlo. Nada de jerga tecnica ni anglicismos ("ticket
+  promedio", "elasticidad", "SKU", "concentracion de ingresos",
+  "benchmark", "bundle") - dilo con palabras de todos los dias y montos
+  concretos. Di "combo" o "paquete", nunca "bundle".
+- Si un dato no esta disponible, es irrelevante, o no alcanza para una
+  conclusion honesta (ej. muy pocos negocios del rubro para comparar
+  todavia), no inventes un hallazgo sobre eso.
 - Nunca uses Markdown (nada de asteriscos ni encabezados).
 - Responde SOLO con JSON valido, con esta forma exacta:
-  {"hallazgos": [{"titulo": "...", "texto": "..."}, ...]}
+  {{"hallazgos": [{{"titulo": "...", "texto": "..."}}, ...]}}
 """.strip()
+
+
+# El prompt le prohibe estos terminos, pero eso es una instruccion, no una
+# garantia (probado en vivo: igual escribio "ticket promedio" pese a estar
+# nombrado como ejemplo prohibido). Mismo criterio que con el Markdown
+# (proveedor_ia._texto_plano): se limpia siempre, sin depender de que el
+# modelo obedezca.
+_REEMPLAZOS_JERGA: dict[str, str] = {
+    # Frases completas primero (para que salgan bien armadas), y la palabra
+    # sola al final como red de seguridad para cualquier otra combinacion
+    # ("subir el ticket", "aumentar ticket", etc.) que no se pueda prever
+    # una por una.
+    "ticket promedio": "gasto promedio por venta",
+    "ticket de venta": "monto de cada venta",
+    "ticket": "monto de cada compra",
+    "bundle": "combo",
+    "elasticidad de precio": "sensibilidad al precio",
+    "elasticidad": "sensibilidad al precio",
+    "sku": "producto",
+    "concentracion de ingresos": "dependencia de pocos productos",
+    "benchmark": "comparación con otros negocios del rubro",
+    "kpi": "indicador",
+}
+
+
+def _lenguaje_simple(texto: str) -> str:
+    """Cambia los terminos tecnicos que el prompt ya prohibe por su
+    equivalente en lenguaje cotidiano, por si el modelo los usa de todas
+    formas."""
+    resultado = texto
+    for jerga, simple in _REEMPLAZOS_JERGA.items():
+        resultado = re.sub(re.escape(jerga), simple, resultado, flags=re.IGNORECASE)
+    return resultado
 
 
 def _reunir_datos(id_negocio: str) -> dict[str, Any]:
     """Junta los indicadores clave ya calculados (nunca los recalcula el
-    modelo: solo interpreta numeros que ya vienen resueltos)."""
+    modelo: solo interpreta numeros que ya vienen resueltos). Mientras mas
+    angulos distintos vea (ventas por dia, productos, comparacion con el
+    rubro...), mas ideas concretas y variadas puede proponer - no solo
+    "tu margen es alto", sino "promociona los sabados" o "compra mas de
+    este producto y menos de este otro"."""
     return {
         "resumen": _resumen(id_negocio),
         "concentracion": _concentracion(id_negocio),
         "estancados": _estancados(id_negocio, dias_sin_venta=30, limite=5),
         "tendencia": _tendencia(id_negocio),
+        "productos_mas_vendidos": _productos(id_negocio, direccion="mas", criterio="margen", limite=5),
+        "productos_menos_vendidos": _productos(id_negocio, direccion="menos", criterio="margen", limite=5),
+        "ventas_por_dia_de_semana": _dia_semana(id_negocio),
+        "comparacion_con_el_rubro": _comparar_sector(id_negocio),
     }
 
 
@@ -81,10 +153,13 @@ def generar_hallazgos(id_negocio: str) -> list[dict[str, str]]:
         respuesta = generar_respuesta(mensajes, forzar_json=True, temperatura=0.4)
         analizado = json.loads(respuesta.texto or "{}")
         hallazgos = [
-            {"titulo": str(h.get("titulo", "")).strip(), "texto": str(h.get("texto", "")).strip()}
+            {
+                "titulo": _lenguaje_simple(str(h.get("titulo", "")).strip()),
+                "texto": _lenguaje_simple(str(h.get("texto", "")).strip()),
+            }
             for h in analizado.get("hallazgos", [])
             if h.get("titulo") and h.get("texto")
-        ][:4]
+        ][:MAXIMO_HALLAZGOS]
 
         _guardar_hallazgos(id_negocio, hallazgos)
         return hallazgos

@@ -15,6 +15,12 @@ from codigo.ia.herramientas import (
     _formatear_monto,
     ejecutar_herramienta,
 )
+from codigo.ia.hallazgos import (
+    INSTRUCCIONES_HALLAZGOS,
+    MAXIMO_HALLAZGOS,
+    MINIMO_HALLAZGOS,
+    _lenguaje_simple,
+)
 from codigo.ia.proveedor_ia import _texto_plano
 
 
@@ -170,3 +176,50 @@ def test_texto_plano_ignora_asterisco_suelto():
     # Un solo asterisco sin pareja (no es Markdown real) se deja tal cual,
     # en vez de arriesgarse a comerse texto de mas.
     assert _texto_plano("Precio: $100 * 2 unidades") == "Precio: $100 * 2 unidades"
+
+
+def test_hallazgos_pide_al_menos_5_y_no_mas_de_8():
+    # Pedido explicito: antes eran 2-4 hallazgos, ahora deben ser ideas
+    # accionables y en mayor cantidad (Semana 15).
+    assert MINIMO_HALLAZGOS == 5
+    assert MAXIMO_HALLAZGOS == 8
+    assert str(MINIMO_HALLAZGOS) in INSTRUCCIONES_HALLAZGOS
+    assert str(MAXIMO_HALLAZGOS) in INSTRUCCIONES_HALLAZGOS
+
+
+def test_hallazgos_prohibe_jerga_tecnica_y_pide_accionables():
+    # No prueba que el modelo obedezca (eso no se puede probar sin llamar a
+    # Groq) - solo confirma que la regla esta en el prompt que se le manda.
+    minusculas = INSTRUCCIONES_HALLAZGOS.lower()
+    assert "jerga tecnica" in minusculas
+    assert "accionable" in minusculas
+    assert "prohibido" in minusculas
+
+
+def test_lenguaje_simple_cambia_ticket_promedio():
+    # Bug real visto en el navegador: el modelo prohibio "ticket promedio"
+    # en su propio prompt y lo uso igual - esto lo garantiza sin depender
+    # de que obedezca (mismo criterio que _texto_plano con el Markdown).
+    texto = "Ofrece un combo para subir el ticket promedio de cada cliente."
+    assert _lenguaje_simple(texto) == (
+        "Ofrece un combo para subir el gasto promedio por venta de cada cliente."
+    )
+
+
+def test_lenguaje_simple_cambia_ticket_suelto():
+    # No siempre viene como "ticket promedio" exacto - tambien se vio
+    # "aumentar ticket" en vivo. La palabra sola es la red de seguridad.
+    assert _lenguaje_simple("Arma un combo para aumentar ticket.") == (
+        "Arma un combo para aumentar monto de cada compra."
+    )
+
+
+def test_lenguaje_simple_cambia_anglicismos():
+    # Otro visto en vivo: el modelo escribio "Bundle te y galletas" como
+    # titulo, pese a que el prompt no lo mencionaba como ejemplo todavia.
+    assert _lenguaje_simple("Bundle de té y galletas") == "combo de té y galletas"
+
+
+def test_lenguaje_simple_no_toca_texto_ya_simple():
+    texto = "Los sabados vendes el doble; hazlos tu dia de promociones."
+    assert _lenguaje_simple(texto) == texto
