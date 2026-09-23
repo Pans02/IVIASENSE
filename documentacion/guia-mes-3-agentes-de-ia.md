@@ -223,9 +223,110 @@ línea `if insertadas > 0: generar_hallazgos(id_negocio)` al final de
 `codigo/etl/proceso.py`, y la ruta `POST /ia/chat` en `principal.py`. La
 "decisión de arquitectura" fue no construir una pieza nueva para esto.
 
+**¿El orquestador está en el servidor? No — está en análisis.** Es una
+confusión fácil de tener porque el servidor es "la puerta de entrada", pero
+el servidor **nunca decide entre agentes**: solo tiene una ruta de chat
+(`POST /api/negocios/:id/ia/chat`) y siempre reenvía a análisis sin pensarlo
+— no hay ningún `if` de por medio ahí, solo autenticación, cupo, y
+reenvío. Las dos decisiones reales ("¿activo el chatbot o el generador de
+hallazgos?") viven las dos dentro del servicio de análisis (Python):
+`principal.py` (la ruta) y `proceso.py` (la línea `if`).
+
 ---
 
-## 5. Las 9 herramientas del chatbot
+## 5. Cómo se arman los agentes: prompts y cómo hacer cambios
+
+Esta sección es la guía práctica para cuando haya que tocar algo: qué
+archivo abrir, qué variable cambiar, y qué NO hace falta tocar.
+
+### 5.1 Cómo "se crea" un agente (no hay ningún framework de por medio)
+
+No existe una clase `Agente`, ni se "instancia" nada, ni se usa una librería
+como LangChain — un agente acá es, literalmente, **una función de Python**
+que hace tres cosas en orden:
+
+1. Arma una lista de mensajes que empieza con un **prompt de sistema** (un
+   string con instrucciones fijas: quién es, cómo habla, qué no puede
+   hacer).
+2. Le agrega el mensaje del usuario (y, en el chatbot, el historial de la
+   conversación).
+3. Le pasa esa lista a `generar_respuesta()` (`proveedor_ia.py`) — la única
+   función de todo el programa que de verdad manda una petición HTTP a
+   Groq.
+
+```
+chat.py                                    hallazgos.py
+responder(id_negocio, pregunta, historial) generar_hallazgos(id_negocio)
+  mensajes = [                               mensajes = [
+    {system: INSTRUCCIONES_SISTEMA},           {system: INSTRUCCIONES_HALLAZGOS},
+    ...historial,                              {user: indicadores en JSON},
+    {user: pregunta},                        ]
+  ]
+        │                                           │
+        └─────────────────┬─────────────────────────┘
+                           ▼
+              proveedor_ia.generar_respuesta(mensajes, ...)
+              (unico punto de contacto con Groq de todo el programa)
+                           ▼
+                         Groq
+```
+
+Diagrama 5 — Los dos "agentes" son dos funciones de Python distintas que
+arman su propio prompt, pero comparten el mismo camino final hacia Groq.
+
+### 5.2 Dónde está cada prompt
+
+| Agente | Archivo | Variable | Qué define |
+|---|---|---|---|
+| Chatbot | `aplicaciones/analisis/codigo/ia/chat.py` | `INSTRUCCIONES_SISTEMA` | Idioma, tono, qué NO puede hacer (seguridad), cómo usar los montos, y la regla de "nunca Markdown". |
+| Generador de hallazgos | `aplicaciones/analisis/codigo/ia/hallazgos.py` | `INSTRUCCIONES_HALLAZGOS` | Cuántos hallazgos escribir (2-4), largo máximo, y que responda solo JSON. |
+
+Ambas son simples strings de Python (con triple comilla) — **cambiar el
+tono, agregar una regla nueva, o ajustar el idioma es editar ese texto
+directamente**, sin tocar ningún otro archivo ni reiniciar nada especial
+(en Docker se recarga solo). No hay una base de datos de prompts ni un
+panel de administración: el prompt es código versionado en git, como
+cualquier otro texto del programa.
+
+### 5.3 Cómo se comunican las piezas
+
+```
+Navegador          servidor (Node)                  analisis (Python)              Groq
+    │  HTTPS +          │   HTTP interno +               │   HTTPS +
+    │  cookie de sesion │   header X-Token-Servicios     │   header Authorization: Bearer <CLAVE_IA>
+    ├─────────────────► ├───────────────────────────────►├──────────────────────────────────────►
+    │  JSON              │  JSON: {id_negocio, pregunta,  │  JSON: mensajes + herramientas
+    │                    │         historial}             │  (formato "chat completions",
+    │ ◄───────────────── │ ◄───────────────────────────── │  el mismo que usa OpenAI)
+```
+
+El servidor **nunca** habla con Groq directamente (decisión 0002): siempre
+pasa por análisis, que es quien importa la librería `groq` y tiene la
+`CLAVE_IA`. El servidor ni siquiera sabe que existe Groq — solo sabe que
+existe "un servicio de análisis con una ruta `/ia/chat`".
+
+### 5.4 Recetario de cambios comunes
+
+| Quiero cambiar... | Edito... |
+|---|---|
+| El tono, el idioma o las reglas del chatbot | `INSTRUCCIONES_SISTEMA` en `chat.py` |
+| El tono o las reglas del generador de hallazgos | `INSTRUCCIONES_HALLAZGOS` en `hallazgos.py` |
+| Agregar una herramienta nueva al chatbot | `herramientas.py`: sumar su definición JSON Schema a `DEFINICIONES`, escribir su función Python, y registrarla en `_IMPLEMENTACIONES` |
+| Cuándo se disparan los hallazgos automáticos | La línea `if insertadas > 0: ...` en `codigo/etl/proceso.py` |
+| El cupo diario de preguntas por persona | `CUPO_DIARIO_BASE` en `ia.servicio.ts` (servidor) |
+| Cuántos mensajes de memoria se mandan al modelo | `MENSAJES_DE_CONTEXTO` en `ia.servicio.ts` (servidor) |
+| El modelo de Groq usado | `MODELO_POR_DEFECTO` en `proveedor_ia.py` |
+| De proveedor de IA (Groq → otro) | Solo `proveedor_ia.py` — ningún otro archivo sabe qué proveedor hay detrás |
+
+**Por qué conviene mirar esta tabla antes de tocar código:** casi todo
+cambio de comportamiento del chatbot es **editar un string o una
+constante**, no reescribir lógica. Si el cambio que se necesita no está en
+esta lista, probablemente sí implica tocar el flujo real (por ejemplo, una
+herramienta nueva) — ver la sección 6.
+
+---
+
+## 6. Las 9 herramientas del chatbot
 
 Cada herramienta tiene una definición en JSON Schema (lo único que ve el
 modelo) y una función de Python que consulta las vistas SQL ya construidas
@@ -277,7 +378,7 @@ validado por `negocioPropio` en el servidor.
 
 ---
 
-## 6. Memoria real de la conversación
+## 7. Memoria real de la conversación
 
 Sin esto, cada pregunta sería una conversación nueva que no recuerda nada de
 lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
@@ -296,7 +397,7 @@ lo hablado antes. El servidor guarda cada mensaje y le manda al modelo los
     autor: "ia")
 ```
 
-Diagrama 5 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
+Diagrama 6 — Probado en vivo: "¿cuál es mi producto más vendido?" → "Té
 verde" → "¿y cuánto margen deja ese?" resolvió correctamente sin repetir el
 nombre.
 
@@ -312,7 +413,7 @@ volver a abrirla, incluso después de cerrar el navegador.
 
 ---
 
-## 7. Generador automático de hallazgos
+## 8. Generador automático de hallazgos
 
 No es una conversación: se dispara solo, justo después de procesar un
 archivo, mira los indicadores una sola vez, y escribe 2-4 frases para la
@@ -353,7 +454,7 @@ impedir que el usuario vea "tu archivo se procesó correctamente".
 
 ---
 
-## 8. Comparación entre negocios, con privacidad
+## 9. Comparación entre negocios, con privacidad
 
 La novena herramienta del chatbot: compara el margen de un negocio contra
 el promedio de otros negocios de su mismo rubro — nunca contra el dato de
@@ -374,7 +475,7 @@ pregunta:                    por sector, sin exponer                 promedio de
                                     Respuesta al usuario
 ```
 
-Diagrama 6 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
+Diagrama 7 — Probado con la "Tienda de ejemplo" (sola en su rubro hoy):
 respondió correctamente que no hay suficientes negocios para comparar.
 
 **Por qué 5, y por qué no menos:** con solo 2-3 negocios en el grupo, el
@@ -384,7 +485,7 @@ umbral protege la privacidad de todos, no solo la de quien pregunta. Ese
 
 ---
 
-## 9. Seguridad de los agentes
+## 10. Seguridad de los agentes
 
 La regla central: el modelo **nunca puede ejecutar código**. Solo puede
 pedir una de 9 funciones de lectura, con parámetros validados. No existe
@@ -402,9 +503,9 @@ comandos.
 
 ---
 
-## 10. Librerías y comandos nuevos del Mes 3
+## 11. Librerías y comandos nuevos del Mes 3
 
-### 10.1 Servicio de análisis (Python)
+### 11.1 Servicio de análisis (Python)
 
 | Librería | Qué es | Cómo se usa acá |
 |---|---|---|
@@ -418,7 +519,7 @@ pip install "groq>=1.7,<2"
 python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c.models.list().data]"
 ```
 
-### 10.2 Conceptos de IA usados (glosario corto)
+### 11.2 Conceptos de IA usados (glosario corto)
 
 | Término | Qué significa |
 |---|---|
@@ -430,7 +531,7 @@ python -c "from groq import Groq; c=Groq(api_key='...'); [print(m.id) for m in c
 | `response_format: json_object` | Le pide al modelo que su respuesta completa sea JSON válido (usado por el generador de hallazgos, que no conversa). |
 | Rate limit | Límite de peticiones/tokens que impone el proveedor — de ahí sale el cupo diario de 8 preguntas por persona. |
 
-### 10.3 Comandos útiles para probar el Mes 3
+### 11.3 Comandos útiles para probar el Mes 3
 
 ```bash
 # Preguntarle al chatbot directo al servicio de analisis (sin pasar por el servidor)
@@ -454,7 +555,7 @@ docker exec iviasense-servidor sh -c \
 
 ---
 
-## 11. Checklist de cierre del Mes 3
+## 12. Checklist de cierre del Mes 3
 
 **Semana 9 — Base del chatbot y conexión con Groq**
 - [x] Cuenta y API key de Groq configuradas
