@@ -1,13 +1,20 @@
 // Validacion de los datos de las rutas de negocios.
 
 import { z } from "zod";
+import { SECTORES_NEGOCIO } from "@iviasense/tipos";
 
 const textoCorto = z.string().trim().min(1).max(120);
 const opcional = z.string().trim().max(120).optional();
 const anioActual = new Date().getFullYear();
 
+// Lista cerrada (ver SECTORES_NEGOCIO en @iviasense/tipos): un negocio ya
+// guardado con un sector viejo en texto libre (de antes de esta lista) sigue
+// leyendose bien, simplemente no se puede volver a guardar con ese valor
+// salvo que se elija uno de la lista.
+const sectorValido = z.enum(SECTORES_NEGOCIO).optional();
+
 const camposNegocio = {
-  sector: opcional,
+  sector: sectorValido,
   area: opcional,
   tamano: z.enum(["1-5", "6-20", "21-50", "51+"]).optional(),
   region: z.string().trim().max(80).optional(),
@@ -30,7 +37,7 @@ export const esquemaCrearNegocio = z.object({
 export const esquemaActualizarNegocio = z
   .object({
     nombre: textoCorto.optional(),
-    sector: opcional.or(z.null()),
+    sector: z.enum(SECTORES_NEGOCIO).nullable().optional(),
     area: opcional.or(z.null()),
     tamano: z.enum(["1-5", "6-20", "21-50", "51+"]).nullable().optional(),
     region: z.string().trim().max(80).nullable().optional(),

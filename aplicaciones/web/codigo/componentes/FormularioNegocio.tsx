@@ -4,8 +4,21 @@
 import { useState } from "react";
 import type { DatosNegocio, NegocioResumen } from "@iviasense/tipos";
 import { Aviso, Boton, Campo, Selector } from "./Formulario";
-import { MONEDAS, REGIONES_CHILE, TAMANOS_NEGOCIO } from "../utilidades/chile";
+import {
+  COMUNAS_POR_REGION,
+  MONEDAS,
+  REGIONES_CHILE,
+  RUBROS_NEGOCIO,
+  SECTORES_NEGOCIO,
+  TAMANOS_NEGOCIO,
+} from "../utilidades/chile";
 import { useT } from "../i18n/contexto";
+
+const OTRO_RUBRO = "Otro";
+
+function esRegionValida(v: string): v is (typeof REGIONES_CHILE)[number] {
+  return (REGIONES_CHILE as readonly string[]).includes(v);
+}
 
 type Campos = {
   nombre: string;
@@ -46,12 +59,20 @@ export function FormularioNegocio({
 }) {
   const t = useT();
   const [f, setF] = useState<Campos>(desde(inicial));
+  const [rubroLibre, setRubroLibre] = useState(() => {
+    const areaInicial = inicial?.area ?? "";
+    return areaInicial !== "" && !(RUBROS_NEGOCIO as readonly string[]).includes(areaInicial);
+  });
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const anioActual = new Date().getFullYear();
 
   const set = (k: keyof Campos) => (v: string) =>
     setF((p) => ({ ...p, [k]: v }));
+
+  const comunasDisponibles: string[] = esRegionValida(f.region)
+    ? COMUNAS_POR_REGION[f.region]
+    : [];
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -92,18 +113,49 @@ export function FormularioNegocio({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo
+        <Selector
           etiqueta={t.negocios.campoSector}
-          placeholder={t.negocios.campoSectorEj}
           value={f.sector}
           onChange={(e) => set("sector")(e.target.value)}
-        />
-        <Campo
-          etiqueta={t.negocios.campoRubro}
-          placeholder={t.negocios.campoRubroEj}
-          value={f.area}
-          onChange={(e) => set("area")(e.target.value)}
-        />
+        >
+          <option value="">{t.negocios.sinEspecificar}</option>
+          {SECTORES_NEGOCIO.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </Selector>
+        <div className="flex flex-col gap-2">
+          <Selector
+            etiqueta={t.negocios.campoRubro}
+            value={rubroLibre ? OTRO_RUBRO : f.area}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === OTRO_RUBRO) {
+                setRubroLibre(true);
+                set("area")("");
+              } else {
+                setRubroLibre(false);
+                set("area")(v);
+              }
+            }}
+          >
+            <option value="">{t.negocios.sinEspecificar}</option>
+            {RUBROS_NEGOCIO.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </Selector>
+          {rubroLibre && (
+            <Campo
+              etiqueta={t.negocios.campoRubroLibre}
+              placeholder={t.negocios.campoRubroEj}
+              value={f.area}
+              onChange={(e) => set("area")(e.target.value)}
+            />
+          )}
+        </div>
         <Selector
           etiqueta={t.negocios.campoTamano}
           value={f.tamano}
@@ -128,7 +180,10 @@ export function FormularioNegocio({
         <Selector
           etiqueta={t.negocios.campoRegion}
           value={f.region}
-          onChange={(e) => set("region")(e.target.value)}
+          onChange={(e) => {
+            set("region")(e.target.value);
+            set("comuna")("");
+          }}
         >
           <option value="">{t.negocios.sinEspecificar}</option>
           {REGIONES_CHILE.map((r) => (
@@ -137,12 +192,23 @@ export function FormularioNegocio({
             </option>
           ))}
         </Selector>
-        <Campo
+        <Selector
           etiqueta={t.negocios.campoComuna}
-          placeholder={t.negocios.campoComunaEj}
           value={f.comuna}
           onChange={(e) => set("comuna")(e.target.value)}
-        />
+          disabled={comunasDisponibles.length === 0}
+        >
+          <option value="">
+            {comunasDisponibles.length === 0
+              ? t.negocios.eligeRegionPrimero
+              : t.negocios.sinEspecificar}
+          </option>
+          {comunasDisponibles.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Selector>
         <Selector
           etiqueta={t.negocios.campoMoneda}
           value={f.moneda}
