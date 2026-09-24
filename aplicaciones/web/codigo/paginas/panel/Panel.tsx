@@ -21,9 +21,11 @@ import {
   CircleAlert,
   FileSpreadsheet,
   Info,
+  Lightbulb,
   PackageX,
   PieChart as PieChartIcono,
   Settings2,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -31,6 +33,7 @@ import {
 } from "lucide-react";
 import type {
   Concentracion,
+  Hallazgo,
   ImportacionResumen,
   ProductoEstancado,
   ProductoIndicador,
@@ -44,6 +47,7 @@ import type {
 import { useSesion } from "../../contexto/SesionContexto";
 import { useT } from "../../i18n/contexto";
 import { pedir } from "../../utilidades/cliente-api";
+import { AyudaGrafico } from "../../componentes/AyudaGrafico";
 import {
   fechaHaceDias,
   formatoCompacto,
@@ -143,6 +147,69 @@ function Delta({
       {Math.abs(v).toFixed(0)}%
     </span>
   );
+}
+
+function TarjetasHallazgos({
+  items,
+}: {
+  items: readonly { titulo: string; texto: string }[];
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {items.map((h) => (
+        <div key={h.titulo} className="tarjeta p-4">
+          <div className="flex items-center gap-2">
+            <Sparkles
+              className="size-4 text-[var(--acento)]"
+              strokeWidth={1.75}
+            />
+            <span className="font-semibold">{h.titulo}</span>
+          </div>
+          <p className="mt-1.5 text-[0.9rem] text-[var(--texto-tenue)]">
+            {h.texto}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Hallazgos reales, generados por el generador automatico (Semana 11):
+ * se disparo solo al procesar un archivo, nadie le pregunto nada. Vive en
+ * el panel (Semana 17): es "la respuesta en concreto", no algo que haya que
+ * ir a buscar a otra pestana. */
+function HallazgosReales({ idNegocio }: { idNegocio: string }) {
+  const t = useT();
+  const [hallazgos, setHallazgos] = useState<Hallazgo[] | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    setHallazgos(null);
+    pedir<Hallazgo[]>(`/negocios/${idNegocio}/ia/hallazgos`)
+      .then((h) => vigente && setHallazgos(h))
+      .catch(() => vigente && setHallazgos([]));
+    return () => {
+      vigente = false;
+    };
+  }, [idNegocio]);
+
+  if (hallazgos === null) {
+    return (
+      <p className="py-6 text-center text-[0.9rem] text-[var(--texto-tenue)]">
+        {t.asistente.hallazgosCargando}
+      </p>
+    );
+  }
+
+  if (hallazgos.length === 0) {
+    return (
+      <p className="py-6 text-center text-[0.9rem] text-[var(--texto-tenue)]">
+        {t.asistente.hallazgosVacio}
+      </p>
+    );
+  }
+
+  return <TarjetasHallazgos items={hallazgos} />;
 }
 
 export function Panel() {
@@ -482,6 +549,30 @@ export function Panel() {
             </div>
           </div>
 
+          {/* hallazgos y predicciones: la respuesta en concreto, no una pestana aparte (Semana 17) */}
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-[0.9rem] font-semibold">
+                  <Lightbulb className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
+                  {t.asistente.pestanaHallazgos}
+                </h2>
+                <span className="chip chip-acento">{t.asistente.generadoAutomaticamente}</span>
+              </div>
+              <HallazgosReales idNegocio={negocioActivo.id} />
+            </div>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-1.5 text-[0.9rem] font-semibold">
+                  <TrendingUp className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
+                  {t.asistente.pestanaPredicciones}
+                </h2>
+                <span className="chip chip-acento">{t.asistente.datosDesdeMes3}</span>
+              </div>
+              <TarjetasHallazgos items={t.asistente.predicciones} />
+            </div>
+          </div>
+
           {/* alertas: lectura simple y humana de los indicadores */}
           <div className="flex flex-col gap-2">
             {resumen!.margenPorcentaje < 0 && (
@@ -553,9 +644,10 @@ export function Panel() {
           <div className="grid gap-3 lg:grid-cols-3">
             <div className="tarjeta p-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[0.8rem] font-semibold">
+                <div className="flex items-center gap-1.5 text-[0.8rem] font-semibold">
                   {vistaTendencia === "mes" ? t.panel.ingresosPorMes : t.panel.ingresosPorSemana}
-                </p>
+                  <AyudaGrafico titulo={t.panel.ayudaTendenciaTitulo} texto={t.panel.ayudaTendenciaTexto} />
+                </div>
                 <div className="flex gap-1 rounded-md bg-[var(--superficie-2)] p-0.5 text-[0.7rem]">
                   <button
                     type="button"
@@ -635,7 +727,10 @@ export function Panel() {
             </div>
 
             <div className="tarjeta p-4">
-              <p className="mb-2 text-[0.8rem] font-semibold">{t.panel.concentracionTitulo}</p>
+              <div className="mb-2 flex items-center gap-1.5 text-[0.8rem] font-semibold">
+                {t.panel.concentracionTitulo}
+                <AyudaGrafico titulo={t.panel.ayudaConcentracionTitulo} texto={t.panel.ayudaConcentracionTexto} />
+              </div>
               {datosDonut.length === 0 ? (
                 <p className="py-8 text-center text-[0.8rem] text-[var(--texto-tenue)]">
                   {t.panel.sinProductos}
@@ -689,7 +784,10 @@ export function Panel() {
             </div>
 
             <div className="tarjeta p-4">
-              <p className="mb-2 text-[0.8rem] font-semibold">{t.panel.ingresosPorDiaSemana}</p>
+              <div className="mb-2 flex items-center gap-1.5 text-[0.8rem] font-semibold">
+                {t.panel.ingresosPorDiaSemana}
+                <AyudaGrafico titulo={t.panel.ayudaDiaSemanaTitulo} texto={t.panel.ayudaDiaSemanaTexto} />
+              </div>
               <div className="h-40 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={datosDiaSemana} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
@@ -737,7 +835,10 @@ export function Panel() {
           {/* productos */}
           <div className="tarjeta p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-[0.85rem] font-semibold">{t.panel.productosTitulo}</p>
+              <div className="flex items-center gap-1.5 text-[0.85rem] font-semibold">
+                {t.panel.productosTitulo}
+                <AyudaGrafico titulo={t.panel.ayudaProductosTitulo} texto={t.panel.ayudaProductosTexto} />
+              </div>
               <div className="flex gap-1.5">
                 <button
                   type="button"
@@ -797,9 +898,18 @@ export function Panel() {
             )}
           </div>
 
-          {/* sucursal / medio de pago: opcionales, solo si el archivo trajo esa columna */}
+          {/* sucursal / medio de pago: opcionales (solo si el archivo trajo esa columna),
+              y de todos modos secundarias frente a lo de arriba - plegadas por defecto. */}
           {(ventasPorSucursal.length > 0 || ventasPorMedioPago.length > 0) && (
-            <div className="grid gap-3 lg:grid-cols-2">
+            <details className="tarjeta group p-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[0.85rem] font-medium text-[var(--texto-tenue)]">
+                {t.panel.verMasDetalle}
+                <ChevronDown
+                  className="size-4 shrink-0 transition-transform group-open:rotate-180"
+                  strokeWidth={2}
+                />
+              </summary>
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
               {ventasPorSucursal.length > 0 && (
                 <div className="tarjeta p-4">
                   <p className="mb-3 text-[0.85rem] font-semibold">{t.panel.sucursalTitulo}</p>
@@ -872,6 +982,7 @@ export function Panel() {
                 </div>
               )}
             </div>
+            </details>
           )}
         </>
       )}

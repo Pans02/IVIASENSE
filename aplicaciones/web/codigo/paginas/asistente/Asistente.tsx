@@ -1,25 +1,12 @@
-// Modulo del asistente. Es un apartado del menu (no un chat emergente) y
-// reune todo lo que produce la IA sobre el negocio:
-//   - Hallazgos   : lo que encuentra en tus datos (Semana 11: automatico).
-//   - Predicciones: como podrian ir las ventas y escenarios "que pasaria si"
-//                   (Mes 4).
-//   - Conversacion: preguntas en lenguaje normal (Mes 3, Semana 9-10: real).
+// Modulo del asistente: solo el chat (Mes 3, Semana 9-10). Los hallazgos
+// automaticos y las predicciones son contenido del panel/dashboard, no de la
+// conversacion - se mudaron a Panel.tsx en la Semana 17 del rediseno.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Lightbulb,
-  MessageSquareText,
-  Plus,
-  Send,
-  Sparkles,
-  TrendingUp,
-  X,
-} from "lucide-react";
+import { ArrowRight, Plus, Send, Sparkles, X } from "lucide-react";
 import type {
   EstadoCupoIa,
-  Hallazgo,
   MensajeChat,
   ResumenConversacion,
   RespuestaChatIa,
@@ -28,37 +15,6 @@ import { useSesion } from "../../contexto/SesionContexto";
 import { useT } from "../../i18n/contexto";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 import { useNotificaciones } from "../../componentes/Notificaciones";
-
-type Pestana = "hallazgos" | "predicciones" | "conversacion";
-
-function Aviso({ texto }: { texto: string }) {
-  return <span className="chip chip-acento">{texto}</span>;
-}
-
-function Tarjetas({
-  items,
-}: {
-  items: readonly { titulo: string; texto: string }[];
-}) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {items.map((h) => (
-        <div key={h.titulo} className="tarjeta p-4">
-          <div className="flex items-center gap-2">
-            <Sparkles
-              className="size-4 text-[var(--acento)]"
-              strokeWidth={1.75}
-            />
-            <span className="font-semibold">{h.titulo}</span>
-          </div>
-          <p className="mt-1.5 text-[0.9rem] text-[var(--texto-tenue)]">
-            {h.texto}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 /** Burbuja de un mensaje, con el mismo estilo que ya tenia la maqueta. */
 function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
@@ -373,52 +329,9 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
   );
 }
 
-/** Hallazgos reales, generados por el generador automatico (Semana 11):
- * se disparo solo al procesar un archivo, nadie le pregunto nada. */
-function HallazgosReales({ idNegocio }: { idNegocio: string }) {
-  const t = useT();
-  const [hallazgos, setHallazgos] = useState<Hallazgo[] | null>(null);
-
-  useEffect(() => {
-    let vigente = true;
-    setHallazgos(null);
-    pedir<Hallazgo[]>(`/negocios/${idNegocio}/ia/hallazgos`)
-      .then((h) => vigente && setHallazgos(h))
-      .catch(() => vigente && setHallazgos([]));
-    return () => {
-      vigente = false;
-    };
-  }, [idNegocio]);
-
-  if (hallazgos === null) {
-    return (
-      <p className="py-6 text-center text-[0.9rem] text-[var(--texto-tenue)]">
-        {t.asistente.hallazgosCargando}
-      </p>
-    );
-  }
-
-  if (hallazgos.length === 0) {
-    return (
-      <p className="py-6 text-center text-[0.9rem] text-[var(--texto-tenue)]">
-        {t.asistente.hallazgosVacio}
-      </p>
-    );
-  }
-
-  return <Tarjetas items={hallazgos} />;
-}
-
 export function Asistente() {
   const { negocioActivo, negocios, elegirNegocio } = useSesion();
   const t = useT();
-  const [pestana, setPestana] = useState<Pestana>("hallazgos");
-
-  const PESTANAS: { id: Pestana; texto: string; icono: typeof Lightbulb }[] = [
-    { id: "hallazgos", texto: t.asistente.pestanaHallazgos, icono: Lightbulb },
-    { id: "predicciones", texto: t.asistente.pestanaPredicciones, icono: TrendingUp },
-    { id: "conversacion", texto: t.asistente.pestanaConversacion, icono: MessageSquareText },
-  ];
 
   if (negocios.length === 0) {
     return (
@@ -472,49 +385,7 @@ export function Asistente() {
         </p>
       </div>
 
-      <div className="flex gap-1 rounded-lg border border-[var(--borde)] bg-[var(--superficie)] p-1">
-        {PESTANAS.map((pes) => (
-          <button
-            key={pes.id}
-            type="button"
-            onClick={() => setPestana(pes.id)}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[0.85rem] font-semibold transition-colors ${
-              pestana === pes.id
-                ? "bg-[var(--acento-suave)] text-[var(--acento-fuerte)]"
-                : "text-[var(--texto-tenue)] hover:bg-[var(--superficie-2)]"
-            }`}
-          >
-            <pes.icono className="size-4" strokeWidth={1.75} />
-            {pes.texto}
-          </button>
-        ))}
-      </div>
-
-      {pestana === "hallazgos" && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-              {t.asistente.hallazgosDescripcion}
-            </p>
-            <Aviso texto={t.asistente.generadoAutomaticamente} />
-          </div>
-          <HallazgosReales idNegocio={negocioActivo.id} />
-        </div>
-      )}
-
-      {pestana === "predicciones" && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-              {t.asistente.prediccionesDescripcion}
-            </p>
-            <Aviso texto={t.asistente.datosDesdeMes3} />
-          </div>
-          <Tarjetas items={t.asistente.predicciones} />
-        </div>
-      )}
-
-      {pestana === "conversacion" && <Conversacion idNegocio={negocioActivo.id} />}
+      <Conversacion idNegocio={negocioActivo.id} />
 
       <div className="flex flex-col gap-1">
         <p className="text-xs text-[var(--texto-debil)]">{t.asistente.piePagina}</p>

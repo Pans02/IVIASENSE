@@ -290,6 +290,15 @@ export const en: Traducciones = {
     columnaSucursal: "Branch",
     columnaMedioPago: "Payment method",
     columnaVentas: "Sales",
+    verMasDetalle: "See more detail",
+    ayudaTendenciaTitulo: "How to read this chart",
+    ayudaTendenciaTexto: "Adds up your revenue by month or by week, to see whether your business is growing or shrinking over time.",
+    ayudaConcentracionTitulo: "How to read this chart",
+    ayudaConcentracionTexto: "Shows which products generate most of your revenue. A donut heavily concentrated in a few colors means you depend a lot on those products.",
+    ayudaDiaSemanaTitulo: "How to read this chart",
+    ayudaDiaSemanaTexto: "Adds up your revenue by the day of the week the sale happened, so you know which days to stock up on inventory or staff.",
+    ayudaProductosTitulo: "How to read this table",
+    ayudaProductosTexto: "Margin is that product's total profit over the period; profit per unit is how much each individual sale leaves, regardless of how much sold in total.",
   },
 
   cuenta: {
@@ -345,8 +354,8 @@ export const en: Traducciones = {
 
   asistente: {
     titulo: "Assistant",
-    subtitulo1: "The analysis of",
-    subtitulo2: "its predictions and a chat to ask questions in plain language. All in one place.",
+    subtitulo1: "Ask anything about",
+    subtitulo2: "in plain language. Automatic findings and predictions live in the dashboard.",
     tuNegocio: "your business",
     pestanaHallazgos: "Insights",
     pestanaPredicciones: "Predictions",

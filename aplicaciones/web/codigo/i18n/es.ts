@@ -287,6 +287,15 @@ export const es = {
     columnaSucursal: "Sucursal",
     columnaMedioPago: "Medio de pago",
     columnaVentas: "Ventas",
+    verMasDetalle: "Ver mas detalle",
+    ayudaTendenciaTitulo: "Como leer este grafico",
+    ayudaTendenciaTexto: "Suma tus ingresos por mes o por semana, para ver si tu negocio va creciendo o cayendo con el tiempo.",
+    ayudaConcentracionTitulo: "Como leer este grafico",
+    ayudaConcentracionTexto: "Muestra que productos generan la mayor parte de tus ingresos. Una torta muy concentrada en pocos colores significa que dependes mucho de esos productos.",
+    ayudaDiaSemanaTitulo: "Como leer este grafico",
+    ayudaDiaSemanaTexto: "Suma tus ingresos segun el dia de la semana en que ocurrio la venta, para saber que dias conviene reforzar stock o personal.",
+    ayudaProductosTitulo: "Como leer esta tabla",
+    ayudaProductosTexto: "El margen es la ganancia total de ese producto en el periodo; la ganancia por unidad es cuanto deja cada venta individual, sin importar cuanto se vendio en total.",
   },
 
   cuenta: {
@@ -342,8 +351,8 @@ export const es = {
 
   asistente: {
     titulo: "Asistente",
-    subtitulo1: "El analisis de",
-    subtitulo2: "sus predicciones y un chat para preguntar en lenguaje normal. Todo en un mismo lugar.",
+    subtitulo1: "Pregunta lo que quieras sobre",
+    subtitulo2: "en lenguaje normal. Los hallazgos y predicciones automaticos estan en el panel.",
     tuNegocio: "tu negocio",
     pestanaHallazgos: "Hallazgos",
     pestanaPredicciones: "Predicciones",
