@@ -175,6 +175,14 @@ export const es = {
     },
   },
 
+  archivosNegocio: {
+    titulo: (nombre: string) => `Archivos de ${nombre}`,
+    subtitulo: "Todos los archivos que subiste a este negocio.",
+    sinArchivos: "Todavia no subiste ningun archivo.",
+    subirPrimero: "Subir tu primer archivo",
+    subirOtro: "Subir otro archivo",
+  },
+
   importar: {
     subirDatosTitulo: (nombre: string) => `Subir datos de ${nombre}`,
     subtitulo: "Un archivo de ventas en Excel (.xlsx, .xls) o CSV. Detectamos las columnas automaticamente.",

@@ -178,6 +178,14 @@ export const en: Traducciones = {
     },
   },
 
+  archivosNegocio: {
+    titulo: (nombre: string) => `Files for ${nombre}`,
+    subtitulo: "All the files you've uploaded to this business.",
+    sinArchivos: "You haven't uploaded any file yet.",
+    subirPrimero: "Upload your first file",
+    subirOtro: "Upload another file",
+  },
+
   importar: {
     subirDatosTitulo: (nombre: string) => `Upload data for ${nombre}`,
     subtitulo: "A sales file in Excel (.xlsx, .xls) or CSV. We detect the columns automatically.",

@@ -16,9 +16,7 @@ import {
 } from "recharts";
 import {
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
-  CircleAlert,
   FileSpreadsheet,
   Info,
   Lightbulb,
@@ -987,52 +985,16 @@ export function Panel() {
         </>
       )}
 
-      {/* datos tecnicos de las cargas: secundario, plegado */}
+      {/* archivos subidos: pagina propia (Semana 17), no una lista plegada aca */}
       {importaciones.length > 0 && (
-        <details className="tarjeta group p-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-[0.85rem] font-medium text-[var(--texto-tenue)]">
-            {t.panel.verArchivosSubidos(importaciones.length)}
-            <ChevronDown
-              className="size-4 shrink-0 transition-transform group-open:rotate-180"
-              strokeWidth={2}
-            />
-          </summary>
-          <div className="mt-3 overflow-hidden rounded-xl border border-[var(--borde)]">
-            {importaciones.map((i, idx) => (
-              <Link
-                key={i.id}
-                to={`/negocios/${negocioActivo.id}/importaciones/${i.id}`}
-                className={`flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-[var(--superficie-2)] ${
-                  idx > 0 ? "border-t border-[var(--borde)]" : ""
-                }`}
-              >
-                {i.estado === "completado" ? (
-                  <CheckCircle2
-                    className="size-4 shrink-0 text-[var(--positivo)]"
-                    strokeWidth={1.75}
-                  />
-                ) : i.estado === "error" ? (
-                  <CircleAlert
-                    className="size-4 shrink-0 text-[var(--negativo)]"
-                    strokeWidth={1.75}
-                  />
-                ) : (
-                  <span className="size-4" />
-                )}
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {i.archivo}
-                </span>
-                <span className="shrink-0 text-[0.8rem] text-[var(--texto-debil)]">
-                  {t.panel.filas(i.registrosTotales)}
-                </span>
-                <ArrowRight
-                  className="size-4 shrink-0 text-[var(--texto-debil)]"
-                  strokeWidth={1.75}
-                />
-              </Link>
-            ))}
-          </div>
-        </details>
+        <Link
+          to={`/negocios/${negocioActivo.id}/archivos`}
+          className="tarjeta flex items-center gap-3 p-4 text-[0.85rem] font-medium text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)]"
+        >
+          <FileSpreadsheet className="size-4 shrink-0" strokeWidth={1.75} />
+          <span className="flex-1">{t.panel.verArchivosSubidos(importaciones.length)}</span>
+          <ArrowRight className="size-4 shrink-0" strokeWidth={1.75} />
+        </Link>
       )}
     </section>
   );

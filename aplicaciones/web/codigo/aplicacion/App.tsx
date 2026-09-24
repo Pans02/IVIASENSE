@@ -4,6 +4,7 @@ import { IniciarSesion } from "../paginas/acceso/IniciarSesion";
 import { Registro } from "../paginas/acceso/Registro";
 import { ListaNegocios } from "../paginas/negocios/ListaNegocios";
 import { ConfigNegocio } from "../paginas/negocios/ConfigNegocio";
+import { ArchivosNegocio } from "../paginas/negocios/ArchivosNegocio";
 import { Panel } from "../paginas/panel/Panel";
 import { Importar } from "../paginas/importar/Importar";
 import { ResultadoImportacion } from "../paginas/importar/ResultadoImportacion";
@@ -28,6 +29,7 @@ export function App() {
         <Route element={<Disposicion />}>
           <Route path="/negocios" element={<ListaNegocios />} />
           <Route path="/negocios/:idNegocio" element={<ConfigNegocio />} />
+          <Route path="/negocios/:idNegocio/archivos" element={<ArchivosNegocio />} />
           <Route path="/panel" element={<Panel />} />
           <Route path="/importar" element={<Importar />} />
           <Route

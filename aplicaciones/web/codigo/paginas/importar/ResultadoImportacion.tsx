@@ -127,8 +127,8 @@ export function ResultadoImportacion() {
   const ok = imp.estado === "completado";
 
   return (
-    <section className="mx-auto flex max-w-[42rem] flex-col gap-5">
-      <div>
+    <section className="mx-auto flex w-full max-w-[64rem] flex-col gap-5">
+      <div className="mx-auto w-full max-w-[42rem]">
         <Link
           to="/panel"
           className="inline-flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-debil)] transition-colors hover:text-[var(--texto)]"
@@ -146,7 +146,7 @@ export function ResultadoImportacion() {
 
       {/* estado del archivo */}
       <div
-        className={`tarjeta flex items-start gap-3 p-4 ${
+        className={`tarjeta mx-auto flex w-full max-w-[42rem] items-start gap-3 p-4 ${
           ok ? "" : "border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))]"
         }`}
       >
@@ -178,7 +178,7 @@ export function ResultadoImportacion() {
       </div>
 
       {ok && !imp.procesado && (
-        <div className="tarjeta flex flex-col gap-3 p-4">
+        <div className="tarjeta mx-auto flex w-full max-w-[42rem] flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[0.9rem] text-[var(--texto-tenue)]">
               {t.resultadoImportacion.faltaPaso}
@@ -232,7 +232,7 @@ export function ResultadoImportacion() {
 
       {/* lo importante: en palabras simples, que gano el negocio con esto */}
       {imp.procesado && (
-        <div className="tarjeta border-[var(--acento)] p-5 shadow-[var(--sombra-2)]">
+        <div className="tarjeta mx-auto w-full max-w-[42rem] border-[var(--acento)] p-5 shadow-[var(--sombra-2)]">
           <p className="text-[1.02rem] leading-relaxed">
             <b className="text-[var(--positivo)]">
               {t.resultadoImportacion.seCargaronVentas(
@@ -251,9 +251,11 @@ export function ResultadoImportacion() {
         </div>
       )}
 
-      {/* datos tecnicos del archivo: secundario, plegado */}
+      {/* datos tecnicos del archivo: secundario, plegado - a lo ancho, no
+          encajonado en los 42rem del resto (una tabla con muchas columnas
+          necesita el espacio, Semana 17 del rediseno) */}
       {(imp.columnas.length > 0 || imp.muestra.length > 0) && (
-        <details className="tarjeta group p-4">
+        <details className="tarjeta group w-full p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between text-[0.85rem] font-medium text-[var(--texto-tenue)]">
             {t.resultadoImportacion.verDatosOriginales}
             <ChevronDown
@@ -355,13 +357,13 @@ export function ResultadoImportacion() {
 
       <Link
         to="/importar"
-        className="boton boton-fantasma w-fit text-[0.85rem]"
+        className="boton boton-fantasma mx-auto w-fit max-w-[42rem] text-[0.85rem]"
       >
         {t.resultadoImportacion.subirOtroArchivo}
       </Link>
 
       {/* borrado permanente: archivo y, si estaba procesado, sus ventas */}
-      <div className="tarjeta border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))] p-5">
+      <div className="tarjeta mx-auto w-full max-w-[42rem] border-[color-mix(in_srgb,var(--negativo)_35%,var(--borde))] p-5">
         <h2 className="text-[1rem] font-semibold">{t.resultadoImportacion.eliminarEsteArchivo}</h2>
         <p className="mt-1 text-[0.85rem] text-[var(--texto-tenue)]">
           {imp.procesado
