@@ -273,12 +273,17 @@ export interface MensajeChat {
 
 /** Una conversacion (chat) con el asistente. Puede haber varias por
  * negocio, como distintos chats de Claude/ChatGPT — no un unico hilo de
- * por vida. El titulo se genera solo del inicio de la primera pregunta. */
+ * por vida. El titulo se genera solo del inicio de la primera pregunta.
+ * `idNegocio`/`nombreNegocio` (Semana 17 del rediseno): la barra lateral del
+ * asistente lista las conversaciones de TODOS los negocios del usuario, asi
+ * que cada una necesita decir a cual pertenece. */
 export interface ResumenConversacion {
   id: string;
   titulo: string | null;
   fechaCreacion: string;
   fechaUltimoMensaje: string | null;
+  idNegocio: string;
+  nombreNegocio: string;
 }
 
 /** Cuantas preguntas de IA lleva usadas hoy un usuario, del cupo diario

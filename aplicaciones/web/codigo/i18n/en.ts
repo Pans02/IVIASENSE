@@ -354,9 +354,12 @@ export const en: Traducciones = {
 
   asistente: {
     titulo: "Assistant",
-    subtitulo1: "Ask anything about",
-    subtitulo2: "in plain language. Automatic findings and predictions live in the dashboard.",
-    tuNegocio: "your business",
+    subtituloGeneral: "Ask anything about any of your businesses, in plain language. Automatic findings and predictions live in the dashboard.",
+    conversaciones: "Conversations",
+    colapsarBarra: "Collapse sidebar",
+    expandirBarra: "Expand sidebar",
+    elegirNegocioChat: "Which business do you want to ask about?",
+    sinConversacionesAun: "You don't have any conversations yet. Create one to get started.",
     pestanaHallazgos: "Insights",
     pestanaPredicciones: "Predictions",
     pestanaConversacion: "Conversation",

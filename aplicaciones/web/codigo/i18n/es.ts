@@ -351,9 +351,12 @@ export const es = {
 
   asistente: {
     titulo: "Asistente",
-    subtitulo1: "Pregunta lo que quieras sobre",
-    subtitulo2: "en lenguaje normal. Los hallazgos y predicciones automaticos estan en el panel.",
-    tuNegocio: "tu negocio",
+    subtituloGeneral: "Pregunta lo que quieras sobre cualquiera de tus negocios, en lenguaje normal. Los hallazgos y predicciones automaticos estan en el panel.",
+    conversaciones: "Conversaciones",
+    colapsarBarra: "Colapsar barra lateral",
+    expandirBarra: "Expandir barra lateral",
+    elegirNegocioChat: "¿Sobre que negocio quieres preguntar?",
+    sinConversacionesAun: "Todavia no tienes conversaciones. Crea una para empezar.",
     pestanaHallazgos: "Hallazgos",
     pestanaPredicciones: "Predicciones",
     pestanaConversacion: "Conversacion",

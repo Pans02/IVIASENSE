@@ -1,13 +1,28 @@
 // Modulo del asistente: solo el chat (Mes 3, Semana 9-10). Los hallazgos
 // automaticos y las predicciones son contenido del panel/dashboard, no de la
-// conversacion - se mudaron a Panel.tsx en la Semana 17 del rediseno.
+// conversacion - se mudaron a Panel.tsx en la Semana 17 del rediseno, que
+// tambien le dio a esta pagina una barra lateral de conversaciones al estilo
+// ChatGPT (antes eran pestañas de texto arriba del chat, una por negocio).
+// Cada conversacion queda ligada a UN negocio elegido al crearla, no al que
+// este activo en la barra superior - por eso esta pagina ya no depende de
+// "negocioActivo" para funcionar, solo de tener al menos un negocio.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Plus, Send, Sparkles, X } from "lucide-react";
+import {
+  ChevronsLeft,
+  ChevronsRight,
+  MessageSquare,
+  Plus,
+  Send,
+  Sparkles,
+  Store,
+  Trash2,
+} from "lucide-react";
 import type {
   EstadoCupoIa,
   MensajeChat,
+  NegocioResumen,
   ResumenConversacion,
   RespuestaChatIa,
 } from "@iviasense/tipos";
@@ -15,6 +30,34 @@ import { useSesion } from "../../contexto/SesionContexto";
 import { useT } from "../../i18n/contexto";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 import { useNotificaciones } from "../../componentes/Notificaciones";
+
+// Un color estable por negocio (no aleatorio: el mismo negocio siempre pinta
+// igual, para reconocerlo de un vistazo en la barra lateral).
+const COLORES_NEGOCIO = [
+  "var(--grafico-1)",
+  "var(--grafico-2)",
+  "var(--grafico-3)",
+  "var(--grafico-4)",
+  "var(--grafico-5)",
+];
+
+function colorDeNegocio(idNegocio: string): string {
+  let hash = 0;
+  for (let i = 0; i < idNegocio.length; i++) {
+    hash = (hash * 31 + idNegocio.charCodeAt(i)) >>> 0;
+  }
+  return COLORES_NEGOCIO[hash % COLORES_NEGOCIO.length]!;
+}
+
+/** Nombre para mostrar de una conversacion: su titulo (el inicio de la
+ * primera pregunta) si ya tiene uno, o un rotulo generico mientras esta
+ * vacia. */
+function nombreConversacion(
+  c: ResumenConversacion,
+  t: ReturnType<typeof useT>,
+): string {
+  return c.titulo?.trim() || t.asistente.conversacionSinTitulo;
+}
 
 /** Burbuja de un mensaje, con el mismo estilo que ya tenia la maqueta. */
 function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
@@ -39,72 +82,101 @@ function idLocal(): string {
   return `local-${contadorLocal}`;
 }
 
-/** Nombre para mostrar de una conversacion: su titulo (el inicio de la
- * primera pregunta) si ya tiene uno, o un rotulo generico mientras esta
- * vacia. */
-function nombreConversacion(
-  c: ResumenConversacion,
-  t: ReturnType<typeof useT>,
-): string {
-  return c.titulo?.trim() || t.asistente.conversacionSinTitulo;
+/** Lista de negocios para elegir a cual va a pertenecer una conversacion
+ * nueva. Solo se muestra si hay mas de un negocio - con uno solo no hay
+ * nada que elegir. */
+function SelectorNegocioChat({
+  negocios,
+  onElegir,
+}: {
+  negocios: NegocioResumen[];
+  onElegir: (idNegocio: string) => void;
+}) {
+  const t = useT();
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+      <p className="text-[0.95rem] font-medium text-[var(--oscuro-texto)]">
+        {t.asistente.elegirNegocioChat}
+      </p>
+      <div className="flex w-full max-w-sm flex-col gap-2">
+        {negocios.map((n) => (
+          <button
+            key={n.id}
+            type="button"
+            onClick={() => onElegir(n.id)}
+            className="flex items-center gap-2.5 rounded-xl border border-[var(--oscuro-borde)] px-4 py-3 text-left text-[0.88rem] text-[var(--oscuro-texto)] transition-colors hover:border-[var(--oscuro-acento)] hover:bg-[var(--oscuro-2)]"
+          >
+            <span
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ background: colorDeNegocio(n.id) }}
+            />
+            {n.nombre}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-function Conversacion({ idNegocio }: { idNegocio: string }) {
+export function Asistente() {
+  const { negocios } = useSesion();
   const t = useT();
   const { notificar } = useNotificaciones();
+
   const [conversaciones, setConversaciones] = useState<ResumenConversacion[]>([]);
   const [idActiva, setIdActiva] = useState<string | null>(null);
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [cupo, setCupo] = useState<EstadoCupoIa | null>(null);
-  const [cargando, setCargando] = useState(true);
+  const [cargandoLista, setCargandoLista] = useState(true);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [texto, setTexto] = useState("");
+  const [eligiendoNegocio, setEligiendoNegocio] = useState(false);
+  const [barraAbierta, setBarraAbierta] = useState(true);
   const finRef = useRef<HTMLDivElement>(null);
 
-  const cargarHistorial = useCallback(
-    async (idConversacion: string) => {
-      try {
-        setMensajes(
-          await pedir<MensajeChat[]>(
-            `/negocios/${idNegocio}/ia/conversaciones/${idConversacion}`,
-          ),
-        );
-      } catch {
-        setMensajes([]);
-      }
-    },
-    [idNegocio],
-  );
+  const activa = conversaciones.find((c) => c.id === idActiva) ?? null;
 
-  const cargar = useCallback(async () => {
-    setCargando(true);
+  const cargarHistorial = useCallback(async (conv: ResumenConversacion) => {
+    setCargandoHistorial(true);
     try {
-      const [lista, estadoCupo] = await Promise.all([
-        pedir<ResumenConversacion[]>(`/negocios/${idNegocio}/ia/conversaciones`),
-        pedir<EstadoCupoIa>(`/negocios/${idNegocio}/ia/cupo`),
-      ]);
+      setMensajes(
+        await pedir<MensajeChat[]>(
+          `/negocios/${conv.idNegocio}/ia/conversaciones/${conv.id}`,
+        ),
+      );
+    } catch {
+      setMensajes([]);
+    } finally {
+      setCargandoHistorial(false);
+    }
+  }, []);
+
+  const cargarTodo = useCallback(async () => {
+    setCargandoLista(true);
+    try {
+      const lista = await pedir<ResumenConversacion[]>("/ia/conversaciones");
       setConversaciones(lista);
-      setCupo(estadoCupo);
+      if (negocios[0]) {
+        pedir<EstadoCupoIa>(`/negocios/${negocios[0].id}/ia/cupo`)
+          .then(setCupo)
+          .catch(() => setCupo(null));
+      }
       if (lista[0]) {
         setIdActiva(lista[0].id);
-        await cargarHistorial(lista[0].id);
-      } else {
-        setIdActiva(null);
-        setMensajes([]);
+        await cargarHistorial(lista[0]);
       }
     } catch {
       setConversaciones([]);
-      setIdActiva(null);
-      setMensajes([]);
-      setCupo(null);
     } finally {
-      setCargando(false);
+      setCargandoLista(false);
     }
-  }, [idNegocio, cargarHistorial]);
+  }, [negocios, cargarHistorial]);
 
   useEffect(() => {
-    cargar();
-  }, [cargar]);
+    cargarTodo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -112,15 +184,16 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
 
   const cupoAgotado = cupo !== null && cupo.restantes <= 0;
 
-  async function elegirConversacion(id: string) {
-    if (id === idActiva || enviando) return;
-    setIdActiva(id);
+  function elegirConversacion(conv: ResumenConversacion) {
+    setEligiendoNegocio(false);
+    if (conv.id === idActiva || enviando) return;
+    setIdActiva(conv.id);
     setMensajes([]);
-    await cargarHistorial(id);
+    cargarHistorial(conv);
   }
 
-  async function nuevaConversacion() {
-    if (enviando) return;
+  async function crearConversacionEn(idNegocio: string) {
+    setEligiendoNegocio(false);
     try {
       const nueva = await pedir<ResumenConversacion>(
         `/negocios/${idNegocio}/ia/conversaciones`,
@@ -134,19 +207,28 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
     }
   }
 
-  async function eliminarConversacion(id: string, e: React.MouseEvent) {
+  function nuevaConversacion() {
+    if (enviando) return;
+    if (negocios.length === 1 && negocios[0]) {
+      crearConversacionEn(negocios[0].id);
+    } else {
+      setEligiendoNegocio(true);
+    }
+  }
+
+  async function eliminarConversacion(conv: ResumenConversacion, e: React.MouseEvent) {
     e.stopPropagation();
     if (enviando) return;
-    const restantes = conversaciones.filter((c) => c.id !== id);
+    const restantes = conversaciones.filter((c) => c.id !== conv.id);
     try {
-      await pedir<void>(`/negocios/${idNegocio}/ia/conversaciones/${id}`, {
+      await pedir<void>(`/negocios/${conv.idNegocio}/ia/conversaciones/${conv.id}`, {
         method: "DELETE",
       });
       setConversaciones(restantes);
-      if (id === idActiva) {
+      if (conv.id === idActiva) {
         if (restantes[0]) {
           setIdActiva(restantes[0].id);
-          await cargarHistorial(restantes[0].id);
+          await cargarHistorial(restantes[0]);
         } else {
           setIdActiva(null);
           setMensajes([]);
@@ -159,22 +241,24 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
 
   async function enviar(pregunta: string) {
     const limpia = pregunta.trim();
-    if (!limpia || enviando || cupoAgotado) return;
+    if (!limpia || enviando || cupoAgotado || !activa) return;
 
     setTexto("");
     setEnviando(true);
     const idOptimista = idLocal();
-    const primerMensaje = mensajes.length === 0;
     setMensajes((prev) => [
       ...prev,
       { id: idOptimista, autor: "usuario", contenido: limpia, fecha: new Date().toISOString() },
     ]);
 
     try {
-      const resultado = await pedir<RespuestaChatIa>(`/negocios/${idNegocio}/ia/chat`, {
-        method: "POST",
-        body: JSON.stringify({ pregunta: limpia, idConversacion: idActiva ?? undefined }),
-      });
+      const resultado = await pedir<RespuestaChatIa>(
+        `/negocios/${activa.idNegocio}/ia/chat`,
+        {
+          method: "POST",
+          body: JSON.stringify({ pregunta: limpia, idConversacion: activa.id }),
+        },
+      );
       setCupo(resultado.cupo);
       setMensajes((prev) => [
         ...prev,
@@ -185,15 +269,11 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
           fecha: new Date().toISOString(),
         },
       ]);
-      // Si era la primera pregunta (de un chat nuevo o de uno vacio), el
-      // servidor le puso titulo o creo la conversacion recien ahora:
+      // Si era la primera pregunta, el servidor le puso titulo recien ahora:
       // refrescamos la lista para mostrarlo, sin bloquear la pantalla.
-      if (primerMensaje || idActiva !== resultado.idConversacion) {
-        setIdActiva(resultado.idConversacion);
-        pedir<ResumenConversacion[]>(`/negocios/${idNegocio}/ia/conversaciones`)
-          .then(setConversaciones)
-          .catch(() => {});
-      }
+      pedir<ResumenConversacion[]>("/ia/conversaciones")
+        .then(setConversaciones)
+        .catch(() => {});
     } catch (err) {
       setMensajes((prev) => prev.filter((m) => m.id !== idOptimista));
       if (err instanceof ErrorPeticion && err.codigo === "cupo_ia_agotado") {
@@ -206,132 +286,6 @@ function Conversacion({ idNegocio }: { idNegocio: string }) {
       setEnviando(false);
     }
   }
-
-  return (
-    <div className="panel-oscuro flex min-h-[24rem] flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-[var(--oscuro-borde)] p-2.5">
-        <div className="flex flex-1 gap-1.5 overflow-x-auto">
-          {conversaciones.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => elegirConversacion(c.id)}
-              title={nombreConversacion(c, t)}
-              className={`group flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.78rem] transition-colors ${
-                c.id === idActiva
-                  ? "border-[var(--oscuro-acento)] bg-[var(--oscuro-2)] text-[var(--oscuro-texto)]"
-                  : "border-[var(--oscuro-borde)] text-[var(--oscuro-tenue)] hover:text-[var(--oscuro-texto)]"
-              }`}
-            >
-              <span className="max-w-[9rem] truncate">{nombreConversacion(c, t)}</span>
-              <X
-                onClick={(e) => eliminarConversacion(c.id, e)}
-                aria-label={t.asistente.eliminarConversacion}
-                className="size-3 shrink-0 opacity-0 transition-opacity hover:text-[var(--negativo)] group-hover:opacity-100"
-                strokeWidth={2}
-              />
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={nuevaConversacion}
-          disabled={enviando}
-          title={t.asistente.nuevaConversacion}
-          className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--oscuro-borde)] px-2.5 py-1.5 text-[0.78rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)] disabled:opacity-50"
-        >
-          <Plus className="size-3.5" strokeWidth={2} />
-          {t.asistente.nuevaConversacion}
-        </button>
-      </div>
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
-        {cargando ? (
-          <p className="text-[0.85rem] text-[var(--oscuro-tenue)]">
-            {t.asistente.cargandoConversacion}
-          </p>
-        ) : (
-          <>
-            {mensajes.length === 0 && (
-              <div>
-                <p className="mb-2 text-[0.9rem] text-[var(--oscuro-tenue)]">
-                  {t.asistente.conversacionVacia}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {t.asistente.ejemplosPregunta.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => enviar(q)}
-                      className="rounded-full border border-[var(--oscuro-borde)] px-3 py-1.5 text-left text-[0.82rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)]"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {mensajes.map((m) => (
-              <Burbuja key={m.id} mensaje={m} />
-            ))}
-            {enviando && (
-              <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.85rem] italic text-[var(--oscuro-tenue)]">
-                {t.asistente.pensando}
-              </div>
-            )}
-          </>
-        )}
-        <div ref={finRef} />
-      </div>
-
-      <div className="border-t border-[var(--oscuro-borde)] p-3">
-        {cupo && (
-          <p
-            className={`mb-2 text-[0.78rem] ${
-              cupoAgotado
-                ? "text-[var(--negativo)]"
-                : cupo.restantes <= 2
-                  ? "text-[var(--dorado)]"
-                  : "text-[var(--oscuro-tenue)]"
-            }`}
-          >
-            {cupoAgotado ? t.asistente.cupoAgotado : t.asistente.cupoRestante(cupo.restantes)}
-          </p>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            enviar(texto);
-          }}
-          className="flex items-center gap-2 rounded-xl border border-[var(--oscuro-borde)] bg-[var(--oscuro-2)] px-3.5 py-2.5"
-        >
-          <Sparkles
-            className="size-4 shrink-0 text-[var(--oscuro-acento)]"
-            strokeWidth={1.75}
-          />
-          <input
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            disabled={enviando || cupoAgotado || cargando}
-            placeholder={t.asistente.placeholderChat}
-            className="flex-1 bg-transparent text-[0.9rem] text-[var(--oscuro-texto)] outline-none placeholder:text-[var(--oscuro-tenue)] disabled:opacity-60"
-          />
-          <button
-            type="submit"
-            disabled={enviando || cupoAgotado || cargando || !texto.trim()}
-            aria-label="Enviar"
-            className="shrink-0 disabled:opacity-40"
-          >
-            <Send className="size-4 text-[var(--oscuro-tenue)]" strokeWidth={1.75} />
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-export function Asistente() {
-  const { negocioActivo, negocios, elegirNegocio } = useSesion();
-  const t = useT();
 
   if (negocios.length === 0) {
     return (
@@ -347,45 +301,218 @@ export function Asistente() {
     );
   }
 
-  if (!negocioActivo) {
-    return (
-      <section className="flex flex-col gap-4">
-        <div>
-          <h1 className="titulo-pagina">{t.panel.eligeNegocio}</h1>
-          <p className="sub-pagina">{t.panel.seleccionaCual}</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {negocios.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => elegirNegocio(n.id)}
-              className="tarjeta-accion flex items-center gap-3 p-4 text-left"
-            >
-              <span className="min-w-0 flex-1 truncate font-semibold">
-                {n.nombre}
-              </span>
-              <ArrowRight
-                className="size-4 shrink-0 text-[var(--texto-debil)]"
-                strokeWidth={1.75}
-              />
-            </button>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
   return (
     <section className="flex flex-col gap-5">
       <div>
         <h1 className="titulo-pagina">{t.asistente.titulo}</h1>
-        <p className="sub-pagina">
-          {t.asistente.subtitulo1} <b>{negocioActivo.nombre}</b>, {t.asistente.subtitulo2}
-        </p>
+        <p className="sub-pagina">{t.asistente.subtituloGeneral}</p>
       </div>
 
-      <Conversacion idNegocio={negocioActivo.id} />
+      <div className="panel-oscuro flex h-[calc(100vh-14rem)] min-h-[32rem] overflow-hidden">
+        {/* barra lateral de conversaciones, estilo ChatGPT */}
+        <div
+          className={`flex shrink-0 flex-col border-r border-[var(--oscuro-borde)] transition-all duration-200 ${
+            barraAbierta ? "w-64" : "w-0 overflow-hidden border-r-0"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 p-3">
+            <span className="text-[0.78rem] font-semibold uppercase tracking-wide text-[var(--oscuro-tenue)]">
+              {t.asistente.conversaciones}
+            </span>
+            <button
+              type="button"
+              onClick={nuevaConversacion}
+              disabled={enviando}
+              title={t.asistente.nuevaConversacion}
+              className="rounded-lg p-1.5 text-[var(--oscuro-tenue)] transition-colors hover:bg-[var(--oscuro-2)] hover:text-[var(--oscuro-texto)] disabled:opacity-50"
+            >
+              <Plus className="size-4" strokeWidth={2} />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-2 pb-2">
+            {cargandoLista ? (
+              <p className="px-2 py-3 text-[0.8rem] text-[var(--oscuro-tenue)]">
+                {t.asistente.cargandoConversacion}
+              </p>
+            ) : conversaciones.length === 0 ? (
+              <p className="px-2 py-3 text-[0.8rem] text-[var(--oscuro-tenue)]">
+                {t.asistente.sinConversacionesAun}
+              </p>
+            ) : (
+              conversaciones.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => elegirConversacion(c)}
+                  className={`group mb-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                    c.id === idActiva
+                      ? "bg-[var(--oscuro-2)]"
+                      : "hover:bg-[var(--oscuro-2)]/60"
+                  }`}
+                >
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: colorDeNegocio(c.idNegocio) }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.85rem] text-[var(--oscuro-texto)]">
+                      {nombreConversacion(c, t)}
+                    </span>
+                    <span className="block truncate text-[0.72rem] text-[var(--oscuro-tenue)]">
+                      {c.nombreNegocio}
+                    </span>
+                  </span>
+                  <Trash2
+                    onClick={(e) => eliminarConversacion(c, e)}
+                    aria-label={t.asistente.eliminarConversacion}
+                    className="size-3.5 shrink-0 text-[var(--oscuro-tenue)] opacity-0 transition-opacity hover:text-[var(--negativo)] group-hover:opacity-100"
+                    strokeWidth={1.75}
+                  />
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* zona de chat */}
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-[var(--oscuro-borde)] p-2.5">
+            <button
+              type="button"
+              onClick={() => setBarraAbierta((v) => !v)}
+              title={barraAbierta ? t.asistente.colapsarBarra : t.asistente.expandirBarra}
+              className="rounded-lg p-1.5 text-[var(--oscuro-tenue)] transition-colors hover:bg-[var(--oscuro-2)] hover:text-[var(--oscuro-texto)]"
+            >
+              {barraAbierta ? (
+                <ChevronsLeft className="size-4" strokeWidth={1.75} />
+              ) : (
+                <ChevronsRight className="size-4" strokeWidth={1.75} />
+              )}
+            </button>
+            {activa && (
+              <span className="flex items-center gap-1.5 text-[0.8rem] text-[var(--oscuro-tenue)]">
+                <Store className="size-3.5" strokeWidth={1.75} />
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: colorDeNegocio(activa.idNegocio) }}
+                />
+                {activa.nombreNegocio}
+              </span>
+            )}
+            {!barraAbierta && (
+              <button
+                type="button"
+                onClick={nuevaConversacion}
+                disabled={enviando}
+                title={t.asistente.nuevaConversacion}
+                className="ml-auto flex items-center gap-1 rounded-full border border-[var(--oscuro-borde)] px-2.5 py-1.5 text-[0.78rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)] disabled:opacity-50"
+              >
+                <Plus className="size-3.5" strokeWidth={2} />
+                {t.asistente.nuevaConversacion}
+              </button>
+            )}
+          </div>
+
+          {eligiendoNegocio ? (
+            <SelectorNegocioChat negocios={negocios} onElegir={crearConversacionEn} />
+          ) : !activa ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+              <MessageSquare className="size-8 text-[var(--oscuro-tenue)]" strokeWidth={1.5} />
+              <p className="text-[0.9rem] text-[var(--oscuro-tenue)]">
+                {t.asistente.sinConversacionesAun}
+              </p>
+              <button type="button" onClick={nuevaConversacion} className="boton boton-primario">
+                <Plus className="size-4" strokeWidth={2} />
+                {t.asistente.nuevaConversacion}
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
+                {cargandoHistorial ? (
+                  <p className="text-[0.85rem] text-[var(--oscuro-tenue)]">
+                    {t.asistente.cargandoConversacion}
+                  </p>
+                ) : (
+                  <>
+                    {mensajes.length === 0 && (
+                      <div>
+                        <p className="mb-2 text-[0.9rem] text-[var(--oscuro-tenue)]">
+                          {t.asistente.conversacionVacia}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {t.asistente.ejemplosPregunta.map((q) => (
+                            <button
+                              key={q}
+                              type="button"
+                              onClick={() => enviar(q)}
+                              className="rounded-full border border-[var(--oscuro-borde)] px-3 py-1.5 text-left text-[0.82rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)]"
+                            >
+                              {q}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {mensajes.map((m) => (
+                      <Burbuja key={m.id} mensaje={m} />
+                    ))}
+                    {enviando && (
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.85rem] italic text-[var(--oscuro-tenue)]">
+                        {t.asistente.pensando}
+                      </div>
+                    )}
+                  </>
+                )}
+                <div ref={finRef} />
+              </div>
+
+              <div className="border-t border-[var(--oscuro-borde)] p-3">
+                {cupo && (
+                  <p
+                    className={`mb-2 text-[0.78rem] ${
+                      cupoAgotado
+                        ? "text-[var(--negativo)]"
+                        : cupo.restantes <= 2
+                          ? "text-[var(--dorado)]"
+                          : "text-[var(--oscuro-tenue)]"
+                    }`}
+                  >
+                    {cupoAgotado ? t.asistente.cupoAgotado : t.asistente.cupoRestante(cupo.restantes)}
+                  </p>
+                )}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    enviar(texto);
+                  }}
+                  className="flex items-center gap-2 rounded-xl border border-[var(--oscuro-borde)] bg-[var(--oscuro-2)] px-3.5 py-2.5"
+                >
+                  <Sparkles
+                    className="size-4 shrink-0 text-[var(--oscuro-acento)]"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    value={texto}
+                    onChange={(e) => setTexto(e.target.value)}
+                    disabled={enviando || cupoAgotado || cargandoHistorial}
+                    placeholder={t.asistente.placeholderChat}
+                    className="flex-1 bg-transparent text-[0.9rem] text-[var(--oscuro-texto)] outline-none placeholder:text-[var(--oscuro-tenue)] disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={enviando || cupoAgotado || cargandoHistorial || !texto.trim()}
+                    aria-label="Enviar"
+                    className="shrink-0 disabled:opacity-40"
+                  >
+                    <Send className="size-4 text-[var(--oscuro-tenue)]" strokeWidth={1.75} />
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
       <div className="flex flex-col gap-1">
         <p className="text-xs text-[var(--texto-debil)]">{t.asistente.piePagina}</p>

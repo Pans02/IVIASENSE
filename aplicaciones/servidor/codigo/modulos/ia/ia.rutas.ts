@@ -1,5 +1,6 @@
 // Rutas del chatbot de IA de un negocio (Mes 3, Semana 9-10 y 13).
 //
+//   GET    /api/ia/conversaciones                                todos los chats del usuario, de todos sus negocios
 //   GET    /api/negocios/:idNegocio/ia/cupo                     cuantas preguntas quedan hoy
 //   GET    /api/negocios/:idNegocio/ia/conversaciones           listar los chats del negocio
 //   POST   /api/negocios/:idNegocio/ia/conversaciones           crear un chat nuevo (vacio)
@@ -7,7 +8,10 @@
 //   GET    /api/negocios/:idNegocio/ia/conversaciones/:id       historial de mensajes de ese chat
 //   POST   /api/negocios/:idNegocio/ia/chat                     hacer una pregunta (en un chat existente o uno nuevo)
 //
-// Pasan por "autenticado" y "negocioPropio": solo el dueño del negocio.
+// Las rutas bajo /negocios/:idNegocio pasan por "autenticado" y
+// "negocioPropio": solo el dueño del negocio. La ruta /ia/conversaciones
+// (sin negocio) solo pasa por "autenticado" - lista de varios negocios a la
+// vez, para la barra lateral del asistente (Semana 17 del rediseno).
 // El servidor nunca deja que el navegador hable directo con el servicio de
 // analisis (decision 0002) - siempre pasa por aca.
 //
@@ -24,12 +28,21 @@ import {
   crearConversacion,
   eliminarConversacion,
   listarConversaciones,
+  listarConversacionesDeUsuario,
   obtenerHallazgos,
   obtenerHistorial,
   preguntarChat,
 } from "./ia.servicio.js";
 
 export const rutasIa = Router();
+
+rutasIa.get("/ia/conversaciones", autenticado, async (req, res, next) => {
+  try {
+    res.json(await listarConversacionesDeUsuario(req.usuario!.id));
+  } catch (error) {
+    next(error);
+  }
+});
 
 rutasIa.get(
   "/negocios/:idNegocio/ia/cupo",

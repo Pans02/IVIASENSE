@@ -123,6 +123,8 @@ export async function listarConversaciones(
       id: true,
       titulo: true,
       fechaCreacion: true,
+      idNegocio: true,
+      negocio: { select: { nombre: true } },
       mensajes: {
         orderBy: { fecha: "desc" },
         take: 1,
@@ -139,6 +141,47 @@ export async function listarConversaciones(
       titulo: c.titulo,
       fechaCreacion: c.fechaCreacion.toISOString(),
       fechaUltimoMensaje: c.mensajes[0]?.fecha.toISOString() ?? null,
+      idNegocio: c.idNegocio,
+      nombreNegocio: c.negocio.nombre,
+    }))
+    .sort((a, b) =>
+      (b.fechaUltimoMensaje ?? b.fechaCreacion).localeCompare(
+        a.fechaUltimoMensaje ?? a.fechaCreacion,
+      ),
+    );
+}
+
+/** Todas las conversaciones del usuario, de TODOS sus negocios (Semana 17
+ * del rediseno): el asistente ahora se abre con una barra lateral unica,
+ * como ChatGPT, en vez de tener que elegir primero un negocio para ver sus
+ * chats. Cada conversacion sigue ligada a un solo negocio (el que se eligio
+ * al crearla) - esto solo cambia como se LISTAN, no como se responden. */
+export async function listarConversacionesDeUsuario(
+  idUsuario: string,
+): Promise<ResumenConversacion[]> {
+  const conversaciones = await prisma.conversacion.findMany({
+    where: { idUsuario },
+    select: {
+      id: true,
+      titulo: true,
+      fechaCreacion: true,
+      idNegocio: true,
+      negocio: { select: { nombre: true } },
+      mensajes: {
+        orderBy: { fecha: "desc" },
+        take: 1,
+        select: { fecha: true },
+      },
+    },
+  });
+  return conversaciones
+    .map((c) => ({
+      id: c.id,
+      titulo: c.titulo,
+      fechaCreacion: c.fechaCreacion.toISOString(),
+      fechaUltimoMensaje: c.mensajes[0]?.fecha.toISOString() ?? null,
+      idNegocio: c.idNegocio,
+      nombreNegocio: c.negocio.nombre,
     }))
     .sort((a, b) =>
       (b.fechaUltimoMensaje ?? b.fechaCreacion).localeCompare(
@@ -154,13 +197,21 @@ export async function crearConversacion(
 ): Promise<ResumenConversacion> {
   const nueva = await prisma.conversacion.create({
     data: { idNegocio, idUsuario },
-    select: { id: true, titulo: true, fechaCreacion: true },
+    select: {
+      id: true,
+      titulo: true,
+      fechaCreacion: true,
+      idNegocio: true,
+      negocio: { select: { nombre: true } },
+    },
   });
   return {
     id: nueva.id,
     titulo: nueva.titulo,
     fechaCreacion: nueva.fechaCreacion.toISOString(),
     fechaUltimoMensaje: null,
+    idNegocio: nueva.idNegocio,
+    nombreNegocio: nueva.negocio.nombre,
   };
 }
 
