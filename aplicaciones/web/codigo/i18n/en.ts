@@ -132,6 +132,8 @@ export const en: Traducciones = {
     creaTuPrimerNegocio: "Create your first business",
     necesitasUnNegocio: "You need a business to start loading data and see its summary.",
     irANegocios: "Go to businesses",
+    bienvenida: (nombre: string) => (nombre ? `Hi, ${nombre} 👋` : "Hi 👋"),
+    desdeAnio: (anio: number) => `Since ${anio}`,
     tituloLista: "Businesses",
     subtituloConNegocios: "Open one to see its summary or edit its information.",
     subtituloSinNegocios: "Register your first business to get started.",

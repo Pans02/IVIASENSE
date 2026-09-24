@@ -53,6 +53,7 @@ export function Disposicion() {
   const ENLACES = [
     { to: "/negocios", icono: LayoutGrid, texto: t.nav.negocios },
     { to: "/asistente", icono: Sparkles, texto: t.nav.asistente },
+    { to: "/glosario", icono: BookOpen, texto: t.nav.glosario },
   ];
 
   return (
@@ -176,15 +177,6 @@ export function Disposicion() {
                     >
                       <UserRound className="size-4" strokeWidth={1.75} />
                       {t.nav.miCuenta}
-                    </Link>
-                    <Link
-                      to="/glosario"
-                      role="menuitem"
-                      onClick={() => setMenu(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-[var(--superficie-2)]"
-                    >
-                      <BookOpen className="size-4" strokeWidth={1.75} />
-                      {t.nav.glosario}
                     </Link>
                     <button
                       type="button"

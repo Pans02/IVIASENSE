@@ -129,6 +129,8 @@ export const es = {
     creaTuPrimerNegocio: "Crea tu primer negocio",
     necesitasUnNegocio: "Necesitas un negocio para empezar a cargar datos y ver su resumen.",
     irANegocios: "Ir a negocios",
+    bienvenida: (nombre: string) => (nombre ? `Hola, ${nombre} 👋` : "Hola 👋"),
+    desdeAnio: (anio: number) => `Desde ${anio}`,
     tituloLista: "Negocios",
     subtituloConNegocios: "Abre uno para ver su resumen o edita su informacion.",
     subtituloSinNegocios: "Registra tu primer negocio para empezar.",

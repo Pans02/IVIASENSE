@@ -83,7 +83,17 @@
 
   body {
     margin: 0;
-    background: var(--fondo);
+    /* Fondo con un toque de color (antes gris plano): mismos tonos de marca
+       que la malla del hero publico, pero muy sutil para no competir con
+       tablas y graficos densos del panel privado. Fijo (no se mueve al
+       hacer scroll) para que se sienta como una superficie, no un patron
+       repetido. */
+    background-color: var(--fondo);
+    background-image:
+      radial-gradient(40rem 30rem at 6% -8%, rgba(13, 148, 136, 0.05), transparent 60%),
+      radial-gradient(34rem 28rem at 98% 2%, rgba(99, 102, 241, 0.045), transparent 55%),
+      radial-gradient(32rem 26rem at 55% 108%, rgba(196, 147, 58, 0.04), transparent 60%);
+    background-attachment: fixed;
     color: var(--texto);
     font-family: var(--fuente-ui);
     font-size: 15px;

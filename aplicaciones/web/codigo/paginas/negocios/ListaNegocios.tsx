@@ -10,8 +10,12 @@ import { FormularioNegocio } from "../../componentes/FormularioNegocio";
 import { useNotificaciones } from "../../componentes/Notificaciones";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
+function primerNombre(nombreCompleto: string | undefined): string {
+  return nombreCompleto?.trim().split(/\s+/)[0] ?? "";
+}
+
 export function ListaNegocios() {
-  const { negocios, elegirNegocio, recargarNegocios } = useSesion();
+  const { usuario, negocios, elegirNegocio, recargarNegocios } = useSesion();
   const navegar = useNavigate();
   const { notificar } = useNotificaciones();
   const [abierto, setAbierto] = useState(false);
@@ -43,6 +47,11 @@ export function ListaNegocios() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          {usuario?.nombre && (
+            <p className="mb-1 text-[0.9rem] font-medium text-[var(--acento-fuerte)]">
+              {t.negocios.bienvenida(primerNombre(usuario.nombre))}
+            </p>
+          )}
           <h1 className="titulo-pagina">{t.negocios.tituloLista}</h1>
           <p className="sub-pagina">
             {negocios.length === 0
@@ -105,26 +114,38 @@ export function ListaNegocios() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.28, delay: i * 0.04, ease: "easeOut" }}
-              className="tarjeta-accion group relative flex items-center gap-4 p-4"
+              className="tarjeta-accion group relative flex flex-col gap-3 p-4"
             >
               <button
                 type="button"
                 onClick={() => abrir(n.id)}
-                className="flex min-w-0 flex-1 items-center gap-4 text-left"
+                className="flex min-w-0 flex-1 items-start gap-4 text-left"
               >
-                <span className="insignia">
+                <span className="insignia shrink-0">
                   <Building2 className="size-5" strokeWidth={1.75} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{n.nombre}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="block truncate font-semibold">{n.nombre}</span>
+                    {n.anioInicio && (
+                      <span className="shrink-0 text-[0.72rem] text-[var(--texto-debil)]">
+                        {t.negocios.desdeAnio(n.anioInicio)}
+                      </span>
+                    )}
+                  </span>
                   <span className="block truncate text-[0.82rem] text-[var(--texto-debil)]">
                     {[n.area ?? n.sector, n.comuna ?? n.region]
                       .filter(Boolean)
                       .join(" · ") || t.negocios.sinDatosAun}
                   </span>
+                  {n.descripcion && (
+                    <span className="mt-1 line-clamp-2 block text-[0.8rem] text-[var(--texto-tenue)]">
+                      {n.descripcion}
+                    </span>
+                  )}
                 </span>
                 <ArrowRight
-                  className="size-4 shrink-0 text-[var(--texto-debil)] transition-colors group-hover:text-[var(--acento)]"
+                  className="mt-1 size-4 shrink-0 text-[var(--texto-debil)] transition-colors group-hover:text-[var(--acento)]"
                   strokeWidth={1.75}
                 />
               </button>

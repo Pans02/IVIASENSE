@@ -353,6 +353,11 @@ export function Inicio() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
+          <img
+            src="/logo-iviasense.png"
+            alt="IVIASENSE"
+            className="mb-4 size-14 rounded-2xl shadow-[var(--sombra-1)]"
+          />
           <span className="kicker">
             <Sparkles className="size-4" strokeWidth={2} />
             {t.inicio.kicker}
@@ -590,7 +595,7 @@ export function Inicio() {
             className="flex items-center gap-2 font-semibold"
             style={{ color: "var(--oscuro-texto)" }}
           >
-            <span className="marca-glifo" aria-hidden="true" />
+            <img src="/logo-iviasense.png" alt="" className="size-6 rounded-md" />
             IVIASENSE
           </span>
           <span>{t.inicio.footerTexto}</span>

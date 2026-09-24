@@ -61,10 +61,14 @@ export function Registro() {
         </Link>
 
         <div className="mt-5">
-          <span className="marca text-[0.9rem]">
-            <span className="marca-glifo" aria-hidden="true" />
-            IVIASENSE
-          </span>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo-iviasense.png"
+              alt=""
+              className="size-10 rounded-xl shadow-[var(--sombra-1)]"
+            />
+            <span className="marca text-[0.9rem]">IVIASENSE</span>
+          </div>
           <h1 className="titulo-pagina mt-4">{t.acceso.registroTitulo}</h1>
           <p className="sub-pagina">{t.acceso.registroSubtitulo}</p>
         </div>
