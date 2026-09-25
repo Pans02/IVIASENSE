@@ -17,7 +17,10 @@ export const esquemaRegistro = z.object({
 
 export const esquemaInicioSesion = z.object({
   correo: z.string().trim().toLowerCase().email("Correo no valido"),
-  clave: z.string().min(1, "Falta la clave"),
+  // Tope de largo tambien en el login (no solo al crear la clave): sin esto,
+  // un texto gigante llega tal cual a argon2.verify, que es deliberadamente
+  // costoso de calcular - una forma barata de agotar CPU del servidor.
+  clave: z.string().min(1, "Falta la clave").max(200),
   codigo2fa: z.string().trim().min(6).max(10).optional(),
 });
 
@@ -33,7 +36,7 @@ export const esquemaEditarPerfil = z
   });
 
 export const esquemaCambiarClave = z.object({
-  claveActual: z.string().min(1, "Falta la contrasena actual"),
+  claveActual: z.string().min(1, "Falta la contrasena actual").max(200),
   claveNueva: z
     .string()
     .min(8, "La nueva clave debe tener al menos 8 caracteres")
