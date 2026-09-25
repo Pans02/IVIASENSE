@@ -24,9 +24,13 @@
       href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
     />
     <style>
+      /* Solo background-color (no el shorthand "background"): asi no pisa
+         el background-image (el fondo con textura) que define global.css.
+         Este es nada mas un color de respaldo para el primer instante,
+         antes de que cargue la hoja de estilos real. */
       html,
       body {
-        background: #f7f8fa;
+        background-color: #f7f8fa;
       }
     </style>
   </head>

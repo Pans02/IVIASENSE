@@ -356,7 +356,7 @@ export function Inicio() {
           <img
             src="/logo-iviasense.png"
             alt="IVIASENSE"
-            className="mb-4 size-14 rounded-2xl shadow-[var(--sombra-1)]"
+            className="mb-5 size-20 rounded-3xl shadow-[var(--sombra-2)]"
           />
           <span className="kicker">
             <Sparkles className="size-4" strokeWidth={2} />

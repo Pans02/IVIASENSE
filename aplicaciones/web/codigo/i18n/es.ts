@@ -33,7 +33,7 @@ export const es = {
 
   nav: {
     negocios: "Negocios",
-    asistente: "Asistente",
+    asistente: "Chat IVIA",
     cambiarNegocio: "Cambiar de negocio",
     miCuenta: "Mi cuenta",
     glosario: "Glosario",
@@ -451,8 +451,8 @@ export const es = {
   },
 
   asistente: {
-    titulo: "Asistente",
-    subtituloGeneral: "Pregunta lo que quieras sobre cualquiera de tus negocios, en lenguaje normal. Los hallazgos y predicciones automaticos estan en el panel.",
+    titulo: "Chat IVIA",
+    subtituloGeneral: "Tu espacio para conversar sobre tus negocios, en lenguaje normal y sin vueltas. Los hallazgos y predicciones automaticos estan en el panel.",
     conversaciones: "Conversaciones",
     colapsarBarra: "Colapsar barra lateral",
     expandirBarra: "Expandir barra lateral",

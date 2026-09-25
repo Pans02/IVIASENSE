@@ -83,16 +83,45 @@
 
   body {
     margin: 0;
-    /* Fondo con un toque de color (antes gris plano): mismos tonos de marca
-       que la malla del hero publico, pero muy sutil para no competir con
-       tablas y graficos densos del panel privado. Fijo (no se mueve al
-       hacer scroll) para que se sienta como una superficie, no un patron
-       repetido. */
+    /* Fondo con color y textura (antes gris plano, luego un degradado casi
+       invisible): un tablero de cuadros muy suaves en tonos verdes de marca
+       alternados con el fondo base, mas los mismos tres focos de color de
+       siempre para dar profundidad - visible y alegre en los margenes y
+       espacios entre tarjetas, pero sin competir con tablas y graficos
+       densos del panel (las tarjetas siguen siendo --superficie solida).
+       Fijo (no se mueve al hacer scroll) para que se sienta como una
+       superficie, no un patron que se repite al bajar. */
     background-color: var(--fondo);
     background-image:
-      radial-gradient(40rem 30rem at 6% -8%, rgba(13, 148, 136, 0.05), transparent 60%),
-      radial-gradient(34rem 28rem at 98% 2%, rgba(99, 102, 241, 0.045), transparent 55%),
-      radial-gradient(32rem 26rem at 55% 108%, rgba(196, 147, 58, 0.04), transparent 60%);
+      radial-gradient(40rem 30rem at 6% -8%, rgba(13, 148, 136, 0.07), transparent 60%),
+      radial-gradient(34rem 28rem at 98% 2%, rgba(99, 102, 241, 0.055), transparent 55%),
+      radial-gradient(32rem 26rem at 55% 108%, rgba(196, 147, 58, 0.05), transparent 60%),
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--acento) 5%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--acento) 5%, transparent) 75%
+      ),
+      linear-gradient(
+        45deg,
+        color-mix(in srgb, var(--acento) 5%, transparent) 25%,
+        transparent 25%,
+        transparent 75%,
+        color-mix(in srgb, var(--acento) 5%, transparent) 75%
+      );
+    background-size:
+      auto,
+      auto,
+      auto,
+      64px 64px,
+      64px 64px;
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      32px 32px;
     background-attachment: fixed;
     color: var(--texto);
     font-family: var(--fuente-ui);
@@ -188,11 +217,22 @@
     color: var(--texto);
   }
   .marca-glifo {
-    width: 1.35rem;
-    height: 1.35rem;
-    border-radius: 6px;
-    background: var(--degradado) url("/logo-iviasense.png") center / cover
-      no-repeat;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    /* El archivo del logo tiene bastante margen claro alrededor del emblema
+       circular (pensado para verse completo, con el texto "IVIASENSE", a
+       tamano grande) - a este tamano chico hace falta acercar el encuadre
+       (>100%) para que se vea el emblema, no un cuadrado palido.
+       Nota: "background" en una sola linea con degradado + url sin coma es
+       invalido (dos imagenes en una sola capa) y el navegador descarta TODA
+       la declaracion en silencio - de ahi que antes se viera en blanco. Se
+       usan propiedades separadas para evitar el mismo error. */
+    background-color: var(--acento-suave);
+    background-image: url("/logo-iviasense.png");
+    background-position: center 58%;
+    background-size: 230%;
+    background-repeat: no-repeat;
     box-shadow: var(--sombra-1);
   }
 

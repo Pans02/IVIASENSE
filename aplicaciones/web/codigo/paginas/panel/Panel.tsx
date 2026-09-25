@@ -436,6 +436,19 @@ export function Panel() {
         </div>
       </div>
 
+      {/* archivos subidos: acceso directo y visible, no algo que haya que
+          bajar hasta el final del dashboard para encontrar (Semana 18) */}
+      {importaciones.length > 0 && (
+        <Link
+          to={`/negocios/${negocioActivo.id}/archivos`}
+          className="tarjeta flex items-center gap-3 p-4 text-[0.85rem] font-medium text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)]"
+        >
+          <FileSpreadsheet className="size-4 shrink-0" strokeWidth={1.75} />
+          <span className="flex-1">{t.panel.verArchivosSubidos(importaciones.length)}</span>
+          <ArrowRight className="size-4 shrink-0" strokeWidth={1.75} />
+        </Link>
+      )}
+
       {importaciones.length === 0 && (
         <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="insignia">
@@ -544,30 +557,6 @@ export function Panel() {
                 {formatoMoneda(resumen!.ticketPromedio, moneda)}
               </p>
               <p className="stat-nota mt-1">{t.panel.porVenta}</p>
-            </div>
-          </div>
-
-          {/* hallazgos y predicciones: la respuesta en concreto, no una pestana aparte (Semana 17) */}
-          <div className="grid gap-3 lg:grid-cols-2">
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 text-[0.9rem] font-semibold">
-                  <Lightbulb className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
-                  {t.asistente.pestanaHallazgos}
-                </h2>
-                <span className="chip chip-acento">{t.asistente.generadoAutomaticamente}</span>
-              </div>
-              <HallazgosReales idNegocio={negocioActivo.id} />
-            </div>
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h2 className="flex items-center gap-1.5 text-[0.9rem] font-semibold">
-                  <TrendingUp className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
-                  {t.asistente.pestanaPredicciones}
-                </h2>
-                <span className="chip chip-acento">{t.asistente.datosDesdeMes3}</span>
-              </div>
-              <TarjetasHallazgos items={t.asistente.predicciones} />
             </div>
           </div>
 
@@ -830,6 +819,30 @@ export function Panel() {
             </div>
           </div>
 
+          {/* hallazgos: seccion propia, separada de predicciones (Semana 18) */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold">
+                <Lightbulb className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
+                {t.asistente.pestanaHallazgos}
+              </h2>
+              <span className="chip chip-acento">{t.asistente.generadoAutomaticamente}</span>
+            </div>
+            <HallazgosReales idNegocio={negocioActivo.id} />
+          </div>
+
+          {/* predicciones: seccion propia, separada de hallazgos (Semana 18) */}
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold">
+                <TrendingUp className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
+                {t.asistente.pestanaPredicciones}
+              </h2>
+              <span className="chip chip-acento">{t.asistente.datosDesdeMes3}</span>
+            </div>
+            <TarjetasHallazgos items={t.asistente.predicciones} />
+          </div>
+
           {/* productos */}
           <div className="tarjeta p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -983,18 +996,6 @@ export function Panel() {
             </details>
           )}
         </>
-      )}
-
-      {/* archivos subidos: pagina propia (Semana 17), no una lista plegada aca */}
-      {importaciones.length > 0 && (
-        <Link
-          to={`/negocios/${negocioActivo.id}/archivos`}
-          className="tarjeta flex items-center gap-3 p-4 text-[0.85rem] font-medium text-[var(--texto-tenue)] transition-colors hover:bg-[var(--superficie-2)]"
-        >
-          <FileSpreadsheet className="size-4 shrink-0" strokeWidth={1.75} />
-          <span className="flex-1">{t.panel.verArchivosSubidos(importaciones.length)}</span>
-          <ArrowRight className="size-4 shrink-0" strokeWidth={1.75} />
-        </Link>
       )}
     </section>
   );

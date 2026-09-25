@@ -36,7 +36,7 @@ export const en: Traducciones = {
 
   nav: {
     negocios: "Businesses",
-    asistente: "Assistant",
+    asistente: "IVIA Chat",
     cambiarNegocio: "Switch business",
     miCuenta: "My account",
     glosario: "Glossary",
@@ -454,8 +454,8 @@ export const en: Traducciones = {
   },
 
   asistente: {
-    titulo: "Assistant",
-    subtituloGeneral: "Ask anything about any of your businesses, in plain language. Automatic findings and predictions live in the dashboard.",
+    titulo: "IVIA Chat",
+    subtituloGeneral: "Your space to talk about your businesses, in plain language and no fuss. Automatic findings and predictions live in the dashboard.",
     conversaciones: "Conversations",
     colapsarBarra: "Collapse sidebar",
     expandirBarra: "Expand sidebar",
