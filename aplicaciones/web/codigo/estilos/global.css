@@ -45,12 +45,15 @@
   --negativo: #dc2626;
   --advertencia: #b45309;
 
-  /* zonas oscuras (verdinegro) que dan contraste al tema claro */
-  --oscuro: #10201d;
-  --oscuro-2: #18302b;
-  --oscuro-borde: #294f47;
-  --oscuro-texto: #e9f1ee;
-  --oscuro-tenue: #9bb9b1;
+  /* zonas de acento (verde de marca) que dan contraste al tema claro - antes
+     era un verdinegro casi negro; ahora un verde medio, mas elegante y
+     coherente con el resto de la marca (el mismo tono de --acento-fuerte),
+     sin perder legibilidad del texto claro encima. */
+  --oscuro: #0f766e;
+  --oscuro-2: #0d7d70;
+  --oscuro-borde: #1f9686;
+  --oscuro-texto: #f2faf8;
+  --oscuro-tenue: #bfe8de;
   --oscuro-acento: #2dd4bf;
 
   --degradado: linear-gradient(118deg, #0d9488 0%, #12a594 52%, #c4933a 118%);
@@ -502,7 +505,7 @@
     font-weight: 500;
     outline: none;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239bb9b1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bfe8de' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
   }
