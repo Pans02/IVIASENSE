@@ -45,6 +45,12 @@ class Configuracion(BaseSettings):
     proveedor_ia: str = "groq"
     clave_ia: str | None = None
 
+    # Busqueda de mercado en internet para el chatbot (Semana 17 del
+    # rediseno). Tavily es el unico proveedor soportado. Sin esta clave, la
+    # herramienta de busqueda simplemente no se registra (mismo criterio
+    # defensivo que clave_ia) - el chatbot sigue funcionando igual sin ella.
+    clave_tavily: str | None = None
+
     # Carpeta donde el servidor Node deja los archivos subidos. Si es relativa,
     # se resuelve desde la raiz del repositorio (los dos servicios coinciden).
     carpeta_almacenamiento: str = "./almacenamiento"

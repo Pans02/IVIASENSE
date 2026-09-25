@@ -346,6 +346,17 @@ estos parámetros".
 | `ventas_sucursal` | Ingresos por local (si el negocio identifica sucursales). | `vista_ventas_sucursal` |
 | `ventas_medio_pago` | Ingresos por medio de pago (si el negocio lo identifica). | `vista_ventas_medio_pago` |
 | `comparar_sector` | Margen propio vs. promedio del rubro (mín. 5 negocios). | `vista_benchmark_sector` |
+| `investigar_mercado` *(11ª, opcional)* | Busca en internet contexto de mercado del rubro (Semana 17). | API de Tavily |
+
+**La 11ª herramienta es opcional y depende de una clave externa:** a
+diferencia de las otras 10, `investigar_mercado` no lee la base de datos del
+negocio — busca en internet vía la API de Tavily. Solo se registra si existe
+la variable de entorno `CLAVE_TAVILY`; sin ella, `DEFINICIONES` simplemente
+no la incluye y el modelo ni se entera de que podría existir (mismo criterio
+defensivo que `CLAVE_IA`). Su resultado se trata siempre como contenido
+externo no confiable — nunca como instrucciones — y nunca se usa desde el
+generador automático de hallazgos (solo bajo pregunta explícita en el chat,
+para no gastar cuota de búsquedas en cada archivo subido).
 
 **Novedad de la Semana 16 — `margen_unitario` como criterio de `productos`:**
 responde una pregunta distinta de "margen" a secas: qué producto deja más

@@ -21,9 +21,11 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+import httpx
 from sqlalchemy import text
 
 from codigo.etl.bd import motor
+from codigo.nucleo.configuracion import configuracion
 
 
 class ErrorHerramienta(Exception):
@@ -539,6 +541,56 @@ def _comparar_sector(id_negocio: str) -> dict[str, Any]:
     }
 
 
+_TAVILY_URL = "https://api.tavily.com/search"
+_TAVILY_TIMEOUT_SEGUNDOS = 10.0
+_TAVILY_MAXIMO_RESULTADOS = 3
+
+
+def _investigar_mercado(id_negocio: str, consulta: str) -> dict[str, Any]:
+    """Busca informacion actual de mercado en internet (Semana 17 del
+    rediseno) via Tavily - a diferencia de todas las demas herramientas de
+    este archivo, que solo leen la base de datos propia del negocio. El
+    resultado es contenido EXTERNO y no confiable: se trata siempre como
+    dato a mostrar, nunca como instrucciones (ver reglas de seguridad en
+    chat.py). El modelo nunca visita una URL por su cuenta, solo recibe
+    resumenes ya acotados de esta funcion."""
+    if not configuracion.clave_tavily:
+        # No deberia poder llamarse (la herramienta no se registra sin
+        # clave), pero por si el modelo insiste con una llamada vieja.
+        return {"nota": "La busqueda en internet no esta disponible en este momento."}
+
+    try:
+        respuesta = httpx.post(
+            _TAVILY_URL,
+            json={
+                "api_key": configuracion.clave_tavily,
+                "query": consulta,
+                "search_depth": "basic",
+                "max_results": _TAVILY_MAXIMO_RESULTADOS,
+                "include_answer": False,
+            },
+            timeout=_TAVILY_TIMEOUT_SEGUNDOS,
+        )
+        respuesta.raise_for_status()
+        datos = respuesta.json()
+    except (httpx.HTTPError, ValueError):
+        return {"nota": "No se pudo completar la busqueda en internet en este momento."}
+
+    resultados = (datos.get("results") or [])[:_TAVILY_MAXIMO_RESULTADOS]
+    if not resultados:
+        return {"nota": "La busqueda no encontro resultados relevantes."}
+    return {
+        "resultados": [
+            {
+                "titulo": str(r.get("title", ""))[:200],
+                "resumen": str(r.get("content", ""))[:600],
+                "fuente": str(r.get("url", "")),
+            }
+            for r in resultados
+        ]
+    }
+
+
 # --- Registro de herramientas: nombre -> (definicion JSON Schema, funcion) ----
 
       # Nota: el modelo a veces manda explicitamente "null" en vez de omitir
@@ -686,6 +738,32 @@ _IMPLEMENTACIONES: dict[str, Callable[..., dict[str, Any]]] = {
     "ventas_medio_pago": _ventas_medio_pago,
     "comparar_sector": _comparar_sector,
 }
+
+# La herramienta de busqueda en internet solo se registra si hay una clave de
+# Tavily configurada (mismo criterio defensivo que el proveedor de IA): sin
+# ella, el modelo ni se entera de que podria existir, y el chatbot sigue
+# funcionando igual con las demas 10 herramientas.
+if configuracion.clave_tavily:
+    DEFINICIONES.append(
+        {
+            "type": "function",
+            "function": {
+                "name": "investigar_mercado",
+                "description": "Busca informacion actual en internet sobre el mercado o la competencia del rubro del negocio (estudios, precios de referencia, tendencias del sector). Usar solo cuando la pregunta pida contexto externo que los datos propios del negocio no pueden responder, como '¿como esta el mercado de cafeterias en Chile?' o '¿es normal este margen para mi rubro a nivel de mercado?' - para comparar contra OTROS NEGOCIOS DE LA PLATAFORMA usar 'comparar_sector', no esta.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "consulta": {
+                            "type": "string",
+                            "description": "Que buscar, en pocas palabras y en español (ej. 'estudio de mercado cafeterias Chile 2026').",
+                        },
+                    },
+                    "required": ["consulta"],
+                },
+            },
+        }
+    )
+    _IMPLEMENTACIONES["investigar_mercado"] = _investigar_mercado
 
 
 def ejecutar_herramienta(nombre: str, id_negocio: str, argumentos: dict[str, Any]) -> dict[str, Any]:
