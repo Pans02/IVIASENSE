@@ -114,7 +114,7 @@ export async function crearImportacion(
         fechaFin: new Date(),
         registrosTotales: tabla.totalFilas,
         registrosValidos: tabla.totalFilas,
-        observaciones: `${columnas.length} columnas detectadas. Pendiente de limpieza (Semana 6).`,
+        observaciones: `${columnas.length} columnas detectadas. Falta procesar y cargar los datos.`,
       },
     });
     await prisma.archivo.update({

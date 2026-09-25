@@ -461,7 +461,7 @@ export const es = {
     pestanaHallazgos: "Hallazgos",
     pestanaPredicciones: "Predicciones",
     pestanaConversacion: "Conversacion",
-    datosDesdeMes3: "Calculado con tus datos",
+    datosCalculados: "Calculado con tus datos",
     hallazgosDescripcion: "Lo que el asistente encontrara en tus datos, en frases claras.",
     prediccionesDescripcion: "Como podrian ir las ventas y que pasaria si cambias algo.",
     pruebaAPreguntar: (negocio: string) => `Prueba a preguntar sobre ${negocio}`,

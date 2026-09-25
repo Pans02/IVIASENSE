@@ -464,7 +464,7 @@ export const en: Traducciones = {
     pestanaHallazgos: "Insights",
     pestanaPredicciones: "Predictions",
     pestanaConversacion: "Conversation",
-    datosDesdeMes3: "Calculated from your data",
+    datosCalculados: "Calculated from your data",
     hallazgosDescripcion: "What the assistant will find in your data, in clear sentences.",
     prediccionesDescripcion: "How sales might go, and what would happen if you changed something.",
     pruebaAPreguntar: (negocio: string) => `Try asking about ${negocio}`,

@@ -917,7 +917,7 @@ export function Panel() {
                 <TrendingUp className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
                 {t.asistente.pestanaPredicciones}
               </h2>
-              <span className="chip chip-acento">{t.asistente.datosDesdeMes3}</span>
+              <span className="chip chip-acento">{t.asistente.datosCalculados}</span>
             </div>
             <TarjetasHallazgos items={tarjetasPredicciones} />
           </div>
