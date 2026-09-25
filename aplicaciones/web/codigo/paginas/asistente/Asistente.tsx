@@ -12,7 +12,6 @@ import { Link } from "react-router-dom";
 import {
   ChevronsLeft,
   ChevronsRight,
-  MessageSquare,
   Plus,
   Send,
   Sparkles,
@@ -59,18 +58,28 @@ function nombreConversacion(
   return c.titulo?.trim() || t.asistente.conversacionSinTitulo;
 }
 
-/** Burbuja de un mensaje, con el mismo estilo que ya tenia la maqueta. */
+/** Burbuja de un mensaje, con el mismo estilo que ya tenia la maqueta.
+ * Las respuestas de la IA llevan el mascote (chat-iviasense.png) al lado,
+ * para reconocer de un vistazo quien esta "hablando" (Semana 18). */
 function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
   const esUsuario = mensaje.autor === "usuario";
+  if (esUsuario) {
+    return (
+      <div className="ml-auto max-w-[75%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--oscuro-acento)] px-3.5 py-2.5 text-[0.9rem] text-[#06322c]">
+        {mensaje.contenido}
+      </div>
+    );
+  }
   return (
-    <div
-      className={
-        esUsuario
-          ? "ml-auto max-w-[75%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--oscuro-acento)] px-3.5 py-2.5 text-[0.9rem] text-[#06322c]"
-          : "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.9rem] text-[var(--oscuro-texto)]"
-      }
-    >
-      {mensaje.contenido}
+    <div className="flex max-w-[85%] items-end gap-2">
+      <img
+        src="/chat-iviasense.png"
+        alt=""
+        className="size-6 shrink-0 rounded-full"
+      />
+      <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.9rem] text-[var(--oscuro-texto)]">
+        {mensaje.contenido}
+      </div>
     </div>
   );
 }
@@ -304,7 +313,14 @@ export function Asistente() {
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h1 className="titulo-pagina">{t.asistente.titulo}</h1>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/chat-iviasense.png"
+            alt=""
+            className="size-9 rounded-xl shadow-[var(--sombra-1)]"
+          />
+          <h1 className="titulo-pagina">{t.asistente.titulo}</h1>
+        </div>
         <p className="sub-pagina">{t.asistente.subtituloGeneral}</p>
       </div>
 
@@ -417,7 +433,7 @@ export function Asistente() {
             <SelectorNegocioChat negocios={negocios} onElegir={crearConversacionEn} />
           ) : !activa ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-              <MessageSquare className="size-8 text-[var(--oscuro-tenue)]" strokeWidth={1.5} />
+              <img src="/chat-iviasense.png" alt="" className="size-16 rounded-2xl" />
               <p className="text-[0.9rem] text-[var(--oscuro-tenue)]">
                 {t.asistente.sinConversacionesAun}
               </p>

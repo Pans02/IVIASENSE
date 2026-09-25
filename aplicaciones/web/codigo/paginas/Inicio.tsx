@@ -353,10 +353,13 @@ export function Inicio() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
+          {/* nombre-iviasense.png: el logo completo (emblema + nombre), para
+              la primera vista de la pagina - logo-iviasense.png (solo el
+              emblema, chico) se reserva para el menu y otros usos chicos. */}
           <img
-            src="/logo-iviasense.png"
+            src="/nombre-iviasense.png"
             alt="IVIASENSE"
-            className="mb-5 size-20 rounded-3xl shadow-[var(--sombra-2)]"
+            className="mb-6 h-16 w-auto rounded-xl shadow-[var(--sombra-1)] sm:h-20"
           />
           <span className="kicker">
             <Sparkles className="size-4" strokeWidth={2} />
@@ -502,14 +505,17 @@ export function Inicio() {
               >
                 {t.inicio.chatPregunta}
               </div>
-              <div
-                className="max-w-[88%] rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[0.88rem]"
-                style={{ background: "#0c1a17", color: "var(--oscuro-texto)" }}
-              >
-                {t.inicio.chatRespuesta1} <b>{t.inicio.chatRespuestaComboDesayuno}</b>
-                {t.inicio.chatRespuesta2} <b>{t.inicio.chatRespuesta3}</b>
-                {t.inicio.chatRespuesta4} <b>{t.inicio.chatRespuesta5}</b>
-                {t.inicio.chatRespuesta6}
+              <div className="flex max-w-[88%] items-end gap-2">
+                <img src="/chat-iviasense.png" alt="" className="size-6 shrink-0 rounded-full" />
+                <div
+                  className="rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[0.88rem]"
+                  style={{ background: "#0c1a17", color: "var(--oscuro-texto)" }}
+                >
+                  {t.inicio.chatRespuesta1} <b>{t.inicio.chatRespuestaComboDesayuno}</b>
+                  {t.inicio.chatRespuesta2} <b>{t.inicio.chatRespuesta3}</b>
+                  {t.inicio.chatRespuesta4} <b>{t.inicio.chatRespuesta5}</b>
+                  {t.inicio.chatRespuesta6}
+                </div>
               </div>
               <div className="flex items-center gap-1.5 pl-1">
                 {[0, 0.2, 0.4].map((d) => (

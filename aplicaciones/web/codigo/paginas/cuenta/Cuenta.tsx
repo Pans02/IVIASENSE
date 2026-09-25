@@ -227,7 +227,14 @@ export function Cuenta() {
   return (
     <section className="mx-auto flex max-w-[42rem] flex-col gap-5">
       <div>
-        <h1 className="titulo-pagina">{t.cuenta.tituloMiCuenta}</h1>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/logo-iviasense.png"
+            alt=""
+            className="size-9 rounded-lg shadow-[var(--sombra-1)]"
+          />
+          <h1 className="titulo-pagina">{t.cuenta.tituloMiCuenta}</h1>
+        </div>
         <p className="sub-pagina">{t.cuenta.subtitulo}</p>
       </div>
 

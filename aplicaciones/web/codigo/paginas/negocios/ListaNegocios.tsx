@@ -47,6 +47,13 @@ export function ListaNegocios() {
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          {/* nombre-iviasense.png: primera vista tras iniciar sesion, mismo
+              criterio que el hero publico de Inicio.tsx (Semana 18). */}
+          <img
+            src="/nombre-iviasense.png"
+            alt="IVIASENSE"
+            className="mb-4 h-14 w-auto rounded-lg shadow-[var(--sombra-1)]"
+          />
           {usuario?.nombre && (
             <p className="mb-1 text-[0.9rem] font-medium text-[var(--acento-fuerte)]">
               {t.negocios.bienvenida(primerNombre(usuario.nombre))}

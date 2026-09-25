@@ -220,18 +220,17 @@
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 50%;
-    /* El archivo del logo tiene bastante margen claro alrededor del emblema
-       circular (pensado para verse completo, con el texto "IVIASENSE", a
-       tamano grande) - a este tamano chico hace falta acercar el encuadre
-       (>100%) para que se vea el emblema, no un cuadrado palido.
+    /* logo-iviasense.png (Semana 18: version nueva, un simple emblema "N"
+       que ya viene bien encuadrado) - imagen y caja son cuadradas, asi que
+       "cover" la encaja completa sin recortar ni dejar espacio vacio.
        Nota: "background" en una sola linea con degradado + url sin coma es
        invalido (dos imagenes en una sola capa) y el navegador descarta TODA
-       la declaracion en silencio - de ahi que antes se viera en blanco. Se
-       usan propiedades separadas para evitar el mismo error. */
-    background-color: var(--acento-suave);
+       la declaracion en silencio - de ahi que la version anterior se viera
+       en blanco. Se usan propiedades separadas para evitar el mismo error. */
+    background-color: #fff;
     background-image: url("/logo-iviasense.png");
-    background-position: center 58%;
-    background-size: 230%;
+    background-position: center;
+    background-size: cover;
     background-repeat: no-repeat;
     box-shadow: var(--sombra-1);
   }
