@@ -46,25 +46,28 @@ export function ListaNegocios() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          {/* nombre-iviasense.png: primera vista tras iniciar sesion, mismo
-              criterio que el hero publico de Inicio.tsx (Semana 18). */}
+        <div className="flex items-center gap-4">
+          {/* logo-iviasense.png: el emblema, mas grande aca y al lado del
+              saludo (Semana 18) - nombre-iviasense.png (con el nombre
+              completo) queda para el hero publico de Inicio.tsx. */}
           <img
-            src="/nombre-iviasense.png"
-            alt="IVIASENSE"
-            className="mb-4 h-14 w-auto rounded-lg shadow-[var(--sombra-1)]"
+            src="/logo-iviasense.png"
+            alt=""
+            className="size-14 shrink-0 rounded-2xl shadow-[var(--sombra-1)] sm:size-16"
           />
-          {usuario?.nombre && (
-            <p className="mb-1 text-[0.9rem] font-medium text-[var(--acento-fuerte)]">
-              {t.negocios.bienvenida(primerNombre(usuario.nombre))}
+          <div>
+            {usuario?.nombre && (
+              <p className="mb-1 text-[0.9rem] font-medium text-[var(--acento-fuerte)]">
+                {t.negocios.bienvenida(primerNombre(usuario.nombre))}
+              </p>
+            )}
+            <h1 className="titulo-pagina">{t.negocios.tituloLista}</h1>
+            <p className="sub-pagina">
+              {negocios.length === 0
+                ? t.negocios.subtituloSinNegocios
+                : t.negocios.subtituloConNegocios}
             </p>
-          )}
-          <h1 className="titulo-pagina">{t.negocios.tituloLista}</h1>
-          <p className="sub-pagina">
-            {negocios.length === 0
-              ? t.negocios.subtituloSinNegocios
-              : t.negocios.subtituloConNegocios}
-          </p>
+          </div>
         </div>
         {negocios.length > 0 && (
           <Boton type="button" onClick={() => setAbierto((v) => !v)}>
