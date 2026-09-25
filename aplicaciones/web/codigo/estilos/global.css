@@ -45,16 +45,30 @@
   --negativo: #dc2626;
   --advertencia: #b45309;
 
-  /* zonas de acento (verde de marca) que dan contraste al tema claro - antes
-     era un verdinegro casi negro; ahora un verde medio, mas elegante y
-     coherente con el resto de la marca (el mismo tono de --acento-fuerte),
-     sin perder legibilidad del texto claro encima. */
-  --oscuro: #0f766e;
-  --oscuro-2: #0d7d70;
-  --oscuro-borde: #1f9686;
-  --oscuro-texto: #f2faf8;
-  --oscuro-tenue: #bfe8de;
-  --oscuro-acento: #2dd4bf;
+  /* Acento "vivo": el mismo verde brillante en todos lados donde algo esta
+     activo/seleccionado o es "tuyo" (la pestana de menu activa, tu burbuja
+     en el chat) - un hilo conductor reconocible, en vez de que cada zona
+     invente su propio acento. No cambia entre modo claro/oscuro. */
+  --acento-vivo: #2dd4bf;
+  --acento-vivo-texto: #06322c;
+
+  /* Barra de navegacion: su propio verde claro (antes un verdinegro casi
+     negro igual al del chat - todo se veia del mismo tono). */
+  --nav-fondo: #e1f3ec;
+  --nav-fondo-2: #cfe9df;
+  --nav-borde: #b9ddd0;
+  --nav-texto: #0d3d34;
+  --nav-tenue: #4f7d72;
+  --nav-acento: var(--acento-vivo);
+
+  /* Chat: un verde distinto al de la barra de navegacion (mas salvia,
+     menos menta) para que no todo comparta el mismo tono. */
+  --chat-fondo: #eaf2ec;
+  --chat-fondo-2: #d9e8dd;
+  --chat-borde: #c3d9c9;
+  --chat-texto: #16342a;
+  --chat-tenue: #5b7d68;
+  --chat-acento: var(--acento-vivo);
 
   --degradado: linear-gradient(118deg, #0d9488 0%, #12a594 52%, #c4933a 118%);
 
@@ -76,6 +90,66 @@
     0 12px 28px -8px rgba(16, 24, 40, 0.12);
   --sombra-3: 0 8px 20px rgba(16, 24, 40, 0.08),
     0 30px 60px -20px rgba(16, 24, 40, 0.22);
+}
+
+/* ===========================================================================
+   Modo oscuro (Semana 18): se elige desde Mi cuenta y se guarda por
+   dispositivo (TemaContexto.tsx). Mismo verde de marca, pero cada zona sigue
+   teniendo su propio tono - la barra de navegacion y el chat NO comparten el
+   mismo verde oscuro entre si, igual que en modo claro no comparten el mismo
+   verde claro. --acento-vivo no cambia: es el hilo conductor entre ambos
+   modos (tu mensaje en el chat, la pestana activa del menu).
+   =========================================================================== */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  --fondo: #0b1613;
+  --fondo-alt: #0f1e1a;
+  --superficie: #142622;
+  --superficie-2: #1a322c;
+  --borde: #24413a;
+  --borde-fuerte: #2f5148;
+
+  --texto: #eaf5f1;
+  --texto-tenue: #9dc2b6;
+  --texto-debil: #71988c;
+
+  --acento: #2dd4bf;
+  --acento-fuerte: #5eead4;
+  --acento-suave: #163832;
+  --acento-texto: #06322c;
+  --anillo: rgba(45, 212, 191, 0.35);
+
+  --dorado: #e0b567;
+  --dorado-suave: #2e2515;
+
+  --positivo: #4ade80;
+  --negativo: #f87171;
+  --advertencia: #fbbf24;
+
+  /* Barra de navegacion: verde oscuro con inclinacion azulada/menta. */
+  --nav-fondo: #0a1f1a;
+  --nav-fondo-2: #123128;
+  --nav-borde: #1e4a3d;
+  --nav-texto: #eafaf5;
+  --nav-tenue: #8fc2b3;
+
+  /* Chat: verde oscuro con inclinacion mas salvia/oliva - distinto del de
+     la barra de navegacion, mismo criterio que en modo claro. */
+  --chat-fondo: #10241d;
+  --chat-fondo-2: #1a352b;
+  --chat-borde: #2a4b3d;
+  --chat-texto: #edf7f0;
+  --chat-tenue: #96c2a8;
+}
+
+@layer base {
+  /* La flecha del selector oscuro es un SVG en data-URI: no puede leer
+     variables CSS, asi que en modo oscuro se reemplaza por una version con
+     el color correcto para ese fondo. */
+  :root[data-tema="oscuro"] .select-oscuro {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238fc2b3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
 }
 
 /* Base: dentro de @layer para que los componentes y utilidades puedan ganar. */
@@ -459,13 +533,13 @@
     flex: none;
   }
 
-  /* barra de navegacion privada: verdinegro */
+  /* barra de navegacion: su propio verde, distinto del chat */
   .barra-nav {
-    background: var(--oscuro);
-    border-bottom: 1px solid var(--oscuro-borde);
+    background: var(--nav-fondo);
+    border-bottom: 1px solid var(--nav-borde);
   }
   .barra-nav .marca {
-    color: var(--oscuro-texto);
+    color: var(--nav-texto);
   }
 
   .nav-enlace {
@@ -478,15 +552,15 @@
     border-radius: 8px;
     font-size: 0.875rem;
     font-weight: 600;
-    color: var(--oscuro-tenue);
+    color: var(--nav-tenue);
     transition: color 0.14s ease, background-color 0.14s ease;
   }
   .nav-enlace:hover {
-    color: var(--oscuro-texto);
-    background: var(--oscuro-2);
+    color: var(--nav-texto);
+    background: var(--nav-fondo-2);
   }
   .nav-enlace.activo {
-    color: #06322c;
+    color: var(--acento-vivo-texto);
     background: transparent;
   }
   .nav-enlace.activo:hover {
@@ -496,38 +570,38 @@
   .select-oscuro {
     height: 2.1rem;
     padding: 0 1.9rem 0 0.7rem;
-    background-color: var(--oscuro-2);
-    border: 1px solid var(--oscuro-borde);
+    background-color: var(--nav-fondo-2);
+    border: 1px solid var(--nav-borde);
     border-radius: 8px;
-    color: var(--oscuro-texto);
+    color: var(--nav-texto);
     font-family: var(--fuente-ui);
     font-size: 0.85rem;
     font-weight: 500;
     outline: none;
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bfe8de' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234f7d72' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
   }
   .select-oscuro:focus {
-    border-color: var(--oscuro-acento);
+    border-color: var(--acento-vivo);
   }
 
   .boton-oscuro {
     background: transparent;
-    color: var(--oscuro-tenue);
+    color: var(--nav-tenue);
   }
   .boton-oscuro:hover:not(:disabled) {
-    background: var(--oscuro-2);
-    color: var(--oscuro-texto);
+    background: var(--nav-fondo-2);
+    color: var(--nav-texto);
   }
 
-  /* superficie oscura reutilizable (p. ej. el area del chat) */
-  .panel-oscuro {
-    background: var(--oscuro);
-    border: 1px solid var(--oscuro-borde);
+  /* superficie del chat: su propio verde, distinto de la barra de navegacion */
+  .panel-chat {
+    background: var(--chat-fondo);
+    border: 1px solid var(--chat-borde);
     border-radius: 12px;
-    color: var(--oscuro-texto);
+    color: var(--chat-texto);
   }
 
   .avatar {

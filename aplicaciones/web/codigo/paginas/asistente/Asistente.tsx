@@ -65,7 +65,7 @@ function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
   const esUsuario = mensaje.autor === "usuario";
   if (esUsuario) {
     return (
-      <div className="ml-auto max-w-[75%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--oscuro-acento)] px-3.5 py-2.5 text-[0.9rem] text-[#06322c]">
+      <div className="ml-auto max-w-[75%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--chat-acento)] px-3.5 py-2.5 text-[0.9rem] text-[var(--acento-vivo-texto)]">
         {mensaje.contenido}
       </div>
     );
@@ -77,7 +77,7 @@ function Burbuja({ mensaje }: { mensaje: MensajeChat }) {
         alt=""
         className="size-6 shrink-0 rounded-full"
       />
-      <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.9rem] text-[var(--oscuro-texto)]">
+      <div className="whitespace-pre-wrap rounded-2xl rounded-bl-md bg-[var(--chat-fondo-2)] px-3.5 py-2.5 text-[0.9rem] text-[var(--chat-texto)]">
         {mensaje.contenido}
       </div>
     </div>
@@ -104,7 +104,7 @@ function SelectorNegocioChat({
   const t = useT();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <p className="text-[0.95rem] font-medium text-[var(--oscuro-texto)]">
+      <p className="text-[0.95rem] font-medium text-[var(--chat-texto)]">
         {t.asistente.elegirNegocioChat}
       </p>
       <div className="flex w-full max-w-sm flex-col gap-2">
@@ -113,7 +113,7 @@ function SelectorNegocioChat({
             key={n.id}
             type="button"
             onClick={() => onElegir(n.id)}
-            className="flex items-center gap-2.5 rounded-xl border border-[var(--oscuro-borde)] px-4 py-3 text-left text-[0.88rem] text-[var(--oscuro-texto)] transition-colors hover:border-[var(--oscuro-acento)] hover:bg-[var(--oscuro-2)]"
+            className="flex items-center gap-2.5 rounded-xl border border-[var(--chat-borde)] px-4 py-3 text-left text-[0.88rem] text-[var(--chat-texto)] transition-colors hover:border-[var(--chat-acento)] hover:bg-[var(--chat-fondo-2)]"
           >
             <span
               className="size-2.5 shrink-0 rounded-full"
@@ -324,15 +324,15 @@ export function Asistente() {
         <p className="sub-pagina">{t.asistente.subtituloGeneral}</p>
       </div>
 
-      <div className="panel-oscuro flex h-[calc(100vh-14rem)] min-h-[32rem] overflow-hidden">
+      <div className="panel-chat flex h-[calc(100vh-14rem)] min-h-[32rem] overflow-hidden">
         {/* barra lateral de conversaciones, estilo ChatGPT */}
         <div
-          className={`flex shrink-0 flex-col border-r border-[var(--oscuro-borde)] transition-all duration-200 ${
+          className={`flex shrink-0 flex-col border-r border-[var(--chat-borde)] transition-all duration-200 ${
             barraAbierta ? "w-64" : "w-0 overflow-hidden border-r-0"
           }`}
         >
           <div className="flex items-center justify-between gap-2 p-3">
-            <span className="text-[0.78rem] font-semibold uppercase tracking-wide text-[var(--oscuro-tenue)]">
+            <span className="text-[0.78rem] font-semibold uppercase tracking-wide text-[var(--chat-tenue)]">
               {t.asistente.conversaciones}
             </span>
             <button
@@ -340,18 +340,18 @@ export function Asistente() {
               onClick={nuevaConversacion}
               disabled={enviando}
               title={t.asistente.nuevaConversacion}
-              className="rounded-lg p-1.5 text-[var(--oscuro-tenue)] transition-colors hover:bg-[var(--oscuro-2)] hover:text-[var(--oscuro-texto)] disabled:opacity-50"
+              className="rounded-lg p-1.5 text-[var(--chat-tenue)] transition-colors hover:bg-[var(--chat-fondo-2)] hover:text-[var(--chat-texto)] disabled:opacity-50"
             >
               <Plus className="size-4" strokeWidth={2} />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto px-2 pb-2">
             {cargandoLista ? (
-              <p className="px-2 py-3 text-[0.8rem] text-[var(--oscuro-tenue)]">
+              <p className="px-2 py-3 text-[0.8rem] text-[var(--chat-tenue)]">
                 {t.asistente.cargandoConversacion}
               </p>
             ) : conversaciones.length === 0 ? (
-              <p className="px-2 py-3 text-[0.8rem] text-[var(--oscuro-tenue)]">
+              <p className="px-2 py-3 text-[0.8rem] text-[var(--chat-tenue)]">
                 {t.asistente.sinConversacionesAun}
               </p>
             ) : (
@@ -362,8 +362,8 @@ export function Asistente() {
                   onClick={() => elegirConversacion(c)}
                   className={`group mb-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
                     c.id === idActiva
-                      ? "bg-[var(--oscuro-2)]"
-                      : "hover:bg-[var(--oscuro-2)]/60"
+                      ? "bg-[var(--chat-fondo-2)]"
+                      : "hover:bg-[var(--chat-fondo-2)]/60"
                   }`}
                 >
                   <span
@@ -371,17 +371,17 @@ export function Asistente() {
                     style={{ background: colorDeNegocio(c.idNegocio) }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[0.85rem] text-[var(--oscuro-texto)]">
+                    <span className="block truncate text-[0.85rem] text-[var(--chat-texto)]">
                       {nombreConversacion(c, t)}
                     </span>
-                    <span className="block truncate text-[0.72rem] text-[var(--oscuro-tenue)]">
+                    <span className="block truncate text-[0.72rem] text-[var(--chat-tenue)]">
                       {c.nombreNegocio}
                     </span>
                   </span>
                   <Trash2
                     onClick={(e) => eliminarConversacion(c, e)}
                     aria-label={t.asistente.eliminarConversacion}
-                    className="size-3.5 shrink-0 text-[var(--oscuro-tenue)] opacity-0 transition-opacity hover:text-[var(--negativo)] group-hover:opacity-100"
+                    className="size-3.5 shrink-0 text-[var(--chat-tenue)] opacity-0 transition-opacity hover:text-[var(--negativo)] group-hover:opacity-100"
                     strokeWidth={1.75}
                   />
                 </button>
@@ -392,12 +392,12 @@ export function Asistente() {
 
         {/* zona de chat */}
         <div className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[var(--oscuro-borde)] p-2.5">
+          <div className="flex items-center gap-2 border-b border-[var(--chat-borde)] p-2.5">
             <button
               type="button"
               onClick={() => setBarraAbierta((v) => !v)}
               title={barraAbierta ? t.asistente.colapsarBarra : t.asistente.expandirBarra}
-              className="rounded-lg p-1.5 text-[var(--oscuro-tenue)] transition-colors hover:bg-[var(--oscuro-2)] hover:text-[var(--oscuro-texto)]"
+              className="rounded-lg p-1.5 text-[var(--chat-tenue)] transition-colors hover:bg-[var(--chat-fondo-2)] hover:text-[var(--chat-texto)]"
             >
               {barraAbierta ? (
                 <ChevronsLeft className="size-4" strokeWidth={1.75} />
@@ -406,7 +406,7 @@ export function Asistente() {
               )}
             </button>
             {activa && (
-              <span className="flex items-center gap-1.5 text-[0.8rem] text-[var(--oscuro-tenue)]">
+              <span className="flex items-center gap-1.5 text-[0.8rem] text-[var(--chat-tenue)]">
                 <Store className="size-3.5" strokeWidth={1.75} />
                 <span
                   className="size-2 shrink-0 rounded-full"
@@ -421,7 +421,7 @@ export function Asistente() {
                 onClick={nuevaConversacion}
                 disabled={enviando}
                 title={t.asistente.nuevaConversacion}
-                className="ml-auto flex items-center gap-1 rounded-full border border-[var(--oscuro-borde)] px-2.5 py-1.5 text-[0.78rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)] disabled:opacity-50"
+                className="ml-auto flex items-center gap-1 rounded-full border border-[var(--chat-borde)] px-2.5 py-1.5 text-[0.78rem] text-[var(--chat-tenue)] transition-colors hover:border-[var(--chat-acento)] hover:text-[var(--chat-texto)] disabled:opacity-50"
               >
                 <Plus className="size-3.5" strokeWidth={2} />
                 {t.asistente.nuevaConversacion}
@@ -434,7 +434,7 @@ export function Asistente() {
           ) : !activa ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
               <img src="/chat-iviasense.png" alt="" className="size-16 rounded-2xl" />
-              <p className="text-[0.9rem] text-[var(--oscuro-tenue)]">
+              <p className="text-[0.9rem] text-[var(--chat-tenue)]">
                 {t.asistente.sinConversacionesAun}
               </p>
               <button type="button" onClick={nuevaConversacion} className="boton boton-primario">
@@ -446,14 +446,14 @@ export function Asistente() {
             <>
               <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
                 {cargandoHistorial ? (
-                  <p className="text-[0.85rem] text-[var(--oscuro-tenue)]">
+                  <p className="text-[0.85rem] text-[var(--chat-tenue)]">
                     {t.asistente.cargandoConversacion}
                   </p>
                 ) : (
                   <>
                     {mensajes.length === 0 && (
                       <div>
-                        <p className="mb-2 text-[0.9rem] text-[var(--oscuro-tenue)]">
+                        <p className="mb-2 text-[0.9rem] text-[var(--chat-tenue)]">
                           {t.asistente.conversacionVacia}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -462,7 +462,7 @@ export function Asistente() {
                               key={q}
                               type="button"
                               onClick={() => enviar(q)}
-                              className="rounded-full border border-[var(--oscuro-borde)] px-3 py-1.5 text-left text-[0.82rem] text-[var(--oscuro-tenue)] transition-colors hover:border-[var(--oscuro-acento)] hover:text-[var(--oscuro-texto)]"
+                              className="rounded-full border border-[var(--chat-borde)] px-3 py-1.5 text-left text-[0.82rem] text-[var(--chat-tenue)] transition-colors hover:border-[var(--chat-acento)] hover:text-[var(--chat-texto)]"
                             >
                               {q}
                             </button>
@@ -474,7 +474,7 @@ export function Asistente() {
                       <Burbuja key={m.id} mensaje={m} />
                     ))}
                     {enviando && (
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--oscuro-2)] px-3.5 py-2.5 text-[0.85rem] italic text-[var(--oscuro-tenue)]">
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--chat-fondo-2)] px-3.5 py-2.5 text-[0.85rem] italic text-[var(--chat-tenue)]">
                         {t.asistente.pensando}
                       </div>
                     )}
@@ -483,7 +483,7 @@ export function Asistente() {
                 <div ref={finRef} />
               </div>
 
-              <div className="border-t border-[var(--oscuro-borde)] p-3">
+              <div className="border-t border-[var(--chat-borde)] p-3">
                 {cupo && (
                   <p
                     className={`mb-2 text-[0.78rem] ${
@@ -491,7 +491,7 @@ export function Asistente() {
                         ? "text-[var(--negativo)]"
                         : cupo.restantes <= 2
                           ? "text-[var(--dorado)]"
-                          : "text-[var(--oscuro-tenue)]"
+                          : "text-[var(--chat-tenue)]"
                     }`}
                   >
                     {cupoAgotado ? t.asistente.cupoAgotado : t.asistente.cupoRestante(cupo.restantes)}
@@ -502,10 +502,10 @@ export function Asistente() {
                     e.preventDefault();
                     enviar(texto);
                   }}
-                  className="flex items-center gap-2 rounded-xl border border-[var(--oscuro-borde)] bg-[var(--oscuro-2)] px-3.5 py-2.5"
+                  className="flex items-center gap-2 rounded-xl border border-[var(--chat-borde)] bg-[var(--chat-fondo-2)] px-3.5 py-2.5"
                 >
                   <Sparkles
-                    className="size-4 shrink-0 text-[var(--oscuro-acento)]"
+                    className="size-4 shrink-0 text-[var(--chat-acento)]"
                     strokeWidth={1.75}
                   />
                   <input
@@ -513,7 +513,7 @@ export function Asistente() {
                     onChange={(e) => setTexto(e.target.value)}
                     disabled={enviando || cupoAgotado || cargandoHistorial}
                     placeholder={t.asistente.placeholderChat}
-                    className="flex-1 bg-transparent text-[0.9rem] text-[var(--oscuro-texto)] outline-none placeholder:text-[var(--oscuro-tenue)] disabled:opacity-60"
+                    className="flex-1 bg-transparent text-[0.9rem] text-[var(--chat-texto)] outline-none placeholder:text-[var(--chat-tenue)] disabled:opacity-60"
                   />
                   <button
                     type="submit"
@@ -521,7 +521,7 @@ export function Asistente() {
                     aria-label="Enviar"
                     className="shrink-0 disabled:opacity-40"
                   >
-                    <Send className="size-4 text-[var(--oscuro-tenue)]" strokeWidth={1.75} />
+                    <Send className="size-4 text-[var(--chat-tenue)]" strokeWidth={1.75} />
                   </button>
                 </form>
               </div>

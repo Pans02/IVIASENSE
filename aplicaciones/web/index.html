@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <!--
       Politica de contenido. En produccion el servidor web (nginx) debe anadir
@@ -23,14 +23,37 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
     />
+    <script>
+      // Aplica el tema guardado ANTES de pintar la pagina (Semana 18): sin
+      // esto, se ve un parpadeo del tema equivocado - claro por un instante
+      // aunque el usuario haya elegido oscuro - hasta que React monta y
+      // TemaContexto.tsx aplica el mismo atributo. Es la misma tecnica que
+      // usa cualquier sitio con modo oscuro que no quiere ese parpadeo.
+      (function () {
+        try {
+          if (localStorage.getItem("iviasense.tema") === "oscuro") {
+            document.documentElement.setAttribute("data-tema", "oscuro");
+          }
+        } catch (e) {
+          /* sin almacenamiento: se queda en el tema claro por defecto */
+        }
+      })();
+    </script>
     <style>
       /* Solo background-color (no el shorthand "background"): asi no pisa
          el background-image (el fondo con textura) que define global.css.
-         Este es nada mas un color de respaldo para el primer instante,
-         antes de que cargue la hoja de estilos real. */
+         Nada mas un color de respaldo para el primer instante, antes de que
+         cargue la hoja de estilos real - por eso tambien depende de
+         [data-tema], igual que las variables de verdad en global.css: si no,
+         este color fijo le gana en la cascada al de la hoja de estilos y el
+         fondo del body queda pegado en claro aunque elijas oscuro. */
       html,
       body {
         background-color: #f7f8fa;
+      }
+      html[data-tema="oscuro"],
+      html[data-tema="oscuro"] body {
+        background-color: #0b1613;
       }
     </style>
   </head>

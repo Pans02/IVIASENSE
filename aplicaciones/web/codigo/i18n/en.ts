@@ -408,6 +408,11 @@ export const en: Traducciones = {
 
     perfilTitulo: "Profile",
     perfilDescripcion: "How you appear on the platform. Phone and address are optional.",
+
+    aparienciaTitulo: "Appearance",
+    aparienciaDescripcion: "Choose how the platform looks on this device.",
+    temaClaro: "Light",
+    temaOscuro: "Dark",
     campoTelefono: "Phone (optional)",
     campoDireccion: "Address (optional)",
     campoDireccionEj: "Street, number, city",

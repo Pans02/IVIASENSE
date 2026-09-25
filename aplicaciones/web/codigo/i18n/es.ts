@@ -405,6 +405,11 @@ export const es = {
 
     perfilTitulo: "Perfil",
     perfilDescripcion: "Como apareces en la plataforma. El telefono y la direccion son opcionales.",
+
+    aparienciaTitulo: "Apariencia",
+    aparienciaDescripcion: "Elige como se ve la plataforma en este dispositivo.",
+    temaClaro: "Claro",
+    temaOscuro: "Oscuro",
     campoTelefono: "Telefono (opcional)",
     campoDireccion: "Direccion (opcional)",
     campoDireccionEj: "Calle, numero, comuna",

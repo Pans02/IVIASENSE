@@ -455,27 +455,28 @@ export function Inicio() {
         </div>
       </section>
 
-      {/* asistente — banda oscura verdinegra */}
+      {/* asistente — banda con el verde del chat real, para que la maqueta
+          se sienta coherente con el Chat IVIA de verdad */}
       <section
-        className="relative z-10 border-y border-[var(--oscuro-borde)]"
-        style={{ background: "var(--oscuro)", color: "var(--oscuro-texto)" }}
+        className="relative z-10 border-y border-[var(--chat-borde)]"
+        style={{ background: "var(--chat-fondo)", color: "var(--chat-texto)" }}
       >
         <div className="mx-auto grid max-w-[1120px] items-center gap-12 px-6 py-16 lg:grid-cols-2">
           <Seccion>
             <span
               className="kicker"
-              style={{ color: "var(--oscuro-acento)" }}
+              style={{ color: "var(--chat-acento)" }}
             >
               <MessageSquareText className="size-4" strokeWidth={2} />
               {t.inicio.elAsistente}
             </span>
             <h2
               className="mt-3 text-[clamp(1.6rem,3.5vw,2.1rem)]"
-              style={{ color: "var(--oscuro-texto)" }}
+              style={{ color: "var(--chat-texto)" }}
             >
               {t.inicio.asistenteTitulo}
             </h2>
-            <p className="mt-4" style={{ color: "var(--oscuro-tenue)" }}>
+            <p className="mt-4" style={{ color: "var(--chat-tenue)" }}>
               {t.inicio.asistenteTexto}
             </p>
             <ul className="mt-5 space-y-2.5 text-[0.92rem]">
@@ -483,7 +484,7 @@ export function Inicio() {
                 <li key={texto} className="flex items-start gap-2.5">
                   <span
                     className="mt-1.5 size-1.5 shrink-0 rounded-full"
-                    style={{ background: "var(--oscuro-acento)" }}
+                    style={{ background: "var(--chat-acento)" }}
                   />
                   {texto}
                 </li>
@@ -495,13 +496,13 @@ export function Inicio() {
             <div
               className="space-y-3 rounded-xl border p-5"
               style={{
-                background: "var(--oscuro-2)",
-                borderColor: "var(--oscuro-borde)",
+                background: "var(--chat-fondo-2)",
+                borderColor: "var(--chat-borde)",
               }}
             >
               <div
                 className="ml-auto max-w-[80%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-[0.88rem]"
-                style={{ background: "var(--oscuro-acento)", color: "#06322c" }}
+                style={{ background: "var(--acento-vivo)", color: "var(--acento-vivo-texto)" }}
               >
                 {t.inicio.chatPregunta}
               </div>
@@ -509,7 +510,7 @@ export function Inicio() {
                 <img src="/chat-iviasense.png" alt="" className="size-6 shrink-0 rounded-full" />
                 <div
                   className="rounded-2xl rounded-bl-md px-3.5 py-2.5 text-[0.88rem]"
-                  style={{ background: "#0c1a17", color: "var(--oscuro-texto)" }}
+                  style={{ background: "var(--chat-fondo)", color: "var(--chat-texto)" }}
                 >
                   {t.inicio.chatRespuesta1} <b>{t.inicio.chatRespuestaComboDesayuno}</b>
                   {t.inicio.chatRespuesta2} <b>{t.inicio.chatRespuesta3}</b>
@@ -523,7 +524,7 @@ export function Inicio() {
                     key={d}
                     className="size-1.5 animate-pulse rounded-full"
                     style={{
-                      background: "var(--oscuro-tenue)",
+                      background: "var(--chat-tenue)",
                       animationDelay: `${d}s`,
                     }}
                   />
@@ -594,12 +595,12 @@ export function Inicio() {
 
       <footer
         className="relative z-10"
-        style={{ background: "var(--oscuro)", color: "var(--oscuro-tenue)" }}
+        style={{ background: "var(--nav-fondo)", color: "var(--nav-tenue)" }}
       >
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-2 px-6 py-7 text-[0.82rem]">
           <span
             className="flex items-center gap-2 font-semibold"
-            style={{ color: "var(--oscuro-texto)" }}
+            style={{ color: "var(--nav-texto)" }}
           >
             <img src="/logo-iviasense.png" alt="" className="size-6 rounded-md" />
             IVIASENSE

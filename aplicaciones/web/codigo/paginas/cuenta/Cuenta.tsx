@@ -6,12 +6,15 @@ import { useNavigate } from "react-router-dom";
 import {
   Download,
   KeyRound,
+  Moon,
   ShieldCheck,
+  Sun,
   Trash2,
   UserRound,
 } from "lucide-react";
 import type { Datos2FA, UsuarioPublico } from "@iviasense/tipos";
 import { useSesion } from "../../contexto/SesionContexto";
+import { useTema } from "../../contexto/TemaContexto";
 import { useT } from "../../i18n/contexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { useNotificaciones } from "../../componentes/Notificaciones";
@@ -62,6 +65,7 @@ function Bloque({
 
 export function Cuenta() {
   const { usuario, actualizarUsuario, cerrarSesion } = useSesion();
+  const { tema, cambiarTema } = useTema();
   const navegar = useNavigate();
   const { notificar } = useNotificaciones();
   const t = useT();
@@ -279,6 +283,39 @@ export function Cuenta() {
             </Boton>
           </div>
         </form>
+      </Bloque>
+
+      <Bloque
+        icono={tema === "oscuro" ? Moon : Sun}
+        titulo={t.cuenta.aparienciaTitulo}
+        descripcion={t.cuenta.aparienciaDescripcion}
+      >
+        <div className="inline-flex rounded-lg border border-[var(--borde)] p-1">
+          <button
+            type="button"
+            onClick={() => cambiarTema("claro")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 text-[0.85rem] font-semibold transition-colors ${
+              tema === "claro"
+                ? "bg-[var(--acento-suave)] text-[var(--acento-fuerte)]"
+                : "text-[var(--texto-tenue)] hover:bg-[var(--superficie-2)]"
+            }`}
+          >
+            <Sun className="size-4" strokeWidth={1.75} />
+            {t.cuenta.temaClaro}
+          </button>
+          <button
+            type="button"
+            onClick={() => cambiarTema("oscuro")}
+            className={`flex items-center gap-2 rounded-md px-3.5 py-2 text-[0.85rem] font-semibold transition-colors ${
+              tema === "oscuro"
+                ? "bg-[var(--acento-suave)] text-[var(--acento-fuerte)]"
+                : "text-[var(--texto-tenue)] hover:bg-[var(--superficie-2)]"
+            }`}
+          >
+            <Moon className="size-4" strokeWidth={1.75} />
+            {t.cuenta.temaOscuro}
+          </button>
+        </div>
       </Bloque>
 
       <Bloque

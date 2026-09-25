@@ -62,7 +62,7 @@ export function Disposicion() {
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-4 px-6 2xl:px-10">
           <Link
             to={negocioActivo ? "/panel" : "/negocios"}
-            className="marca text-[var(--oscuro-texto)]"
+            className="marca text-[var(--nav-texto)]"
           >
             <span className="marca-glifo" aria-hidden="true" />
             IVIASENSE
@@ -71,7 +71,7 @@ export function Disposicion() {
           {negocioActivo && (
             <span
               className="flex items-center gap-1.5 rounded-lg px-1 text-[0.78rem]"
-              style={{ color: "var(--oscuro-tenue)" }}
+              style={{ color: "var(--nav-tenue)" }}
             >
               <Store className="size-3.5" strokeWidth={1.75} />
               {negocios.length > 1 ? (
@@ -90,7 +90,7 @@ export function Disposicion() {
               ) : (
                 <span
                   className="font-medium"
-                  style={{ color: "var(--oscuro-texto)" }}
+                  style={{ color: "var(--nav-texto)" }}
                 >
                   {negocioActivo.nombre}
                 </span>
@@ -113,7 +113,7 @@ export function Disposicion() {
                       <motion.span
                         layoutId="pastilla-nav"
                         className="absolute inset-0 rounded-lg"
-                        style={{ background: "var(--oscuro-acento)" }}
+                        style={{ background: "var(--nav-acento)" }}
                         transition={{
                           type: "spring",
                           stiffness: 420,
