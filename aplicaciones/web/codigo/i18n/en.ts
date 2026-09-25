@@ -464,7 +464,7 @@ export const en: Traducciones = {
     pestanaHallazgos: "Insights",
     pestanaPredicciones: "Predictions",
     pestanaConversacion: "Conversation",
-    datosDesdeMes3: "Real data starting in Month 3",
+    datosDesdeMes3: "Calculated from your data",
     hallazgosDescripcion: "What the assistant will find in your data, in clear sentences.",
     prediccionesDescripcion: "How sales might go, and what would happen if you changed something.",
     pruebaAPreguntar: (negocio: string) => `Try asking about ${negocio}`,
@@ -502,20 +502,26 @@ export const en: Traducciones = {
         texto: "Stocked items that haven't turned over in weeks and tie up capital.",
       },
     ],
-    predicciones: [
-      {
-        titulo: "Next month's sales",
-        texto: "An estimated range (optimistic / likely / conservative) based on your history and seasonality.",
-      },
-      {
-        titulo: "Demand by product",
-        texto: "What you'll need to restock and when, so you don't run out or over-buy.",
-      },
-      {
-        titulo: '"What if..." scenarios',
-        texto: "Simulate raising a price, changing a supplier or running a promotion and see the estimated effect on your profit.",
-      },
-    ],
+    // Real predictions (Week 18): computed from the business's own data
+    // (utilidades/predicciones.ts), not the same fixed text for every
+    // business.
+    prediccionIngresosTitulo: "Estimated revenue for next month",
+    prediccionIngresosTexto: (probable: string, conservador: string, optimista: string) =>
+      `Central estimate: ${probable}. Could range from ${conservador} (conservative) to ${optimista} (optimistic), based on how your recent months have gone.`,
+    prediccionSinDatosTitulo: "Not enough history yet",
+    prediccionSinDatosTexto: "With at least 2 months of sales loaded, you'll see a real projection for next month here, not a generic number.",
+    prediccionSubiendoTitulo: (nombre: string) => `${nombre} is trending up`,
+    prediccionSubiendoTexto: (pct: string) => `${pct} more units than the previous period. Make sure you have enough stock.`,
+    prediccionNuevoTendenciaTexto: (cantidad: string) => `You sold ${cantidad} units this period, when it barely sold before. A product worth watching closely.`,
+    prediccionBajandoTitulo: (nombre: string) => `${nombre} is trending down`,
+    prediccionBajandoTexto: (pct: string) => `${pct} fewer units than the previous period. A promotion could revive it before it keeps falling.`,
+    prediccionEstancadosTitulo: "Discount opportunity",
+    prediccionEstancadosTexto: (nombre: string, extra: number) =>
+      extra > 0
+        ? `${nombre} and ${extra} other product${extra === 1 ? "" : "s"} have gone unsold for a while. An offer could move that stock before it loses value.`
+        : `${nombre} has gone unsold for a while. An offer could move that stock before it loses value.`,
+    prediccionSinRiesgosTitulo: "No risk signals for now",
+    prediccionSinRiesgosTexto: "No strong declines detected in any product this period.",
     ejemplosPregunta: [
       "How are sales compared to last month?",
       "Which product gives me the least profit?",

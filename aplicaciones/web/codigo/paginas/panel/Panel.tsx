@@ -55,6 +55,11 @@ import {
   inicioDeAno,
   nombreMes,
 } from "../../utilidades/formato";
+import {
+  calcularTendenciaProductos,
+  estancadosSinDuplicar,
+  proyectarProximoMes,
+} from "../../utilidades/predicciones";
 
 type Preset = "30" | "90" | "ano" | "todo";
 
@@ -238,6 +243,11 @@ export function Panel() {
   const [ventasPorDia, setVentasPorDia] = useState<VentasPorDiaSemana[]>([]);
   const [ventasPorSucursal, setVentasPorSucursal] = useState<VentasPorSucursal[]>([]);
   const [ventasPorMedioPago, setVentasPorMedioPago] = useState<VentasPorMedioPago[]>([]);
+  // Universo mas amplio de productos (no solo el top 6 que se muestra en la
+  // tabla) en el periodo actual y en el anterior, solo para las Predicciones
+  // - de ahi se calcula que va subiendo o bajando de verdad.
+  const [productosTendenciaActual, setProductosTendenciaActual] = useState<ProductoIndicador[]>([]);
+  const [productosTendenciaAnterior, setProductosTendenciaAnterior] = useState<ProductoIndicador[]>([]);
 
   const cargarImportaciones = useCallback(async () => {
     if (!negocioActivo) return;
@@ -268,6 +278,8 @@ export function Panel() {
     setVentasPorDia([]);
     setVentasPorSucursal([]);
     setVentasPorMedioPago([]);
+    setProductosTendenciaActual([]);
+    setProductosTendenciaAnterior([]);
   }, [negocioActivo?.id]);
 
   const rango = useMemo(() => rangoDePreset(preset), [preset]);
@@ -281,7 +293,7 @@ export function Panel() {
     const comun = parametros.toString();
 
     try {
-      const [r, tend, tendSem, p, c, e, dsem, dsuc, dmp] = await Promise.all([
+      const [r, tend, tendSem, p, c, e, dsem, dsuc, dmp, ptend] = await Promise.all([
         pedir<ResumenIndicadores>(
           `/negocios/${negocioActivo.id}/indicadores/resumen?${comun}`,
         ),
@@ -311,6 +323,12 @@ export function Panel() {
         pedir<VentasPorMedioPago[]>(
           `/negocios/${negocioActivo.id}/indicadores/ventas_medio_pago?${comun}`,
         ),
+        // Universo amplio de productos del periodo actual (no el top 6 de la
+        // tabla) - base para calcular que va subiendo o bajando de verdad.
+        pedir<ProductoIndicador[]>(
+          `/negocios/${negocioActivo.id}/indicadores/productos?${comun}` +
+            `${comun ? "&" : ""}direccion=mas&criterio=cantidad&limite=20`,
+        ),
       ]);
       setResumen(r);
       setTendencia(tend);
@@ -321,6 +339,7 @@ export function Panel() {
       setVentasPorDia(dsem);
       setVentasPorSucursal(dsuc);
       setVentasPorMedioPago(dmp);
+      setProductosTendenciaActual(ptend);
 
       const anterior = rangoAnterior(rango);
       if (anterior) {
@@ -331,8 +350,15 @@ export function Panel() {
         )
           .then(setResumenAnterior)
           .catch(() => setResumenAnterior(null));
+        pedir<ProductoIndicador[]>(
+          `/negocios/${negocioActivo.id}/indicadores/productos?${paramsAnterior.toString()}` +
+            `&direccion=mas&criterio=cantidad&limite=20`,
+        )
+          .then(setProductosTendenciaAnterior)
+          .catch(() => setProductosTendenciaAnterior([]));
       } else {
         setResumenAnterior(null);
+        setProductosTendenciaAnterior([]);
       }
     } catch {
       // Negocio sin datos procesados aun: no hay nada que mostrar todavia,
@@ -416,6 +442,59 @@ export function Panel() {
   const minDiaConVentas = datosDiaSemana
     .filter((d) => d.ingresos > 0)
     .reduce((m, d) => (m === null || d.ingresos < m.ingresos ? d : m), null as null | (typeof datosDiaSemana)[number]);
+
+  // Predicciones reales (Semana 18): numeros calculados a partir de los
+  // propios datos del negocio (utilidades/predicciones.ts), no texto fijo.
+  const proyeccion = proyectarProximoMes(tendencia);
+  const { subiendo, bajando } = calcularTendenciaProductos(
+    productosTendenciaActual,
+    productosTendenciaAnterior,
+  );
+  const estancadosParaDescuento = estancadosSinDuplicar(estancados, bajando);
+
+  const tarjetasPredicciones: { titulo: string; texto: string }[] = [];
+  if (proyeccion) {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionIngresosTitulo,
+      texto: t.asistente.prediccionIngresosTexto(
+        formatoMoneda(proyeccion.probable, moneda),
+        formatoMoneda(proyeccion.conservador, moneda),
+        formatoMoneda(proyeccion.optimista, moneda),
+      ),
+    });
+  } else {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionSinDatosTitulo,
+      texto: t.asistente.prediccionSinDatosTexto,
+    });
+  }
+  for (const prod of subiendo) {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionSubiendoTitulo(prod.nombre),
+      texto: prod.esNuevoEnTendencia
+        ? t.asistente.prediccionNuevoTendenciaTexto(formatoCompacto(prod.cantidadActual))
+        : t.asistente.prediccionSubiendoTexto(`+${formatoPorcentaje(prod.variacionPct)}`),
+    });
+  }
+  for (const prod of bajando) {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionBajandoTitulo(prod.nombre),
+      texto: t.asistente.prediccionBajandoTexto(formatoPorcentaje(prod.variacionPct)),
+    });
+  }
+  if (estancadosParaDescuento.length > 0) {
+    const [primero, ...resto] = estancadosParaDescuento;
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionEstancadosTitulo,
+      texto: t.asistente.prediccionEstancadosTexto(primero!.nombre, resto.length),
+    });
+  }
+  if (proyeccion && bajando.length === 0 && estancadosParaDescuento.length === 0) {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionSinRiesgosTitulo,
+      texto: t.asistente.prediccionSinRiesgosTexto,
+    });
+  }
 
   return (
     <section className="flex flex-col gap-6">
@@ -840,7 +919,7 @@ export function Panel() {
               </h2>
               <span className="chip chip-acento">{t.asistente.datosDesdeMes3}</span>
             </div>
-            <TarjetasHallazgos items={t.asistente.predicciones} />
+            <TarjetasHallazgos items={tarjetasPredicciones} />
           </div>
 
           {/* productos */}

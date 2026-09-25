@@ -461,7 +461,7 @@ export const es = {
     pestanaHallazgos: "Hallazgos",
     pestanaPredicciones: "Predicciones",
     pestanaConversacion: "Conversacion",
-    datosDesdeMes3: "Datos reales a partir del Mes 3",
+    datosDesdeMes3: "Calculado con tus datos",
     hallazgosDescripcion: "Lo que el asistente encontrara en tus datos, en frases claras.",
     prediccionesDescripcion: "Como podrian ir las ventas y que pasaria si cambias algo.",
     pruebaAPreguntar: (negocio: string) => `Prueba a preguntar sobre ${negocio}`,
@@ -499,20 +499,26 @@ export const es = {
         texto: "Articulos con stock que llevan semanas sin rotar y ocupan capital.",
       },
     ],
-    predicciones: [
-      {
-        titulo: "Ventas del proximo mes",
-        texto: "Un rango estimado (optimista / probable / conservador) a partir de tu historial y la estacionalidad.",
-      },
-      {
-        titulo: "Demanda por producto",
-        texto: "Que necesitaras reponer y cuando, para no quedarte sin stock ni sobre-comprar.",
-      },
-      {
-        titulo: "Escenarios «que pasaria si...»",
-        texto: "Simula subir un precio, cambiar un proveedor o hacer una promocion y ve el efecto estimado en tu ganancia.",
-      },
-    ],
+    // Predicciones reales (Semana 18): calculadas a partir de los propios
+    // datos del negocio (utilidades/predicciones.ts), no texto fijo igual
+    // para cualquier negocio.
+    prediccionIngresosTitulo: "Ingresos estimados del proximo mes",
+    prediccionIngresosTexto: (probable: string, conservador: string, optimista: string) =>
+      `Estimacion central: ${probable}. Podria ir desde ${conservador} (conservador) hasta ${optimista} (optimista), segun como vienen tus ultimos meses.`,
+    prediccionSinDatosTitulo: "Aun no hay suficiente historial",
+    prediccionSinDatosTexto: "Con al menos 2 meses de ventas cargados vas a ver aqui una proyeccion real del proximo mes, no un numero generico.",
+    prediccionSubiendoTitulo: (nombre: string) => `${nombre} viene en alza`,
+    prediccionSubiendoTexto: (pct: string) => `${pct} mas unidades que en el periodo anterior. Asegurate de tener stock suficiente.`,
+    prediccionNuevoTendenciaTexto: (cantidad: string) => `Vendiste ${cantidad} unidades este periodo, cuando antes practicamente no se vendia. Es un producto para seguir de cerca.`,
+    prediccionBajandoTitulo: (nombre: string) => `${nombre} viene en baja`,
+    prediccionBajandoTexto: (pct: string) => `${pct} menos unidades que en el periodo anterior. Una promocion podria reactivarlo antes de que siga cayendo.`,
+    prediccionEstancadosTitulo: "Oportunidad de descuento",
+    prediccionEstancadosTexto: (nombre: string, extra: number) =>
+      extra > 0
+        ? `${nombre} y ${extra} producto${extra === 1 ? "" : "s"} mas llevan tiempo sin venderse. Una oferta podria mover ese stock antes de que pierda valor.`
+        : `${nombre} lleva tiempo sin venderse. Una oferta podria mover ese stock antes de que pierda valor.`,
+    prediccionSinRiesgosTitulo: "Sin señales de riesgo por ahora",
+    prediccionSinRiesgosTexto: "No se detectan caidas fuertes en ningun producto en este periodo.",
     ejemplosPregunta: [
       "¿Como van las ventas frente al mes pasado?",
       "¿Que producto me deja menos ganancia?",
