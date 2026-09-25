@@ -118,6 +118,12 @@ services:
       TOKEN_ENTRE_SERVICIOS: ${TOKEN_ENTRE_SERVICIOS}
       PROVEEDOR_IA: ${PROVEEDOR_IA:-groq}
       CLAVE_IA: ${CLAVE_IA:-}
+      # Busqueda de mercado en internet del chatbot (Semana 17-18, opcional):
+      # sin declararla aca, aunque este en .env el contenedor nunca la ve -
+      # Compose no reenvia variables de .env solas, solo las que un servicio
+      # pide explicitamente con ${...} (mismo motivo por el que CLAVE_IA esta
+      # en esta lista y no solo en .env).
+      CLAVE_TAVILY: ${CLAVE_TAVILY:-}
     ports:
       - "8000:8000"
     volumes:
