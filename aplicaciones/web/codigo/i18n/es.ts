@@ -25,6 +25,12 @@ export const es = {
     ingles: "Ingles",
   },
 
+  cookies: {
+    mensaje: "Usamos cookies propias necesarias para mantener tu sesion iniciada. No usamos cookies de publicidad ni de terceros.",
+    aceptar: "Aceptar",
+    verPrivacidad: "Politica de privacidad",
+  },
+
   nav: {
     negocios: "Negocios",
     asistente: "Asistente",
@@ -52,7 +58,9 @@ export const es = {
     claveMinimo: "Clave — minimo 8 caracteres",
     aceptoParte1: "He leido y acepto la",
     aceptoPoliticaLink: "politica de privacidad",
-    aceptoParte2: "y el tratamiento de mis datos.",
+    aceptoParte2: "y los",
+    aceptoTerminosLink: "terminos y condiciones",
+    aceptoParte3: ".",
     claveCorta: "La clave debe tener al menos 8 caracteres",
     debesAceptarPrivacidad: "Debes aceptar la politica de privacidad para continuar",
     noSePudoCrearCuenta: "No se pudo crear la cuenta",
@@ -119,6 +127,91 @@ export const es = {
         lista: [],
         parrafos: [
           "Si cambiamos esta politica te avisaremos por correo o dentro de la plataforma antes de que los cambios entren en vigor.",
+        ],
+      },
+    ],
+    piePagina: "Borrador con fines academicos. Requiere revision de un abogado antes de un uso real.",
+  },
+
+  terminos: {
+    titulo: "Terminos y condiciones",
+    subtitulo: "Las reglas de uso de IVIASENSE.",
+    apartados: [
+      {
+        titulo: "1. Aceptacion",
+        lista: [],
+        parrafos: [
+          "Al crear una cuenta en IVIASENSE (en adelante, «la plataforma») aceptas estos terminos junto con la politica de privacidad. Si no estas de acuerdo, no debes usar el servicio.",
+        ],
+      },
+      {
+        titulo: "2. Que es el servicio",
+        lista: [],
+        parrafos: [
+          "IVIASENSE es una herramienta de analisis de ventas para pequeños y medianos negocios: subes tus archivos de ventas y la plataforma calcula indicadores, tendencias y, mediante un asistente de inteligencia artificial, hallazgos y respuestas sobre tus propios datos.",
+          "El analisis, las predicciones y las respuestas del asistente son orientativos: no reemplazan asesoria contable, financiera, legal ni tributaria profesional. Las decisiones sobre tu negocio son tuyas.",
+        ],
+      },
+      {
+        titulo: "3. Tu cuenta",
+        lista: [
+          "Eres responsable de mantener segura tu contraseña y de toda actividad realizada desde tu cuenta.",
+          "Debes darnos informacion real al registrarte. No se permiten cuentas creadas para suplantar a otra persona o negocio.",
+          "Puedes activar la verificacion en dos pasos desde Mi cuenta para mayor seguridad.",
+        ],
+        parrafos: [],
+      },
+      {
+        titulo: "4. Tus datos y tus archivos",
+        lista: [],
+        parrafos: [
+          "Los datos de tus negocios y los archivos que subas siguen siendo tuyos. Los usamos unicamente para prestarte el servicio (calcular tus indicadores y responder tus preguntas), segun se detalla en la politica de privacidad.",
+          "Eres responsable de que los archivos que subas no contengan datos de terceros que no tengas derecho a tratar (por ejemplo, datos personales de clientes que excedan lo necesario para el analisis de ventas).",
+        ],
+      },
+      {
+        titulo: "5. Uso aceptable",
+        lista: [
+          "No usar la plataforma para actividades ilegales.",
+          "No intentar acceder a datos de otro usuario o negocio que no te pertenezca.",
+          "No intentar sobrecargar, interferir o comprometer la seguridad del servicio.",
+          "No usar el asistente de IA para pedirle que ejecute acciones fuera de su proposito (solo puede leer y analizar los datos de tu propio negocio).",
+        ],
+        parrafos: [],
+      },
+      {
+        titulo: "6. Disponibilidad y cambios en el servicio",
+        lista: [],
+        parrafos: [
+          "IVIASENSE esta en desarrollo activo (proyecto academico) y puede cambiar, agregar o quitar funciones, o presentar interrupciones. Avisaremos con antelacion razonable ante cambios importantes cuando sea posible.",
+        ],
+      },
+      {
+        titulo: "7. Cierre de cuenta",
+        lista: [],
+        parrafos: [
+          "Puedes eliminar tu cuenta en cualquier momento desde Mi cuenta; esto borra tus negocios y sus datos, sin poder deshacerse. Podemos suspender o cerrar una cuenta que incumpla estos terminos.",
+        ],
+      },
+      {
+        titulo: "8. Limitacion de responsabilidad",
+        lista: [],
+        parrafos: [
+          "El servicio se entrega «tal cual». En la medida permitida por la ley, IVIASENSE no sera responsable por decisiones de negocio tomadas a partir del analisis o las respuestas del asistente, ni por perdidas indirectas derivadas del uso de la plataforma.",
+        ],
+      },
+      {
+        titulo: "9. Ley aplicable",
+        lista: [],
+        parrafos: [
+          "Estos terminos se rigen por las leyes de la Republica de Chile. Cualquier controversia se somete a los tribunales competentes de Chile.",
+        ],
+      },
+      {
+        titulo: "10. Cambios a estos terminos",
+        lista: [],
+        parrafos: [
+          "Si cambiamos estos terminos te avisaremos por correo o dentro de la plataforma antes de que los cambios entren en vigor.",
         ],
       },
     ],

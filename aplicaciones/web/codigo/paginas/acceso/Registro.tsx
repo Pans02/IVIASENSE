@@ -113,7 +113,15 @@ export function Registro() {
               >
                 {t.acceso.aceptoPoliticaLink}
               </Link>{" "}
-              {t.acceso.aceptoParte2}
+              {t.acceso.aceptoParte2}{" "}
+              <Link
+                to="/terminos"
+                target="_blank"
+                className="font-semibold text-[var(--acento-fuerte)]"
+              >
+                {t.acceso.aceptoTerminosLink}
+              </Link>
+              {t.acceso.aceptoParte3}
             </span>
           </label>
           <Aviso texto={error} />

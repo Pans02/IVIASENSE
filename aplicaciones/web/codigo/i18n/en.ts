@@ -28,6 +28,12 @@ export const en: Traducciones = {
     ingles: "English",
   },
 
+  cookies: {
+    mensaje: "We use our own necessary cookies to keep you signed in. We do not use advertising or third-party cookies.",
+    aceptar: "Accept",
+    verPrivacidad: "Privacy policy",
+  },
+
   nav: {
     negocios: "Businesses",
     asistente: "Assistant",
@@ -55,7 +61,9 @@ export const en: Traducciones = {
     claveMinimo: "Password — at least 8 characters",
     aceptoParte1: "I have read and accept the",
     aceptoPoliticaLink: "privacy policy",
-    aceptoParte2: "and the processing of my data.",
+    aceptoParte2: "and the",
+    aceptoTerminosLink: "terms and conditions",
+    aceptoParte3: ".",
     claveCorta: "The password must be at least 8 characters",
     debesAceptarPrivacidad: "You must accept the privacy policy to continue",
     noSePudoCrearCuenta: "Could not create the account",
@@ -122,6 +130,91 @@ export const en: Traducciones = {
         lista: [],
         parrafos: [
           "If we change this policy, we will notify you by email or within the platform before the changes take effect.",
+        ],
+      },
+    ],
+    piePagina: "Draft for academic purposes. Requires legal review before real-world use.",
+  },
+
+  terminos: {
+    titulo: "Terms and conditions",
+    subtitulo: "The rules for using IVIASENSE.",
+    apartados: [
+      {
+        titulo: "1. Acceptance",
+        lista: [],
+        parrafos: [
+          "By creating an account on IVIASENSE (\"the platform\") you accept these terms together with the privacy policy. If you do not agree, you must not use the service.",
+        ],
+      },
+      {
+        titulo: "2. What the service is",
+        lista: [],
+        parrafos: [
+          "IVIASENSE is a sales analysis tool for small and medium businesses: you upload your sales files and the platform calculates indicators, trends and, through an AI assistant, findings and answers about your own data.",
+          "The analysis, predictions and the assistant's answers are informational: they do not replace professional accounting, financial, legal or tax advice. Decisions about your business are yours.",
+        ],
+      },
+      {
+        titulo: "3. Your account",
+        lista: [
+          "You are responsible for keeping your password secure and for all activity carried out from your account.",
+          "You must give us real information when registering. Accounts created to impersonate another person or business are not allowed.",
+          "You can enable two-step verification from My account for extra security.",
+        ],
+        parrafos: [],
+      },
+      {
+        titulo: "4. Your data and your files",
+        lista: [],
+        parrafos: [
+          "The data of your businesses and the files you upload remain yours. We use them only to provide you the service (calculating your indicators and answering your questions), as detailed in the privacy policy.",
+          "You are responsible for making sure the files you upload do not contain third-party data you are not entitled to process (for example, customer personal data beyond what is needed for sales analysis).",
+        ],
+      },
+      {
+        titulo: "5. Acceptable use",
+        lista: [
+          "Do not use the platform for illegal activities.",
+          "Do not attempt to access another user's or business's data that does not belong to you.",
+          "Do not attempt to overload, interfere with, or compromise the security of the service.",
+          "Do not use the AI assistant to ask it to perform actions outside its purpose (it can only read and analyze the data of your own business).",
+        ],
+        parrafos: [],
+      },
+      {
+        titulo: "6. Availability and changes to the service",
+        lista: [],
+        parrafos: [
+          "IVIASENSE is under active development (an academic project) and may change, add or remove features, or experience interruptions. We will give reasonable notice ahead of significant changes when possible.",
+        ],
+      },
+      {
+        titulo: "7. Account closure",
+        lista: [],
+        parrafos: [
+          "You can delete your account at any time from My account; this erases your businesses and their data, and cannot be undone. We may suspend or close an account that breaches these terms.",
+        ],
+      },
+      {
+        titulo: "8. Limitation of liability",
+        lista: [],
+        parrafos: [
+          "The service is provided \"as is\". To the extent permitted by law, IVIASENSE will not be liable for business decisions made based on the analysis or the assistant's answers, nor for indirect losses arising from use of the platform.",
+        ],
+      },
+      {
+        titulo: "9. Governing law",
+        lista: [],
+        parrafos: [
+          "These terms are governed by the laws of the Republic of Chile. Any dispute is submitted to the competent courts of Chile.",
+        ],
+      },
+      {
+        titulo: "10. Changes to these terms",
+        lista: [],
+        parrafos: [
+          "If we change these terms, we will notify you by email or within the platform before the changes take effect.",
         ],
       },
     ],
