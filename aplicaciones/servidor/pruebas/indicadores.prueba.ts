@@ -81,13 +81,13 @@ describe("validacion de parametros", () => {
     expect(r.success).toBe(false);
   });
 
-  it("estancados aplica 30 dias y limite 10 por defecto", () => {
+  it("estancados aplica limite 10 por defecto (el umbral de dias ya no es un parametro: se calcula solo)", () => {
     const p = esquemaParametrosEstancados.parse({});
-    expect(p).toEqual({ diasSinVenta: 30, limite: 10 });
+    expect(p).toEqual({ limite: 10 });
   });
 
-  it("estancados rechaza un umbral de dias fuera de rango", () => {
-    const r = esquemaParametrosEstancados.safeParse({ diasSinVenta: 1000 });
+  it("estancados rechaza un limite fuera de rango", () => {
+    const r = esquemaParametrosEstancados.safeParse({ limite: 500 });
     expect(r.success).toBe(false);
   });
 });

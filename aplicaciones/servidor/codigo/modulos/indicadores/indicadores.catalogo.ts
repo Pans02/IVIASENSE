@@ -349,12 +349,23 @@ async function concentracion(
   };
 }
 
+// Un producto se considera "estancado" cuando lleva sin venderse una porcion
+// grande de todo el periodo con datos - no un numero fijo de dias. Un
+// archivo de 2022 y uno de este mes no pueden usar la misma regla de "30
+// dias": para el primero, 30 dias es un instante dentro de anios de
+// historial; para el segundo, podria ser casi todo lo que hay cargado. El
+// umbral se recalcula cada vez como una fraccion del rango de fechas real
+// (desde la primera hasta la ultima venta del filtro activo), con un piso
+// minimo para que un periodo muy corto no marque todo como estancado.
+const FRACCION_ESTANCADO = 0.2; // el ultimo 20% del periodo, a grandes rasgos
+const PISO_DIAS_ESTANCADO = 14;
+
 /**
- * Productos que vendian y llevan un tiempo sin ninguna venta. La referencia
- * de "hoy" es la fecha mas reciente que tiene el negocio, no la fecha real:
- * los datos cargados pueden ser historicos, y comparar contra el calendario
- * de verdad daria falsos positivos con cualquier archivo que no sea de esta
- * semana.
+ * Productos que vendian y llevan una porcion grande del periodo sin ninguna
+ * venta. La referencia de "hoy" es la fecha mas reciente que tiene el
+ * negocio, no la fecha real: los datos cargados pueden ser historicos, y
+ * comparar contra el calendario de verdad daria falsos positivos con
+ * cualquier archivo que no sea de esta semana.
  */
 async function estancados(
   idNegocio: string,
@@ -368,6 +379,7 @@ async function estancados(
       ultima_venta: Date;
       cantidad_total: Prisma.Decimal | null;
       dias_sin_venta: number;
+      umbral_dias: number;
     }[]
   >(Prisma.sql`
     WITH totales AS (
@@ -379,7 +391,12 @@ async function estancados(
       GROUP BY id_producto, nombre_producto
     ),
     referencia AS (
-      SELECT max(fecha) AS fecha_max
+      SELECT
+        max(fecha) AS fecha_max,
+        GREATEST(
+          ${PISO_DIAS_ESTANCADO},
+          round((max(fecha) - min(fecha)) * ${FRACCION_ESTANCADO})
+        )::int AS umbral_dias
       FROM analitica.vista_ventas_diaria
       WHERE id_negocio = ${idNegocio}
       ${filtro}
@@ -389,9 +406,10 @@ async function estancados(
       t.nombre_producto,
       t.ultima_venta,
       t.cantidad_total,
-      (r.fecha_max - t.ultima_venta) AS dias_sin_venta
+      (r.fecha_max - t.ultima_venta) AS dias_sin_venta,
+      r.umbral_dias
     FROM totales t, referencia r
-    WHERE (r.fecha_max - t.ultima_venta) >= ${parametros.diasSinVenta}
+    WHERE (r.fecha_max - t.ultima_venta) >= r.umbral_dias
     ORDER BY dias_sin_venta DESC
     LIMIT ${parametros.limite}
   `);
@@ -401,6 +419,7 @@ async function estancados(
     nombre: f.nombre_producto,
     ultimaVenta: f.ultima_venta.toISOString().slice(0, 10),
     diasSinVenta: Number(f.dias_sin_venta),
+    umbralDias: Number(f.umbral_dias),
     cantidadHistorica: aNumero(f.cantidad_total),
   }));
 }

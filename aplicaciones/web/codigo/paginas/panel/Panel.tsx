@@ -17,9 +17,12 @@ import {
 import {
   ArrowRight,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   FileSpreadsheet,
   Info,
   Lightbulb,
+  MessageCircle,
   PackageX,
   PieChart as PieChartIcono,
   Settings2,
@@ -57,13 +60,14 @@ import {
 } from "../../utilidades/formato";
 import {
   calcularTendenciaProductos,
+  diasDestacados,
   estancadosSinDuplicar,
+  proyectarMargenProximoMes,
   proyectarProximoMes,
+  riesgoConcentracionProducto,
 } from "../../utilidades/predicciones";
 
 type Preset = "30" | "90" | "ano" | "todo";
-
-const DIAS_ESTANCADO = 30;
 
 // Lunes a domingo, en el orden en que se muestran (Postgres EXTRACT(DOW):
 // 0=domingo..6=sabado, por eso domingo va al final aqui).
@@ -177,6 +181,125 @@ function TarjetasHallazgos({
   );
 }
 
+/** Proyeccion de ingresos del proximo mes (Semana 19): antes era una sola
+ * oracion larga ("Estimacion central: X. Podria ir desde Y (conservador)
+ * hasta Z (optimista)...") donde los 3 numeros se leian todos igual, en el
+ * mismo tono - habia que leer la frase completa para separarlos. Ahora el
+ * numero central es el mas grande (es la respuesta principal), y conservador/
+ * optimista son dos bloques cortos, cada uno con su propio color Y su propio
+ * icono - nunca solo color, para que tambien se entienda sin distinguir
+ * verde de ambar (WCAG 1.4.1, no depender solo del color). Los 3 valores
+ * salen de utilidades/predicciones.ts; esto solo cambia como se presentan. */
+function TarjetaProyeccionIngresos({
+  proyeccion,
+  moneda,
+  titulo,
+  pie,
+}: {
+  proyeccion: { probable: number; conservador: number; optimista: number };
+  moneda: string;
+  /** Por defecto, "Ingresos estimados del proximo mes" - se sobreescribe
+   * para reusar la misma tarjeta con la proyeccion de margen (Semana 20). */
+  titulo?: string;
+  pie?: string;
+}) {
+  const t = useT();
+  const rango = Math.max(1, proyeccion.optimista - proyeccion.conservador);
+  const posicionCentral = Math.min(
+    100,
+    Math.max(0, ((proyeccion.probable - proyeccion.conservador) / rango) * 100),
+  );
+
+  return (
+    <div className="tarjeta p-4 sm:col-span-2">
+      <div className="flex items-center gap-2">
+        <Sparkles className="size-4 text-[var(--acento)]" strokeWidth={1.75} aria-hidden="true" />
+        <span className="font-semibold">{titulo ?? t.asistente.prediccionIngresosTitulo}</span>
+      </div>
+
+      <p className="mt-2.5 font-mono text-[1.6rem] font-semibold tabular-nums">
+        {formatoMoneda(proyeccion.probable, moneda)}
+      </p>
+      <p className="text-[0.78rem] text-[var(--texto-tenue)]">
+        {t.asistente.prediccionCentralEtiqueta}
+      </p>
+
+      <div
+        className="relative my-3.5 h-1.5 rounded-full bg-[linear-gradient(90deg,var(--advertencia),var(--positivo))] opacity-50"
+        role="img"
+        aria-label={t.asistente.prediccionRangoAria(
+          formatoMoneda(proyeccion.conservador, moneda),
+          formatoMoneda(proyeccion.optimista, moneda),
+        )}
+      >
+        <div
+          className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--superficie)] bg-[var(--acento)] shadow-[var(--sombra-1)]"
+          style={{ left: `${posicionCentral}%` }}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex items-start gap-2 rounded-lg bg-[color-mix(in_srgb,var(--advertencia)_12%,transparent)] p-2.5">
+          <TrendingDown
+            className="mt-0.5 size-4 shrink-0 text-[var(--advertencia)]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--advertencia)]">
+              {t.asistente.prediccionConservadorEtiqueta}
+            </p>
+            <p className="truncate font-mono text-[0.92rem] font-semibold tabular-nums">
+              {formatoMoneda(proyeccion.conservador, moneda)}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2 rounded-lg bg-[color-mix(in_srgb,var(--positivo)_12%,transparent)] p-2.5">
+          <TrendingUp
+            className="mt-0.5 size-4 shrink-0 text-[var(--positivo)]"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-wide text-[var(--positivo)]">
+              {t.asistente.prediccionOptimistaEtiqueta}
+            </p>
+            <p className="truncate font-mono text-[0.92rem] font-semibold tabular-nums">
+              {formatoMoneda(proyeccion.optimista, moneda)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-2.5 text-[0.78rem] text-[var(--texto-tenue)]">
+        {pie ?? t.asistente.prediccionIngresosPie}
+      </p>
+    </div>
+  );
+}
+
+/** Esqueleto de carga (Semana 19): mismo alto y forma que las tarjetas reales
+ * que van a aparecer, en vez de un texto de "Cargando..." que hace saltar el
+ * layout cuando llega el contenido real. `aria-hidden` porque es puramente
+ * decorativo; el estado real para lectores de pantalla es el aria-busy del
+ * contenedor que lo usa. */
+function EsqueletoTarjetas({ cantidad }: { cantidad: number }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2" aria-hidden="true">
+      {Array.from({ length: cantidad }).map((_, i) => (
+        <div key={i} className="tarjeta animate-pulse p-4">
+          <div className="flex items-center gap-2">
+            <div className="size-4 rounded-full bg-[var(--superficie-2)]" />
+            <div className="h-3.5 w-2/3 rounded bg-[var(--superficie-2)]" />
+          </div>
+          <div className="mt-2.5 h-3 w-full rounded bg-[var(--superficie-2)]" />
+          <div className="mt-1.5 h-3 w-5/6 rounded bg-[var(--superficie-2)]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Hallazgos reales, generados por el generador automatico (Semana 11):
  * se disparo solo al procesar un archivo, nadie le pregunto nada. Vive en
  * el panel (Semana 17): es "la respuesta en concreto", no algo que haya que
@@ -198,9 +321,10 @@ function HallazgosReales({ idNegocio }: { idNegocio: string }) {
 
   if (hallazgos === null) {
     return (
-      <p className="py-6 text-center text-[0.9rem] text-[var(--texto-tenue)]">
-        {t.asistente.hallazgosCargando}
-      </p>
+      <div role="status" aria-busy="true" aria-live="polite">
+        <span className="sr-only">{t.asistente.hallazgosCargando}</span>
+        <EsqueletoTarjetas cantidad={2} />
+      </div>
     );
   }
 
@@ -219,11 +343,24 @@ export function Panel() {
   const { negocioActivo, negocios, elegirNegocio } = useSesion();
   const t = useT();
   const [importaciones, setImportaciones] = useState<ImportacionResumen[]>([]);
-  const [preset, setPreset] = useState<Preset>("90");
+  // "todo" por defecto (Semana 19): recien subido un archivo, o entrando por
+  // primera vez a un negocio, la persona no sabe en que rango de fechas
+  // cayeron sus datos - arrancar en "90 dias" hacia sus propios datos reales
+  // (que pueden ser de hace mas de un ano) mostraba "no hay nada" con datos
+  // ya procesados. "Todo" siempre muestra algo si algo se proceso.
+  const [preset, setPreset] = useState<Preset>("todo");
   const [idImportacion, setIdImportacion] = useState("");
   const [direccionProductos, setDireccionProductos] = useState<"mas" | "menos">(
     "mas",
   );
+  // Paginas de 6 filas (Semana 19): antes se pedian solo 6 productos al
+  // servidor y esos eran los unicos que existian para la persona - si un
+  // hallazgo o la alerta de concentracion mencionaba "12 productos", 6 de
+  // ellos no se podian ver en ningun lado. Se pide hasta el maximo permitido
+  // (50, ver indicadores.esquemas.ts) y se hojea de a 6 sin agrandar la
+  // tarjeta.
+  const PRODUCTOS_POR_PAGINA = 6;
+  const [paginaProductos, setPaginaProductos] = useState(0);
 
   const PRESETS: { valor: Preset; texto: string }[] = [
     { valor: "30", texto: t.panel.presetTreintaDias },
@@ -232,6 +369,12 @@ export function Panel() {
     { valor: "todo", texto: t.panel.presetTodo },
   ];
 
+  // Distingue "todavia no llego la respuesta" de "llego y no hay ventas"
+  // (Semana 19): antes las dos se veian igual por una fraccion de segundo
+  // justo despues de entrar al panel o cambiar de negocio - el aviso de
+  // "no hay ventas en este periodo" alcanzaba a mostrarse un instante aunque
+  // sí hubiera datos, solo porque la respuesta real todavia no llegaba.
+  const [cargandoIndicadores, setCargandoIndicadores] = useState(true);
   const [resumen, setResumen] = useState<ResumenIndicadores | null>(null);
   const [resumenAnterior, setResumenAnterior] = useState<ResumenIndicadores | null>(null);
   const [tendencia, setTendencia] = useState<PuntoTendencia[]>([]);
@@ -268,6 +411,7 @@ export function Panel() {
 
   // Al cambiar de negocio no se debe ver ni un instante el dato del anterior.
   useEffect(() => {
+    setCargandoIndicadores(true);
     setResumen(null);
     setResumenAnterior(null);
     setTendencia([]);
@@ -286,6 +430,7 @@ export function Panel() {
 
   const cargarIndicadores = useCallback(async () => {
     if (!negocioActivo) return;
+    setCargandoIndicadores(true);
     const parametros = new URLSearchParams();
     if (rango.desde) parametros.set("desde", rango.desde);
     if (rango.hasta) parametros.set("hasta", rango.hasta);
@@ -305,14 +450,13 @@ export function Panel() {
         ),
         pedir<ProductoIndicador[]>(
           `/negocios/${negocioActivo.id}/indicadores/productos?${comun}` +
-            `${comun ? "&" : ""}direccion=${direccionProductos}&limite=6`,
+            `${comun ? "&" : ""}direccion=${direccionProductos}&limite=50`,
         ),
         pedir<Concentracion>(
           `/negocios/${negocioActivo.id}/indicadores/concentracion?${comun}`,
         ),
         pedir<ProductoEstancado[]>(
-          `/negocios/${negocioActivo.id}/indicadores/estancados?${comun}` +
-            `${comun ? "&" : ""}diasSinVenta=${DIAS_ESTANCADO}`,
+          `/negocios/${negocioActivo.id}/indicadores/estancados?${comun}`,
         ),
         pedir<VentasPorDiaSemana[]>(
           `/negocios/${negocioActivo.id}/indicadores/dia_semana?${comun}`,
@@ -334,6 +478,7 @@ export function Panel() {
       setTendencia(tend);
       setTendenciaSemanal(tendSem);
       setProductos(p);
+      setPaginaProductos(0);
       setConcentracion(c);
       setEstancados(e);
       setVentasPorDia(dsem);
@@ -363,6 +508,8 @@ export function Panel() {
     } catch {
       // Negocio sin datos procesados aun: no hay nada que mostrar todavia,
       // no es un error de la persona que lo usa.
+    } finally {
+      setCargandoIndicadores(false);
     }
   }, [negocioActivo, rango, idImportacion, direccionProductos]);
 
@@ -414,6 +561,15 @@ export function Panel() {
   }
 
   const procesadas = importaciones.filter((i) => i.procesado);
+  const totalPaginasProductos = Math.max(
+    1,
+    Math.ceil(productos.length / PRODUCTOS_POR_PAGINA),
+  );
+  const paginaProductosSegura = Math.min(paginaProductos, totalPaginasProductos - 1);
+  const productosVisibles = productos.slice(
+    paginaProductosSegura * PRODUCTOS_POR_PAGINA,
+    paginaProductosSegura * PRODUCTOS_POR_PAGINA + PRODUCTOS_POR_PAGINA,
+  );
   const hayPanel = (resumen?.numeroVentas ?? 0) > 0;
   const moneda = negocioActivo.moneda;
 
@@ -443,26 +599,46 @@ export function Panel() {
     .filter((d) => d.ingresos > 0)
     .reduce((m, d) => (m === null || d.ingresos < m.ingresos ? d : m), null as null | (typeof datosDiaSemana)[number]);
 
-  // Predicciones reales (Semana 18): numeros calculados a partir de los
-  // propios datos del negocio (utilidades/predicciones.ts), no texto fijo.
+  // Predicciones reales (Semana 18, ampliadas Semana 20): numeros calculados
+  // a partir de los propios datos del negocio (utilidades/predicciones.ts),
+  // no texto fijo. Antes solo miraban ingresos y productos; ahora tambien
+  // margen, dias de la semana y dependencia de un solo producto - mas
+  // angulos reales, no mas relleno (cada uno tiene su propio umbral y se
+  // omite si el dato no dice nada).
   const proyeccion = proyectarProximoMes(tendencia);
-  const { subiendo, bajando } = calcularTendenciaProductos(
-    productosTendenciaActual,
-    productosTendenciaAnterior,
-  );
-  const estancadosParaDescuento = estancadosSinDuplicar(estancados, bajando);
+  const proyeccionMargen = proyectarMargenProximoMes(tendencia);
+  // Solo vale la pena una tarjeta de margen aparte si su ritmo diverge del
+  // de ingresos (15 puntos porcentuales o mas): si van a la par, mostrar los
+  // dos numeros sería duplicar informacion, no dar una idea nueva.
+  const DIVERGENCIA_MARGEN_INGRESOS = 0.15;
+  const margenDiverge =
+    proyeccion &&
+    proyeccionMargen &&
+    Math.abs(proyeccionMargen.crecimientoPromedio - proyeccion.crecimientoPromedio) >=
+      DIVERGENCIA_MARGEN_INGRESOS;
 
+  // Bug real (Semana 22): con el preset "Todo" no existe un "periodo
+  // anterior" valido con el que comparar (rangoAnterior devuelve null - un
+  // archivo de hace 2 anos no tiene con que compararse "contra antes de
+  // todo"). Sin este chequeo, productosTendenciaAnterior llegaba vacio y
+  // TODO producto con volumen se marcaba "nuevo en tendencia" (cantidad
+  // anterior = 0 por defecto) - incluso uno que ademas aparecia como
+  // "estancado" (sin ventas hace mucho) en la tarjeta de al lado. Sin un
+  // periodo real que comparar, mejor no mostrar la tendencia que inventar
+  // una contradictoria.
+  const hayPeriodoComparable = rangoAnterior(rango) !== null;
+  const { subiendo, bajando } = hayPeriodoComparable
+    ? calcularTendenciaProductos(productosTendenciaActual, productosTendenciaAnterior)
+    : { subiendo: [], bajando: [] };
+  const estancadosParaDescuento = estancadosSinDuplicar(estancados, bajando);
+  const { fuerte: diaFuerte, debil: diaDebil } = diasDestacados(datosDiaSemana);
+  const riesgoConcentracion = riesgoConcentracionProducto(productos[0], resumen?.ingresos ?? 0);
+
+  // La proyeccion de ingresos (y la de margen, si diverge) se muestran aparte
+  // con TarjetaProyeccionIngresos (mas visual que titulo+texto plano); solo
+  // entra a esta lista generica el aviso de "aun no hay datos".
   const tarjetasPredicciones: { titulo: string; texto: string }[] = [];
-  if (proyeccion) {
-    tarjetasPredicciones.push({
-      titulo: t.asistente.prediccionIngresosTitulo,
-      texto: t.asistente.prediccionIngresosTexto(
-        formatoMoneda(proyeccion.probable, moneda),
-        formatoMoneda(proyeccion.conservador, moneda),
-        formatoMoneda(proyeccion.optimista, moneda),
-      ),
-    });
-  } else {
+  if (!proyeccion) {
     tarjetasPredicciones.push({
       titulo: t.asistente.prediccionSinDatosTitulo,
       texto: t.asistente.prediccionSinDatosTexto,
@@ -489,7 +665,38 @@ export function Panel() {
       texto: t.asistente.prediccionEstancadosTexto(primero!.nombre, resto.length),
     });
   }
-  if (proyeccion && bajando.length === 0 && estancadosParaDescuento.length === 0) {
+  if (diaFuerte) {
+    tarjetasPredicciones.push({
+      // Nombre completo, no la abreviatura del grafico ("Lun"): "diaFuerte"
+      // sale del mismo datosDiaSemana que dibuja las barras, asi que aca se
+      // resuelve el nombre para leer en una oracion (singular).
+      titulo: t.asistente.prediccionDiaFuerteTitulo(t.panel.diasCompletos[diaFuerte.dow] ?? ""),
+      texto: t.asistente.prediccionDiaFuerteTexto(formatoMoneda(diaFuerte.ingresos, moneda)),
+    });
+  }
+  if (diaDebil) {
+    tarjetasPredicciones.push({
+      // Plural ya armado en el diccionario (diasPlural), no con una "s" a
+      // mano: "Lunes"+"s" quedaria mal.
+      titulo: t.asistente.prediccionDiaDebilTitulo(t.panel.diasPlural[diaDebil.dow] ?? ""),
+      texto: t.asistente.prediccionDiaDebilTexto,
+    });
+  }
+  if (riesgoConcentracion) {
+    tarjetasPredicciones.push({
+      titulo: t.asistente.prediccionRiesgoConcentracionTitulo,
+      texto: t.asistente.prediccionRiesgoConcentracionTexto(
+        riesgoConcentracion.nombreProducto,
+        formatoPorcentaje(riesgoConcentracion.porcentaje),
+      ),
+    });
+  }
+  const hayAlgunaSenalDeRiesgo =
+    bajando.length > 0 ||
+    estancadosParaDescuento.length > 0 ||
+    Boolean(diaDebil) ||
+    Boolean(riesgoConcentracion);
+  if (proyeccion && !hayAlgunaSenalDeRiesgo) {
     tarjetasPredicciones.push({
       titulo: t.asistente.prediccionSinRiesgosTitulo,
       texto: t.asistente.prediccionSinRiesgosTexto,
@@ -546,16 +753,51 @@ export function Panel() {
         </div>
       )}
 
-      {importaciones.length > 0 && !hayPanel && (
-        <div className="tarjeta flex items-center gap-3 p-4">
-          <Info className="size-5 shrink-0 text-[var(--acento)]" strokeWidth={1.75} />
-          <p className="text-[0.9rem] text-[var(--texto-tenue)]">
-            {t.panel.archivosNoProcesados}
-          </p>
+      {/* Esqueleto mientras se espera la primera respuesta de indicadores
+          (Semana 19): sin esto, justo al entrar al panel o cambiar de rango,
+          "no hay ventas en este periodo" alcanzaba a mostrarse un instante
+          aunque la respuesta real (con ventas) estuviera en camino - se veia
+          como si la carga hubiera fallado. */}
+      {importaciones.length > 0 && cargandoIndicadores && (
+        <div role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">{t.panel.cargandoResumen}</span>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="tarjeta animate-pulse p-4">
+                <div className="h-3 w-1/2 rounded bg-[var(--superficie-2)]" />
+                <div className="mt-3 h-6 w-3/4 rounded bg-[var(--superficie-2)]" />
+                <div className="mt-2 h-2.5 w-1/3 rounded bg-[var(--superficie-2)]" />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {hayPanel && (
+      {importaciones.length > 0 && !cargandoIndicadores && !hayPanel && (
+        <div className="tarjeta flex flex-wrap items-center gap-3 p-4">
+          <Info className="size-5 shrink-0 text-[var(--acento)]" strokeWidth={1.75} />
+          <p className="min-w-0 flex-1 text-[0.9rem] text-[var(--texto-tenue)]">
+            {/* Dos causas muy distintas para el mismo "no hay panel" (Semana 19):
+                o de verdad no se proceso ningun archivo, o si se proceso pero el
+                preset de fechas activo (90 dias por defecto) no cubre esas
+                ventas - antes se mostraba el mismo mensaje ambiguo para las dos,
+                dejando pensar que la carga habia fallado cuando en realidad solo
+                habia que mirar otro rango. */}
+            {procesadas.length > 0 ? t.panel.sinVentasEnRango : t.panel.archivosNoProcesados}
+          </p>
+          {procesadas.length > 0 && preset !== "todo" && (
+            <button
+              type="button"
+              onClick={() => setPreset("todo")}
+              className="boton boton-secundario shrink-0"
+            >
+              {t.panel.presetTodo}
+            </button>
+          )}
+        </div>
+      )}
+
+      {!cargandoIndicadores && hayPanel && (
         <>
           {/* filtros: una sola fila, arriba de todo lo que afectan */}
           <div className="flex flex-wrap items-center gap-2">
@@ -588,6 +830,10 @@ export function Panel() {
           </div>
 
           {/* KPIs */}
+          <div className="flex items-center gap-1.5 text-[0.8rem] font-medium text-[var(--texto-tenue)]">
+            {t.panel.resumenDelPeriodo}
+            <AyudaGrafico titulo={t.panel.ayudaKpisTitulo} texto={t.panel.ayudaKpisTexto} />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="tarjeta p-4">
               <div className="flex items-center justify-between gap-2">
@@ -639,6 +885,18 @@ export function Panel() {
             </div>
           </div>
 
+          {/* Confianza en los datos (Semana 22): un lugar visible, pero
+              discreto, para invitar a comprobar cualquier cifra en vez de
+              solo confiar o desconfiar en silencio - el chat responde
+              consultando estos mismos datos, nunca inventa un numero nuevo. */}
+          <Link
+            to="/asistente"
+            className="inline-flex w-fit items-center gap-1.5 text-[0.8rem] text-[var(--texto-tenue)] transition-colors hover:text-[var(--acento-fuerte)]"
+          >
+            <MessageCircle className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {t.panel.verificarConChat}
+          </Link>
+
           {/* alertas: lectura simple y humana de los indicadores */}
           <div className="flex flex-col gap-2">
             {resumen!.margenPorcentaje < 0 && (
@@ -667,6 +925,11 @@ export function Panel() {
               <p className="aviso aviso-info">
                 <Trophy className="size-4 shrink-0 text-[var(--dorado)]" strokeWidth={1.75} />
                 <span>
+                  {/* "en este periodo" explicito (Semana 23): sin esto, "tu
+                      producto mas vendido" al lado de "lleva tiempo sin
+                      venderse" (mas abajo) parecia una contradiccion - son
+                      dos preguntas distintas (mas vendido EN TOTAL vs. sin
+                      ventas EN LO MAS RECIENTE), pero hay que decirlo. */}
                   {t.panel.productoDestacado(
                     direccionProductos === "mas" ? t.panel.masVendido : t.panel.menosVendido,
                     productos[0].nombre,
@@ -693,7 +956,9 @@ export function Panel() {
               <div className="aviso aviso-advertencia flex-col items-start">
                 <div className="flex items-center gap-2">
                   <PackageX className="size-4 shrink-0" strokeWidth={1.75} />
-                  <span>{t.panel.alertaEstancados(estancados.length, DIAS_ESTANCADO)}</span>
+                  <span>
+                    {t.panel.alertaEstancados(estancados.length, estancados[0]?.umbralDias ?? 0)}
+                  </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 pl-6">
                   {estancados.slice(0, 6).map((p) => (
@@ -904,6 +1169,7 @@ export function Panel() {
               <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold">
                 <Lightbulb className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
                 {t.asistente.pestanaHallazgos}
+                <AyudaGrafico titulo={t.panel.ayudaHallazgosTitulo} texto={t.panel.ayudaHallazgosTexto} />
               </h2>
               <span className="chip chip-acento">{t.asistente.generadoAutomaticamente}</span>
             </div>
@@ -916,10 +1182,32 @@ export function Panel() {
               <h2 className="flex items-center gap-1.5 text-[0.95rem] font-semibold">
                 <TrendingUp className="size-4 text-[var(--acento)]" strokeWidth={1.75} />
                 {t.asistente.pestanaPredicciones}
+                <AyudaGrafico titulo={t.panel.ayudaPrediccionesTitulo} texto={t.panel.ayudaPrediccionesTexto} />
               </h2>
               <span className="chip chip-acento">{t.asistente.datosCalculados}</span>
             </div>
-            <TarjetasHallazgos items={tarjetasPredicciones} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {proyeccion && (
+                <TarjetaProyeccionIngresos proyeccion={proyeccion} moneda={moneda} />
+              )}
+              {margenDiverge && proyeccionMargen && (
+                <TarjetaProyeccionIngresos
+                  proyeccion={proyeccionMargen}
+                  moneda={moneda}
+                  titulo={t.asistente.prediccionMargenTitulo}
+                  pie={t.asistente.prediccionMargenPie}
+                />
+              )}
+              {tarjetasPredicciones.map((h) => (
+                <div key={h.titulo} className="tarjeta p-4">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-[var(--acento)]" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="font-semibold">{h.titulo}</span>
+                  </div>
+                  <p className="mt-1.5 text-[0.9rem] text-[var(--texto-tenue)]">{h.texto}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* productos */}
@@ -951,40 +1239,81 @@ export function Panel() {
                 {t.panel.sinProductos}
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-[0.85rem]">
-                  <thead>
-                    <tr className="text-left text-[0.78rem] text-[var(--texto-debil)]">
-                      <th className="pb-2 font-medium">{t.panel.columnaProducto}</th>
-                      <th className="pb-2 font-medium">{t.panel.columnaCantidad}</th>
-                      <th className="pb-2 font-medium">{t.panel.columnaIngresos}</th>
-                      <th className="pb-2 font-medium">{t.panel.columnaMargen}</th>
-                      <th className="pb-2 font-medium">{t.panel.columnaMargenUnitario}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {productos.map((p) => (
-                      <tr key={p.idProducto} className="border-t border-[var(--borde)]">
-                        <td className="max-w-[16rem] truncate py-2 pr-3 font-medium">
-                          {p.nombre}
-                        </td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">
-                          {formatoCompacto(p.cantidad)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">
-                          {formatoMoneda(p.ingresos, moneda)}
-                        </td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">
-                          {formatoMoneda(p.margen, moneda)}
-                        </td>
-                        <td className="py-2 font-mono tabular-nums text-[var(--texto-tenue)]">
-                          {formatoMoneda(p.margenUnitario, moneda)}
-                        </td>
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-[0.85rem]">
+                    <thead>
+                      <tr className="text-left text-[0.78rem] text-[var(--texto-debil)]">
+                        <th className="pb-2 font-medium">{t.panel.columnaProducto}</th>
+                        <th className="pb-2 font-medium">{t.panel.columnaCantidad}</th>
+                        <th className="pb-2 font-medium">{t.panel.columnaIngresos}</th>
+                        <th className="pb-2 font-medium">{t.panel.columnaMargen}</th>
+                        <th className="pb-2 font-medium">{t.panel.columnaMargenUnitario}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {productosVisibles.map((p) => (
+                        <tr key={p.idProducto} className="border-t border-[var(--borde)]">
+                          <td className="max-w-[16rem] truncate py-2 pr-3 font-medium">
+                            {p.nombre}
+                          </td>
+                          <td className="py-2 pr-3 font-mono tabular-nums">
+                            {formatoCompacto(p.cantidad)}
+                          </td>
+                          <td className="py-2 pr-3 font-mono tabular-nums">
+                            {formatoMoneda(p.ingresos, moneda)}
+                          </td>
+                          <td className="py-2 pr-3 font-mono tabular-nums">
+                            {formatoMoneda(p.margen, moneda)}
+                          </td>
+                          <td className="py-2 font-mono tabular-nums text-[var(--texto-tenue)]">
+                            {formatoMoneda(p.margenUnitario, moneda)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {/* Paginado de a 6 (Semana 19): la tarjeta nunca crece, pero
+                    ahora se puede llegar a cualquiera de los N productos que
+                    los hallazgos o la alerta de concentracion mencionan -
+                    antes esos productos, mas alla del 6to, no se veian en
+                    ningun lado de la interfaz. Solo 2 acciones (anterior/
+                    siguiente) en vez de numeros de pagina: menos decisiones
+                    para elegir con la misma utilidad (ley de Hick). */}
+                {totalPaginasProductos > 1 && (
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--borde)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setPaginaProductos((p) => Math.max(0, p - 1))}
+                      disabled={paginaProductosSegura === 0}
+                      className="boton-fantasma inline-flex items-center gap-1 px-2 py-1 text-[0.8rem] disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label={t.panel.paginaAnterior}
+                    >
+                      <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                      {t.panel.paginaAnterior}
+                    </button>
+                    <span
+                      className="text-[0.78rem] text-[var(--texto-tenue)]"
+                      aria-live="polite"
+                    >
+                      {t.panel.paginaDe(paginaProductosSegura + 1, totalPaginasProductos)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPaginaProductos((p) => Math.min(totalPaginasProductos - 1, p + 1))
+                      }
+                      disabled={paginaProductosSegura >= totalPaginasProductos - 1}
+                      className="boton-fantasma inline-flex items-center gap-1 px-2 py-1 text-[0.8rem] disabled:cursor-not-allowed disabled:opacity-40"
+                      aria-label={t.panel.paginaSiguiente}
+                    >
+                      {t.panel.paginaSiguiente}
+                      <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
 

@@ -130,9 +130,11 @@ rutasImportaciones.post(
   negocioPropio,
   async (req, res, next) => {
     try {
+      const tipo = req.body?.tipo === "gastos" ? "gastos" : "ventas";
       const detalle = await procesarImportacion(
         req.negocio!.id,
         req.params.id!,
+        tipo,
       );
       await registrarAuditoria({
         idUsuario: req.usuario!.id,
@@ -144,6 +146,7 @@ rutasImportaciones.post(
           idNegocio: req.negocio!.id,
           cargados: detalle.registrosValidos,
           conError: detalle.registrosError,
+          tipo,
         },
       });
       res.json(detalle);

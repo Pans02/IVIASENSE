@@ -24,6 +24,53 @@ interface ArchivoSubido {
   buffer: Buffer;
 }
 
+// Preseleccion del tipo de archivo (Semana 22): induce la respuesta mas
+// probable a partir de nombres de columna tipicos de un export contable
+// ("Centro de Costo", "N Documento", "Proveedor"), pero NUNCA decide sola -
+// ResultadoImportacion.tsx siempre pide confirmar antes de procesar. Se
+// prefiere esto a adivinar en silencio: la misma palabra ("Servicio de
+// contador") puede ser un gasto o una venta real segun el negocio, y
+// equivocarse aca infla ingresos/margen con dinero que en realidad salio
+// del negocio (bug real, ver decisiones/0003 y proceso.py _transformar).
+const SENALES_GASTO = [
+  "centro de costo",
+  "cost center",
+  "n documento",
+  "n° documento",
+  "nro documento",
+  "numero documento",
+  "folio",
+  "proveedor",
+  "supplier",
+  "orden de compra",
+  "purchase order",
+];
+const SENALES_VENTA = ["cliente", "customer", "sku", "codigo producto", "product code"];
+
+function normalizarNombreColumna(col: string): string {
+  return col
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function sugerirTipoImportacion(columnas: string[]): "ventas" | "gastos" {
+  const normalizadas = columnas.map(normalizarNombreColumna);
+  const tieneSenalGasto = normalizadas.some((c) =>
+    SENALES_GASTO.some((s) => c.includes(s)),
+  );
+  const tieneSenalVenta = normalizadas.some((c) =>
+    SENALES_VENTA.some((s) => c.includes(s)),
+  );
+  // Ante la duda (ninguna senal, o ambas a la vez), "ventas" sigue siendo el
+  // caso mas comun - la sugerencia solo cambia con una senal de gasto clara
+  // y sin ninguna senal de venta que la contradiga.
+  return tieneSenalGasto && !tieneSenalVenta ? "gastos" : "ventas";
+}
+
 function aResumen(i: {
   id: string;
   estado: string;
@@ -32,6 +79,7 @@ function aResumen(i: {
   registrosValidos: number;
   registrosError: number;
   procesado: boolean;
+  tipo: string;
   archivo: { nombre: string; formato: string; tamano: number };
 }): ImportacionResumen {
   return {
@@ -45,6 +93,7 @@ function aResumen(i: {
     registrosValidos: i.registrosValidos,
     registrosError: i.registrosError,
     procesado: i.procesado,
+    tipo: i.tipo as ImportacionResumen["tipo"],
   };
 }
 
@@ -60,6 +109,26 @@ export async function crearImportacion(
   }
 
   const hash = hashDe(archivo.buffer);
+
+  // Mismo contenido ya subido a este negocio (Semana 21): sin este control,
+  // subir el mismo archivo dos veces (por error, o sin recordar que ya se
+  // habia cargado) duplicaba cada venta en el panel - los indicadores no
+  // tienen forma de saber que dos importaciones distintas describen las
+  // mismas ventas. Se compara el CONTENIDO (hash), no el nombre: un archivo
+  // real puede reusar el mismo nombre cada mes con datos nuevos, y eso si
+  // debe poder subirse.
+  const archivoIgual = await prisma.archivo.findFirst({
+    where: { idNegocio, hash },
+    select: { nombre: true, fechaCarga: true },
+  });
+  if (archivoIgual) {
+    throw new ErrorDatosInvalidos(
+      `Ya subiste este mismo archivo antes ("${archivoIgual.nombre}", el ` +
+        `${archivoIgual.fechaCarga.toLocaleDateString("es-CL")}). Si quieres ` +
+        "cargarlo de nuevo, primero elimina esa importación.",
+    );
+  }
+
   const ubicacion = await guardarArchivo(
     idNegocio,
     hash,
@@ -136,10 +205,21 @@ export async function crearImportacion(
   return obtenerImportacion(idNegocio, importacion.id);
 }
 
-/** Llama al servicio de analisis (Python) para limpiar y cargar la importacion. */
+/** Llama al servicio de analisis (Python) para limpiar y cargar la importacion.
+ *
+ * `tipo` distingue un archivo de ventas (dinero que entra) de uno de gastos
+ * o compras (dinero que sale) - Semana 21. Se confirma en pantalla, en
+ * ResultadoImportacion.tsx, justo antes de procesar: por defecto "ventas"
+ * (el caso mas comun), pero un archivo de gastos cargado como venta inflaba
+ * ingresos y margen con dinero que en realidad salio del negocio (bug real,
+ * encontrado con un archivo real de una PYME). Se guarda ANTES de llamar a
+ * analisis (no se manda solo por HTTP) porque analisis ya lee el resto de
+ * los datos de la importacion directo de la base de datos - un solo lugar
+ * de verdad, no dos copias del mismo dato pudiendo desincronizarse. */
 export async function procesarImportacion(
   idNegocio: string,
   id: string,
+  tipo: "ventas" | "gastos",
 ): Promise<ImportacionDetalle> {
   const imp = await prisma.importacion.findFirst({
     where: { id, archivo: { idNegocio } },
@@ -150,6 +230,8 @@ export async function procesarImportacion(
   if (imp.estado !== "completado") {
     throw new ErrorDatosInvalidos("El archivo no se leyo correctamente");
   }
+
+  await prisma.importacion.update({ where: { id }, data: { tipo } });
 
   let respuesta: Response;
   try {
@@ -250,5 +332,8 @@ export async function obtenerImportacion(
     columnas,
     muestra,
     observaciones: imp.observaciones,
+    // Solo una sugerencia para preseleccionar en la pantalla (Semana 22) -
+    // ResultadoImportacion.tsx sigue pidiendo confirmar antes de procesar.
+    tipoSugerido: columnas.length > 0 ? sugerirTipoImportacion(columnas) : "ventas",
   };
 }

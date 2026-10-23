@@ -31,6 +31,7 @@ from codigo.ia.herramientas import (
     _resumen,
     _tendencia,
     _tendencia_semanal,
+    contexto_del_negocio,
     moneda_del_negocio,
 )
 from codigo.ia.proveedor_ia import ErrorProveedorIa, generar_respuesta
@@ -63,10 +64,30 @@ Reglas, sin excepcion:
   producto enfocarse por dejar mejor ganancia por unidad (no solo por
   venderse mucho), si hubo alguna semana floja que valga la pena entender,
   o como reaccionar si el negocio esta por debajo de negocios parecidos.
+- El JSON trae una clave "negocio" con su rubro y ubicacion (si estan
+  cargados). IVIASENSE sirve a cualquier tipo de PYME - una cafeteria, una
+  peluqueria, una ferreteria, un restaurante, una tienda de ropa - y "cada
+  fila es una venta de un producto" significa cosas distintas segun cual
+  sea: para un restaurante, "producto" es un plato; para una peluqueria, un
+  servicio que se agenda, no algo que se compre para revender. Usa ese rubro
+  para que tus ideas y tu vocabulario tengan sentido para ESE negocio en
+  particular (nunca sugieras "comprar mas stock" de un corte de pelo). Si no
+  viene el rubro, no lo inventes ni lo asumas: da consejos generales de
+  ventas que sirvan igual sin saberlo.
 - PROHIBIDO escribir un hallazgo que solo describa un numero sin decir que
   hacer con el ("tus ventas subieron este mes" no sirve; "aprovecha que
   los sabados vendes el doble: hazlos tu dia de promociones" si sirve).
   Si una idea no ayuda a decidir o a actuar, no la escribas.
+- PROHIBIDO devolverle al dueño el trabajo de investigar sus propios datos
+  ("investiga que paso en agosto", "revisa que cambio en tus costos",
+  "averigua por que bajaron las ventas el martes"). Vos ya tenes todos los
+  indicadores calculados - tu trabajo es DAR la conclusion o la accion, no
+  pedirle a el que la busque. Si de verdad no se puede saber la causa exacta
+  solo con estos numeros, igual da una accion concreta posible en base a lo
+  que si se ve: en vez de "investiga que paso en agosto" (no sirve), escribe
+  "en agosto vendiste el doble que en julio; si hiciste alguna promocion o
+  publicidad esos dias, repitela en fechas parecidas este ano" (si sirve:
+  propone una hipotesis razonable Y una accion, no una tarea pendiente).
 - Lenguaje: el mas simple posible, como si le hablaras a alguien sin
   ningun conocimiento de negocios ni de numeros - ni un niño necesitaria
   ayuda para entenderlo. Nada de jerga tecnica ni anglicismos ("ticket
@@ -124,6 +145,7 @@ def _reunir_datos(id_negocio: str) -> dict[str, Any]:
     "promociona los sabados" o "compra mas de este producto y menos de este
     otro" (Semana 16: se agregaron semanas y ganancia por unidad)."""
     return {
+        "negocio": contexto_del_negocio(id_negocio),
         "resumen": _resumen(id_negocio),
         "concentracion": _concentracion(id_negocio),
         "estancados": _estancados(id_negocio, dias_sin_venta=30, limite=5),

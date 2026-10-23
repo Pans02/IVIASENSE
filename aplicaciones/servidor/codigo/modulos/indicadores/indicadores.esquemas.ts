@@ -28,9 +28,13 @@ export const esquemaParametrosProductos = esquemaRangoFechas.extend({
 
 export type ParametrosProductos = z.infer<typeof esquemaParametrosProductos>;
 
-/** Parametros del indicador "estancados" (sin ventas hace tiempo). */
+/** Parametros del indicador "estancados" (sin ventas hace tiempo).
+ *
+ * Ya no recibe "diasSinVenta" como numero fijo (Semana 23): el umbral se
+ * calcula solo, como una fraccion del periodo real con datos, para que un
+ * archivo de hace anios no use la misma regla de "30 dias" que uno de esta
+ * semana - ver la constante FRACCION_ESTANCADO en indicadores.catalogo.ts. */
 export const esquemaParametrosEstancados = esquemaRangoFechas.extend({
-  diasSinVenta: z.coerce.number().int().min(1).max(365).default(30),
   limite: z.coerce.number().int().min(1).max(50).default(10),
 });
 

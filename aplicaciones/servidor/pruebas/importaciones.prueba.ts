@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { crearServidor } from "../codigo/aplicacion/servidor.js";
 import { leerTabla, tipoDe } from "../codigo/modulos/importaciones/lectura.js";
+import { sugerirTipoImportacion } from "../codigo/modulos/importaciones/importaciones.servicio.js";
 
 const app = crearServidor();
 
@@ -41,5 +42,28 @@ describe("lectura de tablas", () => {
     expect(tipoDe("12,5")).toBe("numero");
     expect(tipoDe("2025-01-02")).toBe("fecha");
     expect(tipoDe("Cafe molido")).toBe("texto");
+  });
+});
+
+describe("preseleccion de tipo de importacion (Semana 22)", () => {
+  it("sugiere gastos con columnas tipicas de un archivo contable", () => {
+    const columnas = ["Fecha", "N Documento", "Descripcion", "Centro de Costo", "Total"];
+    expect(sugerirTipoImportacion(columnas)).toBe("gastos");
+  });
+
+  it("sugiere ventas por defecto, sin ninguna senal", () => {
+    const columnas = ["fecha", "producto", "cantidad", "precio"];
+    expect(sugerirTipoImportacion(columnas)).toBe("ventas");
+  });
+
+  it("prefiere ventas si hay señales de ambos tipos a la vez", () => {
+    // "Proveedor" (gasto) + "Cliente" (venta) a la vez: ante la duda, no
+    // cambiar el default es mas seguro que adivinar con contradicciones.
+    const columnas = ["Fecha", "Cliente", "Proveedor", "Total"];
+    expect(sugerirTipoImportacion(columnas)).toBe("ventas");
+  });
+
+  it("no distingue mayusculas ni tildes", () => {
+    expect(sugerirTipoImportacion(["FECHA", "CENTRO DE COSTO", "TOTAL"])).toBe("gastos");
   });
 });

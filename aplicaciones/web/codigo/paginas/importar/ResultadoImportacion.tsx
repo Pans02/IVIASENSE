@@ -12,10 +12,12 @@ import {
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
   CircleAlert,
+  ShoppingCart,
   Sparkles,
+  TrendingUp,
   Trash2,
 } from "lucide-react";
-import type { ImportacionDetalle } from "@iviasense/tipos";
+import type { ImportacionDetalle, TipoImportacion } from "@iviasense/tipos";
 import { Cargando } from "../../componentes/Cargando";
 import { Aviso, Boton, Selector } from "../../componentes/Formulario";
 import { useNotificaciones } from "../../componentes/Notificaciones";
@@ -50,15 +52,23 @@ export function ResultadoImportacion() {
   const [monedaArchivo, setMonedaArchivo] = useState(monedaNegocio);
   const [confirmarMoneda, setConfirmarMoneda] = useState(false);
   const monedaDistinta = monedaArchivo !== monedaNegocio;
+  // Semana 21: "ventas" por defecto (el caso mas comun) para no agregarle un
+  // clic extra al camino normal, pero visible y facil de cambiar - un
+  // archivo de gastos cargado como venta infla ingresos y margen con dinero
+  // que en realidad salio del negocio (bug real, corregido esta semana).
+  const [tipoImportacion, setTipoImportacion] = useState<TipoImportacion>("ventas");
 
   const cargar = useCallback(async () => {
     setError(null);
     try {
-      setImp(
-        await pedir<ImportacionDetalle>(
-          `/negocios/${idNegocio}/importaciones/${id}`,
-        ),
+      const detalle = await pedir<ImportacionDetalle>(
+        `/negocios/${idNegocio}/importaciones/${id}`,
       );
+      setImp(detalle);
+      // Preseleccion (Semana 22): solo al cargar por primera vez, y solo si
+      // todavia no se proceso - una vez que la persona toca el selector a
+      // mano, este efecto ya no vuelve a correr (cargar() no se repite).
+      if (!detalle.procesado) setTipoImportacion(detalle.tipoSugerido);
     } catch (err) {
       setError(err instanceof ErrorPeticion ? err.message : t.negocios.noSePudoCargar);
     }
@@ -70,7 +80,7 @@ export function ResultadoImportacion() {
     try {
       const resultado = await pedir<ImportacionDetalle>(
         `/negocios/${idNegocio}/importaciones/${id}/procesar`,
-        { method: "POST" },
+        { method: "POST", body: JSON.stringify({ tipo: tipoImportacion }) },
       );
       setImp(resultado);
       actualizar(
@@ -178,8 +188,63 @@ export function ResultadoImportacion() {
       </div>
 
       {ok && !imp.procesado && (
-        <div className="tarjeta mx-auto flex w-full max-w-[42rem] flex-col gap-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="tarjeta mx-auto flex w-full max-w-[42rem] flex-col gap-4 p-4">
+          {/* Tipo de archivo (Semana 21): la eleccion mas importante de esta
+              pantalla, antes que la moneda - un archivo de gastos marcado
+              como venta infla ingresos y margen con dinero que salio del
+              negocio (bug real, corregido esta semana), asi que va primero
+              y con su propia tarjeta, no metido en la misma fila que el
+              selector de moneda. */}
+          <div role="radiogroup" aria-label={t.resultadoImportacion.tipoPregunta}>
+            <p className="mb-2 text-[0.9rem] font-medium">{t.resultadoImportacion.tipoPregunta}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tipoImportacion === "ventas"}
+                onClick={() => setTipoImportacion("ventas")}
+                className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors ${
+                  tipoImportacion === "ventas"
+                    ? "border-[var(--acento)] bg-[var(--acento-suave)]"
+                    : "border-[var(--borde)] hover:bg-[var(--superficie-2)]"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <TrendingUp className="size-4 text-[var(--positivo)]" strokeWidth={1.75} aria-hidden="true" />
+                  {t.resultadoImportacion.tipoVentas}
+                </span>
+                <span className="text-[0.78rem] text-[var(--texto-tenue)]">
+                  {t.resultadoImportacion.tipoVentasDescripcion}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={tipoImportacion === "gastos"}
+                onClick={() => setTipoImportacion("gastos")}
+                className={`flex flex-col items-start gap-1 rounded-lg border p-3 text-left transition-colors ${
+                  tipoImportacion === "gastos"
+                    ? "border-[var(--acento)] bg-[var(--acento-suave)]"
+                    : "border-[var(--borde)] hover:bg-[var(--superficie-2)]"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <ShoppingCart className="size-4 text-[var(--advertencia)]" strokeWidth={1.75} aria-hidden="true" />
+                  {t.resultadoImportacion.tipoGastos}
+                </span>
+                <span className="text-[0.78rem] text-[var(--texto-tenue)]">
+                  {t.resultadoImportacion.tipoGastosDescripcion}
+                </span>
+              </button>
+            </div>
+            {imp.tipoSugerido === "gastos" && tipoImportacion === "gastos" && (
+              <p className="mt-2 text-[0.78rem] text-[var(--texto-debil)]">
+                {t.resultadoImportacion.tipoSugeridoAviso}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--borde)] pt-4">
             <p className="text-[0.9rem] text-[var(--texto-tenue)]">
               {t.resultadoImportacion.faltaPaso}
             </p>
@@ -233,6 +298,16 @@ export function ResultadoImportacion() {
       {/* lo importante: en palabras simples, que gano el negocio con esto */}
       {imp.procesado && (
         <div className="tarjeta mx-auto w-full max-w-[42rem] border-[var(--acento)] p-5 shadow-[var(--sombra-2)]">
+          <span className="chip mb-2 inline-flex items-center gap-1.5">
+            {imp.tipo === "gastos" ? (
+              <ShoppingCart className="size-3.5 text-[var(--advertencia)]" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <TrendingUp className="size-3.5 text-[var(--positivo)]" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            {t.resultadoImportacion.tipoCargadoComo(
+              imp.tipo === "gastos" ? t.resultadoImportacion.tipoGastos : t.resultadoImportacion.tipoVentas,
+            )}
+          </span>
           <p className="text-[1.02rem] leading-relaxed">
             <b className="text-[var(--positivo)]">
               {t.resultadoImportacion.seCargaronVentas(

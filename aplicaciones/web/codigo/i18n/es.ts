@@ -295,6 +295,17 @@ export const es = {
     noSePudoLeer: "No se pudo leer el archivo",
     faltaPaso: "Falta un paso: limpiamos los datos y calculamos tus ventas, costos y margen.",
     procesarYCargar: "Procesar y cargar",
+    // Semana 21: confirmar esto ANTES de procesar evita el bug real que
+    // motivo el cambio - un archivo de gastos cargado como si fuera de
+    // ventas inflaba ingresos y margen con dinero que en realidad salio del
+    // negocio.
+    tipoPregunta: "¿Este archivo es de ventas o de gastos/compras?",
+    tipoVentas: "Ventas",
+    tipoVentasDescripcion: "Dinero que entra a tu negocio",
+    tipoGastos: "Gastos o compras",
+    tipoGastosDescripcion: "Dinero que sale de tu negocio",
+    tipoCargadoComo: (tipo: string) => `Cargado como: ${tipo}`,
+    tipoSugeridoAviso: "Preseleccionado porque detectamos columnas tipicas de un archivo de gastos (ej. \"Centro de Costo\" o \"N Documento\") - revisa que sea correcto antes de procesar.",
     monedaDelArchivo: "¿En que moneda estan los montos de este archivo?",
     monedaDistinta: (monedaNegocio: string, monedaArchivo: string) =>
       `Tu negocio esta en ${monedaNegocio}, pero elegiste ${monedaArchivo} para este archivo. No se convierte automaticamente: los montos se cargaran tal cual vienen, mezclados con el resto de tus datos en ${monedaNegocio}. Esto puede distorsionar tus indicadores.`,
@@ -305,7 +316,7 @@ export const es = {
       const singular = n === 1;
       const fila = singular ? "fila" : "filas";
       const le = singular ? "le" : "les";
-      return `No pudimos usar ${n.toLocaleString("es-ES")} ${fila}: ${le} falta algun dato (fecha, producto o cantidad) o su fecha esta fuera del periodo que tenemos cargado (2023-2027).`;
+      return `No pudimos usar ${n.toLocaleString("es-ES")} ${fila}: ${le} falta algun dato (fecha, producto o cantidad) o su fecha esta fuera del periodo que tenemos cargado (2015-2035).`;
     },
     verResumenNegocio: "Ver el resumen de tu negocio",
     columnasDetectadas: (n: number) => `Columnas detectadas (${n})`,
@@ -334,13 +345,18 @@ export const es = {
     seleccionaCual: "Selecciona cual quieres ver. Podras cambiar desde la barra superior.",
     todaviaNoHayDatos: "Todavia no hay datos",
     sube1: "Sube un archivo de ventas en Excel o CSV. Detectamos las columnas, limpiamos los datos y calculamos tus ingresos, tu margen y tus productos.",
-    archivosNoProcesados: "Tienes archivos subidos, pero ninguno se ha procesado todavia (o el rango de fechas elegido no tiene ventas). Abre uno abajo y pulsa «Procesar y cargar».",
+    archivosNoProcesados: "Tienes archivos subidos, pero ninguno se ha procesado todavia. Abre uno abajo y pulsa «Procesar y cargar».",
+    cargandoResumen: "Cargando el resumen de tu negocio...",
+    sinVentasEnRango: "Tus archivos ya estan procesados, pero no hay ventas en el periodo que estas mirando ahora mismo.",
     presetTreintaDias: "Ultimos 30 dias",
     presetNoventaDias: "Ultimos 90 dias",
     presetEsteAno: "Este ano",
     presetTodo: "Todo",
     todoElNegocio: "Todo el negocio",
     soloArchivo: (archivo: string) => `Solo ${archivo}`,
+    resumenDelPeriodo: "Resumen del periodo",
+    ayudaKpisTitulo: "Que significa cada numero",
+    ayudaKpisTexto: "Ingresos: solo dinero que entro por ventas. Costos: incluye el costo de tus productos vendidos Y cualquier archivo que hayas cargado como \"Gastos o compras\". Margen: Ingresos menos Costos - tu ganancia real del periodo.",
     kpiIngresos: "Ingresos",
     kpiMargen: "Margen",
     kpiCostos: "Costos",
@@ -350,17 +366,22 @@ export const es = {
     sinCostoCargado: "Sin costo cargado",
     enElPeriodo: "en el periodo",
     porVenta: "por venta",
+    verificarConChat: "¿Alguna cifra no te cuadra? Pregúntale al Chat IVIA — responde mirando estos mismos datos, nunca inventa un numero.",
     alertaPerdida: "Estas vendiendo con perdida en este periodo: el costo supera al ingreso.",
     alertaMargenBajo: (p: string) => `Margen bajo: solo el ${p} de lo vendido queda como ganancia.`,
     alertaBuenMargen: (p: string) => `Buen margen: el ${p} de lo vendido queda como ganancia.`,
     productoDestacado: (direccion: string, nombre: string, cantidad: string) =>
-      `Tu producto ${direccion} vendido es ${nombre}, con ${cantidad} unidades.`,
+      `En este periodo, tu producto ${direccion} vendido es ${nombre}, con ${cantidad} unidades.`,
     masVendido: "mas",
     menosVendido: "menos",
     alertaConcentracion: (n: number, total: number, p: string) =>
       `El ${p} de tus ingresos viene de ${n} de tus ${total} productos.`,
+    // "dias" ahora es un umbral calculado a partir de tu propio historial
+    // (Semana 23), no un numero fijo igual para cualquier archivo - por eso
+    // el texto dice "ultimamente" primero, y el numero exacto queda como
+    // dato de apoyo entre parentesis.
     alertaEstancados: (n: number, dias: number) =>
-      `${n} ${n === 1 ? "producto lleva" : "productos llevan"} mas de ${dias} dias sin venderse:`,
+      `${n} ${n === 1 ? "producto no se ha vendido ultimamente" : "productos no se han vendido ultimamente"} (mas de ${dias} dias, segun tu propio historial):`,
     ingresosPorMes: "Ingresos por mes",
     ingresosPorSemana: "Ingresos por semana",
     porMes: "Por mes",
@@ -375,6 +396,9 @@ export const es = {
     columnaIngresos: "Ingresos",
     columnaMargen: "Margen",
     columnaMargenUnitario: "Ganancia por unidad",
+    paginaAnterior: "Anterior",
+    paginaSiguiente: "Siguiente",
+    paginaDe: (actual: number, total: number) => `Pagina ${actual} de ${total}`,
     verArchivosSubidos: (n: number) => `Ver mis archivos subidos (${n})`,
     filas: (n: number) => `${n.toLocaleString("es-ES")} filas`,
     ingresosPorDiaSemana: "Ingresos por dia de la semana",
@@ -383,6 +407,11 @@ export const es = {
     otros: "Otros",
     vsPeriodoAnterior: "vs. periodo anterior",
     dias: ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"],
+    // Nombre completo, para las predicciones de dia de la semana (Semana 20):
+    // "Lun" del grafico queda mal en una oracion. Plural aparte (no se arma
+    // agregando una "s" a mano): varios dias ya terminan en "s" en singular.
+    diasCompletos: ["Domingo", "Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado"],
+    diasPlural: ["Domingos", "Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabados"],
     sucursalTitulo: "Ventas por sucursal",
     medioPagoTitulo: "Ventas por medio de pago",
     columnaSucursal: "Sucursal",
@@ -397,6 +426,13 @@ export const es = {
     ayudaDiaSemanaTexto: "Suma tus ingresos segun el dia de la semana en que ocurrio la venta, para saber que dias conviene reforzar stock o personal.",
     ayudaProductosTitulo: "Como leer esta tabla",
     ayudaProductosTexto: "El margen es la ganancia total de ese producto en el periodo; la ganancia por unidad es cuanto deja cada venta individual, sin importar cuanto se vendio en total.",
+    // Semana 22: pedido explicito de tener un "?" en cada modulo, no solo en
+    // los graficos - hallazgos y predicciones son los dos que mas generan
+    // dudas de "¿esto de donde sale?", asi que son los que mas lo necesitan.
+    ayudaHallazgosTitulo: "De donde salen los hallazgos",
+    ayudaHallazgosTexto: "Los genera la IA mirando tus indicadores ya calculados (ventas, margenes, productos, dias de la semana) justo despues de procesar un archivo. Nunca inventa un numero: si un dato no alcanza para una conclusion honesta, simplemente no aparece.",
+    ayudaPrediccionesTitulo: "De donde salen las predicciones",
+    ayudaPrediccionesTexto: "A diferencia de los hallazgos, esto NO es la IA opinando: son calculos matematicos directos sobre tus propios datos (promedios, comparacion entre periodos). Si no hay suficiente historial para una prediccion real, se avisa en vez de inventar un numero.",
   },
 
   cuenta: {
@@ -507,9 +543,16 @@ export const es = {
     // Predicciones reales (Semana 18): calculadas a partir de los propios
     // datos del negocio (utilidades/predicciones.ts), no texto fijo igual
     // para cualquier negocio.
+    // Semana 19: la proyeccion se separo en su propia tarjeta visual
+    // (TarjetaProyeccionIngresos) en vez de una sola oracion larga con los
+    // 3 numeros mezclados - estas son las etiquetas cortas de cada bloque.
     prediccionIngresosTitulo: "Ingresos estimados del proximo mes",
-    prediccionIngresosTexto: (probable: string, conservador: string, optimista: string) =>
-      `Estimacion central: ${probable}. Podria ir desde ${conservador} (conservador) hasta ${optimista} (optimista), segun como vienen tus ultimos meses.`,
+    prediccionCentralEtiqueta: "Estimacion central",
+    prediccionConservadorEtiqueta: "Conservador",
+    prediccionOptimistaEtiqueta: "Optimista",
+    prediccionIngresosPie: "Segun como vienen tus ultimos meses.",
+    prediccionRangoAria: (conservador: string, optimista: string) =>
+      `Rango estimado: entre ${conservador} y ${optimista}`,
     prediccionSinDatosTitulo: "Aun no hay suficiente historial",
     prediccionSinDatosTexto: "Con al menos 2 meses de ventas cargados vas a ver aqui una proyeccion real del proximo mes, no un numero generico.",
     prediccionSubiendoTitulo: (nombre: string) => `${nombre} viene en alza`,
@@ -524,6 +567,23 @@ export const es = {
         : `${nombre} lleva tiempo sin venderse. Una oferta podria mover ese stock antes de que pierda valor.`,
     prediccionSinRiesgosTitulo: "Sin señales de riesgo por ahora",
     prediccionSinRiesgosTexto: "No se detectan caidas fuertes en ningun producto en este periodo.",
+    // Semana 20: mas angulos reales para las predicciones (margen, dias de
+    // la semana, dependencia de un solo producto) - cada uno con su propio
+    // umbral en predicciones.ts, para no mostrar mas tarjetas sin que digan
+    // algo de utilidad.
+    prediccionMargenTitulo: "Margen estimado del proximo mes",
+    prediccionMargenPie: "Tu margen no viene creciendo al mismo ritmo que tus ingresos - vale la pena revisar tus costos.",
+    // "dia" ya llega armado (singular para el fuerte, plural para el debil,
+    // ver diasCompletos/diasPlural mas abajo) - concatenar una "s" a mano
+    // rompe nombres que ya terminan en "s" (Lunes, Martes, Miercoles...).
+    prediccionDiaFuerteTitulo: (dia: string) => `Prepárate para el ${dia}`,
+    prediccionDiaFuerteTexto: (monto: string) =>
+      `Es tu dia mas fuerte, con ${monto} en promedio. Asegura stock y personal suficiente ese dia.`,
+    prediccionDiaDebilTitulo: (dia: string) => `Impulsa tus ${dia}`,
+    prediccionDiaDebilTexto: "Es tu dia mas flojo de la semana. Una promocion o un recordatorio a tus clientes podria subir las ventas justo ese dia.",
+    prediccionRiesgoConcentracionTitulo: "Dependes mucho de un solo producto",
+    prediccionRiesgoConcentracionTexto: (nombre: string, pct: string) =>
+      `${nombre} genera el ${pct} de tus ingresos de este periodo. Si sus ventas cayeran, tu facturacion total se veria muy afectada - conviene asegurar su stock o diversificar.`,
     ejemplosPregunta: [
       "¿Como van las ventas frente al mes pasado?",
       "¿Que producto me deja menos ganancia?",

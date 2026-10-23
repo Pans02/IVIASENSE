@@ -34,6 +34,17 @@ enum EstadoProceso {
   @@schema("gestion")
 }
 
+/// Que tipo de dinero describe cada fila del archivo (Semana 21): "ventas"
+/// (dinero que entra) o "gastos" (dinero que sale, compras/servicios/etc).
+/// Confundir uno con otro inflaba ingresos y margen con dinero que en
+/// realidad salio del negocio - ver decision en proceso.py _transformar().
+enum TipoImportacion {
+  ventas
+  gastos
+
+  @@schema("gestion")
+}
+
 enum AutorMensaje {
   usuario
   ia
@@ -194,17 +205,21 @@ model Archivo {
 
 /// Cada intento de cargar un archivo a la base.
 model Importacion {
-  id               String        @id @default(cuid())
-  idArchivo        String        @map("id_archivo")
-  fechaInicio      DateTime      @default(now()) @map("fecha_inicio")
-  fechaFin         DateTime?     @map("fecha_fin")
-  estado           EstadoProceso @default(pendiente)
-  registrosTotales Int           @default(0) @map("registros_totales")
-  registrosValidos Int           @default(0) @map("registros_validos")
-  registrosError   Int           @default(0) @map("registros_error")
+  id               String           @id @default(cuid())
+  idArchivo        String           @map("id_archivo")
+  fechaInicio      DateTime         @default(now()) @map("fecha_inicio")
+  fechaFin         DateTime?        @map("fecha_fin")
+  estado           EstadoProceso    @default(pendiente)
+  registrosTotales Int              @default(0) @map("registros_totales")
+  registrosValidos Int              @default(0) @map("registros_validos")
+  registrosError   Int              @default(0) @map("registros_error")
   // true cuando el ETL ya cargo los datos al modelo analitico.
-  procesado        Boolean       @default(false)
+  procesado        Boolean          @default(false)
   observaciones    String?
+  // Se confirma justo antes de procesar (ResultadoImportacion.tsx): "ventas"
+  // por defecto porque es el caso mas comun, pero la persona lo puede
+  // cambiar a "gastos" antes de darle a "Procesar y cargar".
+  tipo             TipoImportacion  @default(ventas)
 
   archivo Archivo       @relation(fields: [idArchivo], references: [id], onDelete: Cascade)
   datos   DatoEnBruto[]

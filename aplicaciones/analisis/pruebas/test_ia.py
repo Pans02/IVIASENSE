@@ -22,6 +22,7 @@ from codigo.ia.hallazgos import (
     MINIMO_HALLAZGOS,
     _lenguaje_simple,
 )
+from codigo.ia.chat import _texto_contexto_negocio
 from codigo.ia.proveedor_ia import _texto_plano
 
 
@@ -214,6 +215,16 @@ def test_hallazgos_prohibe_jerga_tecnica_y_pide_accionables():
     assert "prohibido" in minusculas
 
 
+def test_hallazgos_prohibe_devolver_investigacion_al_dueno():
+    # Pedido real del usuario (Semana 22): hallazgos tipo "investiga que
+    # cambio en agosto" le dan trabajo de vuelta al dueno en vez de una
+    # respuesta o accion - el prompt debe prohibirlo explicitamente y dar un
+    # ejemplo de como convertir eso en una accion concreta.
+    minusculas = INSTRUCCIONES_HALLAZGOS.lower()
+    assert "investigar" in minusculas or "investiga" in minusculas
+    assert "hipotesis" in minusculas or "accion concreta posible" in minusculas
+
+
 def test_lenguaje_simple_cambia_ticket_promedio():
     # Bug real visto en el navegador: el modelo prohibio "ticket promedio"
     # en su propio prompt y lo uso igual - esto lo garantiza sin depender
@@ -241,3 +252,26 @@ def test_lenguaje_simple_cambia_anglicismos():
 def test_lenguaje_simple_no_toca_texto_ya_simple():
     texto = "Los sabados vendes el doble; hazlos tu dia de promociones."
     assert _lenguaje_simple(texto) == texto
+
+
+# --- contexto del negocio (rubro/ubicacion) para chat y hallazgos (Semana 22) ---
+
+
+def test_contexto_negocio_menciona_nombre_rubro_y_ubicacion():
+    texto = _texto_contexto_negocio(
+        {"nombre": "Barberia Don Jose", "rubro": "peluqueria", "comuna": "Nunoa", "region": "Metropolitana"}
+    )
+    assert "Barberia Don Jose" in texto
+    assert "peluqueria" in texto
+    assert "Nunoa" in texto
+
+
+def test_contexto_negocio_vacio_no_inventa_nada():
+    # Sin datos cargados, no se debe inventar un rubro - el negocio de
+    # ejemplo o uno recien creado puede no tener sector/area aun.
+    assert _texto_contexto_negocio({}) == ""
+
+
+def test_contexto_negocio_usa_sector_si_no_hay_rubro_especifico():
+    texto = _texto_contexto_negocio({"nombre": "Tienda X", "sector": "Comercio"})
+    assert "Comercio" in texto

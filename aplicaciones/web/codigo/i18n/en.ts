@@ -298,6 +298,13 @@ export const en: Traducciones = {
     noSePudoLeer: "The file could not be read",
     faltaPaso: "One step left: we'll clean the data and calculate your sales, costs and margin.",
     procesarYCargar: "Process and load",
+    tipoPregunta: "Is this file about sales or about expenses/purchases?",
+    tipoVentas: "Sales",
+    tipoVentasDescripcion: "Money coming into your business",
+    tipoGastos: "Expenses or purchases",
+    tipoGastosDescripcion: "Money going out of your business",
+    tipoCargadoComo: (tipo: string) => `Loaded as: ${tipo}`,
+    tipoSugeridoAviso: "Pre-selected because we detected columns typical of an expense file (e.g. \"Cost Center\" or \"Document No.\") - check that it's correct before processing.",
     monedaDelArchivo: "What currency are this file's amounts in?",
     monedaDistinta: (monedaNegocio: string, monedaArchivo: string) =>
       `Your business is set up in ${monedaNegocio}, but you chose ${monedaArchivo} for this file. It won't be converted automatically: the amounts will be loaded as-is, mixed in with the rest of your ${monedaNegocio} data. This can distort your indicators.`,
@@ -308,7 +315,7 @@ export const en: Traducciones = {
       const singular = n === 1;
       const fila = singular ? "row" : "rows";
       const verbo = singular ? "is missing" : "are missing";
-      return `We could not use ${n.toLocaleString("en-US")} ${fila}: ${verbo} some data (date, product or quantity), or its date is outside the period we have loaded (2023-2027).`;
+      return `We could not use ${n.toLocaleString("en-US")} ${fila}: ${verbo} some data (date, product or quantity), or its date is outside the period we have loaded (2015-2035).`;
     },
     verResumenNegocio: "View your business summary",
     columnasDetectadas: (n: number) => `Detected columns (${n})`,
@@ -337,13 +344,18 @@ export const en: Traducciones = {
     seleccionaCual: "Select which one you want to see. You can switch it from the top bar.",
     todaviaNoHayDatos: "There's no data yet",
     sube1: "Upload a sales file in Excel or CSV. We detect the columns, clean the data and calculate your income, margin and products.",
-    archivosNoProcesados: "You have uploaded files, but none has been processed yet (or the chosen date range has no sales). Open one below and click \"Process and load\".",
+    archivosNoProcesados: "You have uploaded files, but none has been processed yet. Open one below and click \"Process and load\".",
+    cargandoResumen: "Loading your business summary...",
+    sinVentasEnRango: "Your files are already processed, but there are no sales in the period you're currently viewing.",
     presetTreintaDias: "Last 30 days",
     presetNoventaDias: "Last 90 days",
     presetEsteAno: "This year",
     presetTodo: "All time",
     todoElNegocio: "Whole business",
     soloArchivo: (archivo: string) => `Only ${archivo}`,
+    resumenDelPeriodo: "Period summary",
+    ayudaKpisTitulo: "What each number means",
+    ayudaKpisTexto: "Revenue: only money that came in from sales. Costs: includes the cost of your sold products AND any file you loaded as \"Expenses or purchases\". Margin: Revenue minus Costs - your real profit for the period.",
     kpiIngresos: "Revenue",
     kpiMargen: "Margin",
     kpiCostos: "Costs",
@@ -353,17 +365,18 @@ export const en: Traducciones = {
     sinCostoCargado: "No cost loaded",
     enElPeriodo: "in the period",
     porVenta: "per sale",
+    verificarConChat: "Does a number look off? Ask the IVIA Chat — it answers by looking at this same data, it never makes up a figure.",
     alertaPerdida: "You are selling at a loss in this period: costs exceed revenue.",
     alertaMargenBajo: (p: string) => `Low margin: only ${p} of what you sold remains as profit.`,
     alertaBuenMargen: (p: string) => `Good margin: ${p} of what you sold remains as profit.`,
     productoDestacado: (direccion: string, nombre: string, cantidad: string) =>
-      `Your ${direccion} product is ${nombre}, with ${cantidad} units.`,
+      `In this period, your ${direccion} product is ${nombre}, with ${cantidad} units.`,
     masVendido: "top-selling",
     menosVendido: "lowest-selling",
     alertaConcentracion: (n: number, total: number, p: string) =>
       `${p} of your revenue comes from ${n} of your ${total} products.`,
     alertaEstancados: (n: number, dias: number) =>
-      `${n} ${n === 1 ? "product hasn't" : "products haven't"} sold in over ${dias} days:`,
+      `${n} ${n === 1 ? "product hasn't" : "products haven't"} sold lately (over ${dias} days, based on your own history):`,
     ingresosPorMes: "Revenue by month",
     ingresosPorSemana: "Revenue by week",
     porMes: "By month",
@@ -378,6 +391,9 @@ export const en: Traducciones = {
     columnaIngresos: "Revenue",
     columnaMargen: "Margin",
     columnaMargenUnitario: "Profit per unit",
+    paginaAnterior: "Previous",
+    paginaSiguiente: "Next",
+    paginaDe: (actual: number, total: number) => `Page ${actual} of ${total}`,
     verArchivosSubidos: (n: number) => `View my uploaded files (${n})`,
     filas: (n: number) => `${n.toLocaleString("en-US")} rows`,
     ingresosPorDiaSemana: "Revenue by day of week",
@@ -386,6 +402,8 @@ export const en: Traducciones = {
     otros: "Other",
     vsPeriodoAnterior: "vs. previous period",
     dias: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    diasCompletos: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    diasPlural: ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"],
     sucursalTitulo: "Sales by branch",
     medioPagoTitulo: "Sales by payment method",
     columnaSucursal: "Branch",
@@ -400,6 +418,10 @@ export const en: Traducciones = {
     ayudaDiaSemanaTexto: "Adds up your revenue by the day of the week the sale happened, so you know which days to stock up on inventory or staff.",
     ayudaProductosTitulo: "How to read this table",
     ayudaProductosTexto: "Margin is that product's total profit over the period; profit per unit is how much each individual sale leaves, regardless of how much sold in total.",
+    ayudaHallazgosTitulo: "Where findings come from",
+    ayudaHallazgosTexto: "The AI generates these by looking at your already-calculated indicators (sales, margins, products, days of the week) right after a file is processed. It never makes up a number: if a data point doesn't support an honest conclusion, it simply doesn't appear.",
+    ayudaPrediccionesTitulo: "Where predictions come from",
+    ayudaPrediccionesTexto: "Unlike findings, this is NOT the AI's opinion: these are direct math calculations over your own data (averages, period comparisons). If there isn't enough history for a real prediction, it says so instead of making up a number.",
   },
 
   cuenta: {
@@ -511,8 +533,12 @@ export const en: Traducciones = {
     // (utilidades/predicciones.ts), not the same fixed text for every
     // business.
     prediccionIngresosTitulo: "Estimated revenue for next month",
-    prediccionIngresosTexto: (probable: string, conservador: string, optimista: string) =>
-      `Central estimate: ${probable}. Could range from ${conservador} (conservative) to ${optimista} (optimistic), based on how your recent months have gone.`,
+    prediccionCentralEtiqueta: "Central estimate",
+    prediccionConservadorEtiqueta: "Conservative",
+    prediccionOptimistaEtiqueta: "Optimistic",
+    prediccionIngresosPie: "Based on how your recent months have gone.",
+    prediccionRangoAria: (conservador: string, optimista: string) =>
+      `Estimated range: between ${conservador} and ${optimista}`,
     prediccionSinDatosTitulo: "Not enough history yet",
     prediccionSinDatosTexto: "With at least 2 months of sales loaded, you'll see a real projection for next month here, not a generic number.",
     prediccionSubiendoTitulo: (nombre: string) => `${nombre} is trending up`,
@@ -527,6 +553,16 @@ export const en: Traducciones = {
         : `${nombre} has gone unsold for a while. An offer could move that stock before it loses value.`,
     prediccionSinRiesgosTitulo: "No risk signals for now",
     prediccionSinRiesgosTexto: "No strong declines detected in any product this period.",
+    prediccionMargenTitulo: "Estimated margin for next month",
+    prediccionMargenPie: "Your margin isn't growing at the same pace as your revenue - worth reviewing your costs.",
+    prediccionDiaFuerteTitulo: (dia: string) => `Get ready for ${dia}`,
+    prediccionDiaFuerteTexto: (monto: string) =>
+      `It's your strongest day, averaging ${monto}. Make sure you have enough stock and staff that day.`,
+    prediccionDiaDebilTitulo: (dia: string) => `Boost your ${dia}s`,
+    prediccionDiaDebilTexto: "It's your slowest day of the week. A promotion or a reminder to your customers could lift sales that day.",
+    prediccionRiesgoConcentracionTitulo: "You depend heavily on one product",
+    prediccionRiesgoConcentracionTexto: (nombre: string, pct: string) =>
+      `${nombre} generates ${pct} of your revenue this period. If its sales dropped, your total revenue would take a real hit - consider securing its stock or diversifying.`,
     ejemplosPregunta: [
       "How are sales compared to last month?",
       "Which product gives me the least profit?",

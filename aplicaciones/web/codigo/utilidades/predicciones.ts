@@ -24,20 +24,20 @@ const VARIACION_MAXIMA = 0.25;
 // ni solo el ultimo mes (un solo salto raro no es una tendencia).
 const MESES_PARA_PROMEDIO = 5;
 
-/** Proyeccion del proximo mes a partir de la serie mensual de ingresos ya
- * cargada en el Panel (PuntoTendencia[], la misma del grafico "Ingresos por
- * mes"). Null si no hay suficiente historial para que la proyeccion
- * signifique algo. */
-export function proyectarProximoMes(
+/** Misma logica de proyeccion (promedio de crecimiento + banda segun que tan
+ * pareja viene la variacion), aplicada a cualquier serie mensual - ingresos
+ * o margen, seleccionados con `valor`. Evita duplicar la formula dos veces. */
+function proyectarSerie(
   tendencia: readonly PuntoTendencia[],
+  valor: (p: PuntoTendencia) => number,
 ): ProyeccionIngresos | null {
   if (tendencia.length < MESES_MINIMOS_PROYECCION) return null;
 
   const recientes = tendencia.slice(-MESES_PARA_PROMEDIO);
   const crecimientos: number[] = [];
   for (let i = 1; i < recientes.length; i++) {
-    const anterior = recientes[i - 1]!.ingresos;
-    const actual = recientes[i]!.ingresos;
+    const anterior = valor(recientes[i - 1]!);
+    const actual = valor(recientes[i]!);
     if (anterior > 0) crecimientos.push((actual - anterior) / anterior);
   }
   if (crecimientos.length === 0) return null;
@@ -58,13 +58,36 @@ export function proyectarProximoMes(
         )
       : VARIACION_MINIMA;
 
-  const ultimo = recientes[recientes.length - 1]!.ingresos;
+  const ultimo = valor(recientes[recientes.length - 1]!);
   return {
     probable: Math.max(0, ultimo * (1 + crecimientoPromedio)),
     optimista: Math.max(0, ultimo * (1 + crecimientoPromedio + variacion)),
     conservador: Math.max(0, ultimo * (1 + crecimientoPromedio - variacion)),
     crecimientoPromedio,
   };
+}
+
+/** Proyeccion del proximo mes a partir de la serie mensual de ingresos ya
+ * cargada en el Panel (PuntoTendencia[], la misma del grafico "Ingresos por
+ * mes"). Null si no hay suficiente historial para que la proyeccion
+ * signifique algo. */
+export function proyectarProximoMes(
+  tendencia: readonly PuntoTendencia[],
+): ProyeccionIngresos | null {
+  return proyectarSerie(tendencia, (p) => p.ingresos);
+}
+
+/** Misma proyeccion, pero sobre el margen mensual en vez del ingreso (Semana
+ * 20): un negocio puede estar vendiendo mas cada mes y aun asi ganando menos
+ * por venta (costos que suben mas rapido que el precio) - eso no se nota
+ * mirando solo la proyeccion de ingresos. Se muestra como tarjeta aparte
+ * unicamente cuando su ritmo de crecimiento difiere bastante del de
+ * ingresos (ver DIVERGENCIA_MARGEN_INGRESOS en Panel.tsx): si van a la par,
+ * mostrar las dos por separado es ruido, no informacion nueva. */
+export function proyectarMargenProximoMes(
+  tendencia: readonly PuntoTendencia[],
+): ProyeccionIngresos | null {
+  return proyectarSerie(tendencia, (p) => p.margen);
 }
 
 export interface CambioProducto {
@@ -138,4 +161,68 @@ export function estancadosSinDuplicar(
 ): ProductoEstancado[] {
   const nombresBajando = new Set(bajando.map((c) => c.nombre));
   return estancados.filter((e) => !nombresBajando.has(e.nombre));
+}
+
+// --- Dias de la semana como prediccion accionable (Semana 20) --------------
+//
+// El grafico "Ingresos por dia de la semana" ya calculaba el mejor y el peor
+// dia para dibujar la barra destacada - pero esa misma comparacion, dicha
+// como consejo ("prepara stock el lunes", "haz una promocion el martes"), es
+// una prediccion tan valida como las de productos. Antes se calculaba sin
+// filtro (con cualquier patron minimo ya se destacaba un dia); ahora exige
+// que la diferencia contra el promedio sea real, para no convertir en
+// "prediccion" lo que es solo ruido de una semana pareja.
+
+const UMBRAL_DIA_FUERTE = 1.15; // 15% o mas sobre el promedio de la semana
+const UMBRAL_DIA_DEBIL = 0.7; // 30% o mas bajo el promedio de la semana
+
+/** El dia mas fuerte y el mas flojo de la semana, solo si de verdad se
+ * distinguen del resto (no con cualquier variacion minima). `null` en cada
+ * uno si no hay una diferencia real que valga la pena destacar. Generico
+ * (no exige un campo "etiqueta") para poder reusar tal cual el mismo arreglo
+ * que ya arma el grafico de dia de semana en Panel.tsx - el nombre a
+ * mostrar (singular/plural, sin abreviar) se resuelve despues, afuera, con
+ * el "dow" de la fila ganadora. */
+export function diasDestacados<T extends { ingresos: number }>(
+  dias: readonly T[],
+): { fuerte: T | null; debil: T | null } {
+  const conVentas = dias.filter((d) => d.ingresos > 0);
+  if (conVentas.length < 3) return { fuerte: null, debil: null };
+
+  const promedio = dias.reduce((acc, d) => acc + d.ingresos, 0) / dias.length;
+  if (promedio <= 0) return { fuerte: null, debil: null };
+
+  const max = dias.reduce((m, d) => (d.ingresos > m.ingresos ? d : m), dias[0]!);
+  const min = conVentas.reduce((m, d) => (d.ingresos < m.ingresos ? d : m), conVentas[0]!);
+
+  const fuerte = max.ingresos >= promedio * UMBRAL_DIA_FUERTE ? max : null;
+  const debil = min.ingresos <= promedio * UMBRAL_DIA_DEBIL && min !== max ? min : null;
+
+  return { fuerte, debil };
+}
+
+// --- Riesgo de depender de un solo producto (Semana 20) --------------------
+
+export interface RiesgoConcentracion {
+  nombreProducto: string;
+  /** 0-100 */
+  porcentaje: number;
+}
+
+// Si un solo producto genera menos de esto, perderlo no compromete el
+// negocio de forma seria - no vale la pena convertirlo en una alerta.
+const UMBRAL_DEPENDENCIA_PRODUCTO = 30;
+
+/** Cuanto dependen los ingresos del periodo de un solo producto (el mas
+ * vendido). Distinto de "concentracion" (top-N productos vs. el resto): esto
+ * mira el caso mas extremo, un unico producto, porque ese es el riesgo que
+ * de verdad importa avisar ("si dejas de vender esto, ¿cuanto pierdes?"). */
+export function riesgoConcentracionProducto(
+  productoTop: { nombre: string; ingresos: number } | undefined,
+  ingresosTotales: number,
+): RiesgoConcentracion | null {
+  if (!productoTop || ingresosTotales <= 0) return null;
+  const porcentaje = (productoTop.ingresos / ingresosTotales) * 100;
+  if (porcentaje < UMBRAL_DEPENDENCIA_PRODUCTO) return null;
+  return { nombreProducto: productoTop.nombre, porcentaje };
 }

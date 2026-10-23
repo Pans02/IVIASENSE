@@ -43,6 +43,44 @@ def moneda_del_negocio(id_negocio: str) -> str:
     return fila[0] if fila else "CLP"
 
 
+def contexto_del_negocio(id_negocio: str) -> dict[str, str]:
+    """Rubro, sector y ubicacion del negocio (Semana 22).
+
+    La plataforma esta pensada para cualquier tipo de PYME (cafeteria,
+    peluqueria, ferreteria, restaurante, tienda de ropa...) - el modelo de
+    datos ya es generico (fecha+producto+cantidad+precio no le importa si
+    "producto" es un corte de pelo o un plato de comida), pero hasta ahora
+    ni el chatbot ni los hallazgos sabian a que tipo de negocio le estaban
+    hablando: solo veian numeros sueltos. Sin este contexto, una sugerencia
+    como "compra mas stock de este producto" puede sonar rara para un
+    negocio de servicios, donde "producto" en realidad es un servicio que se
+    agenda, no algo que se guarda en una bodega.
+    """
+    with motor().connect() as cx:
+        fila = cx.execute(
+            text(
+                """
+                SELECT nombre, sector, area, region, comuna
+                FROM gestion.negocios WHERE id = :id
+                """
+            ),
+            {"id": id_negocio},
+        ).first()
+    if not fila:
+        return {}
+    return {
+        clave: valor
+        for clave, valor in {
+            "nombre": fila.nombre,
+            "sector": fila.sector,
+            "rubro": fila.area,
+            "region": fila.region,
+            "comuna": fila.comuna,
+        }.items()
+        if valor
+    }
+
+
 def _formatear_monto(valor: float, moneda: str) -> str:
     """Texto ya formateado (ej. "$353" o "$1.200.000 CLP"), para que el
     modelo lo use tal cual en su respuesta en vez de formatear el numero por

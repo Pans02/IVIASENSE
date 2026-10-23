@@ -7,6 +7,11 @@ export type RolGeneral = "normal" | "soporte";
 /** Estado de un proceso de fondo (limpieza de datos, prediccion, etc.). */
 export type EstadoProceso = "pendiente" | "en_curso" | "completado" | "error";
 
+/** Que describe cada fila del archivo: dinero que entra o que sale (Semana
+ * 21) - confirmado por la persona antes de procesar, para no confundir un
+ * archivo de gastos con uno de ventas (ver decisiones/0003 y proceso.py). */
+export type TipoImportacion = "ventas" | "gastos";
+
 /** Respuesta de la ruta de salud del servicio. */
 export interface RespuestaEstado {
   servicio: string;
@@ -125,6 +130,7 @@ export interface ImportacionResumen {
   registrosError: number;
   /** true si el ETL ya cargo los datos al panel. */
   procesado: boolean;
+  tipo: TipoImportacion;
 }
 
 /** Detalle de una importacion, con la vista previa del archivo. */
@@ -133,6 +139,10 @@ export interface ImportacionDetalle extends ImportacionResumen {
   /** Primeras filas del archivo, tal cual llegaron. */
   muestra: string[][];
   observaciones: string | null;
+  /** Sugerencia para preseleccionar en pantalla (Semana 22), a partir de
+   * nombres de columna tipicos ("Centro de Costo", "Proveedor" -> gastos).
+   * Nunca decide sola: la persona siempre confirma antes de procesar. */
+  tipoSugerido: TipoImportacion;
 }
 
 // ---------------------------------------------------------------------------
@@ -231,6 +241,11 @@ export interface ProductoEstancado {
   /** Fecha de su ultima venta registrada (AAAA-MM-DD). */
   ultimaVenta: string;
   diasSinVenta: number;
+  /** Umbral real que se uso para considerarlo estancado (Semana 23): no es
+   * un numero fijo, se recalcula como una fraccion del periodo con datos -
+   * ver FRACCION_ESTANCADO en indicadores.catalogo.ts. Mismo valor repetido
+   * en cada fila de una misma respuesta. */
+  umbralDias: number;
   /** Cuanto se vendio de el en total, antes de dejar de venderse. */
   cantidadHistorica: number;
 }
