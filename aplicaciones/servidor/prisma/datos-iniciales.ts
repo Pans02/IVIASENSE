@@ -18,8 +18,14 @@ const prisma = new PrismaClient();
 
 // --- Calendario -----------------------------------------------------------
 
-const ANIO_DESDE = 2023;
-const ANIO_HASTA = 2027;
+// Rango del calendario de analitica.dim_tiempo: cualquier venta con una
+// fecha fuera de estos anios se descarta en el ETL (proceso.py, "fuera de
+// calendario"). Se amplio de 2023-2027 a un rango mas holgado (~10 anios
+// atras y ~10 adelante desde que se escribio esto) porque un negocio real
+// puede traer historicos de mas de 2 anios atras o querer cargar ventas ya
+// planificadas a futuro.
+const ANIO_DESDE = 2015;
+const ANIO_HASTA = 2035;
 
 /** Numero de semana ISO (1..53). */
 function semanaIso(fecha: Date): number {
@@ -33,8 +39,17 @@ function semanaIso(fecha: Date): number {
 }
 
 async function crearCalendario(): Promise<number> {
+  // Comparado contra el total de dias esperado (no solo "> 0"): asi, si el
+  // rango de arriba se vuelve a ampliar mas adelante, una base de datos que
+  // ya tenia el calendario viejo cargado rellena los dias que faltan en vez
+  // de quedarse pegada en el rango anterior (createMany + skipDuplicates
+  // mas abajo no duplica los dias que ya existian).
+  const totalDiasEsperado =
+    Math.round(
+      (Date.UTC(ANIO_HASTA, 11, 31) - Date.UTC(ANIO_DESDE, 0, 1)) / 86400000,
+    ) + 1;
   const yaHay = await prisma.dimTiempo.count();
-  if (yaHay > 0) return yaHay;
+  if (yaHay >= totalDiasEsperado) return yaHay;
 
   const filas: {
     idTiempo: number;
