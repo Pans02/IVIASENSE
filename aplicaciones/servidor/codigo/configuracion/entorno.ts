@@ -12,6 +12,11 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const raizRepo = resolve(aqui, "../../../..");
 cargarEnv({ path: resolve(raizRepo, ".env") });
 
+// Direccion de produccion del proyecto en Vercel (ej. "iviasense.vercel.app").
+// Vercel la entrega sola en cada funcion; en local no existe. Sirve para no
+// tener que escribir a mano ORIGENES_PERMITIDOS ni ANALISIS_URL al desplegar.
+const dominioVercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 const esquema = z.object({
   ENTORNO: z
     .enum(["desarrollo", "pruebas", "produccion"])
@@ -21,17 +26,17 @@ const esquema = z.object({
   // Se usara al conectar Prisma (Semana 3). Opcional por ahora.
   DATABASE_URL: z.string().optional(),
 
-  // Origenes del navegador permitidos, separados por coma.
-  ORIGENES_PERMITIDOS: z
-    .string()
-    .default("http://localhost:5173"),
+  // Origenes del navegador permitidos, separados por coma. En Vercel, si no
+  // se indica, se usa la direccion de produccion del proyecto (abajo).
+  ORIGENES_PERMITIDOS: z.string().optional(),
 
   // Secretos de sesion. Obligatorios fuera de desarrollo.
   CLAVE_TOKEN_ACCESO: z.string().optional(),
   CLAVE_TOKEN_REFRESCO: z.string().optional(),
 
   // Servicio de analisis (Python).
-  ANALISIS_URL: z.string().default("http://localhost:8000"),
+  // En Vercel el analisis es otra funcion del mismo proyecto (vercel.json).
+  ANALISIS_URL: z.string().optional(),
   TOKEN_ENTRE_SERVICIOS: z.string().optional(),
 
   // Poner en "true" solo si el servidor esta detras de un proxy de confianza
@@ -109,10 +114,21 @@ export const config = {
   esDesarrollo,
   puerto: datos.SERVIDOR_PUERTO,
   urlBaseDeDatos: datos.DATABASE_URL,
-  origenesPermitidos: datos.ORIGENES_PERMITIDOS.split(",").map((o) => o.trim()),
+  // Vacias o ausentes: en Vercel, la direccion de produccion del proyecto;
+  // en local, los puertos de siempre.
+  origenesPermitidos: (
+    datos.ORIGENES_PERMITIDOS ||
+    (dominioVercel ? `https://${dominioVercel}` : "http://localhost:5173")
+  )
+    .split(",")
+    .map((o) => o.trim()),
   claveTokenAcceso: claveTokenAcceso || "desarrollo-inseguro-acceso",
   claveTokenRefresco: claveTokenRefresco || "desarrollo-inseguro-refresco",
-  analisisUrl: datos.ANALISIS_URL,
+  analisisUrl:
+    datos.ANALISIS_URL ||
+    (dominioVercel
+      ? `https://${dominioVercel}/interno/analisis`
+      : "http://localhost:8000"),
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
   confiarEnProxy: datos.CONFIAR_EN_PROXY,
   // Si la ruta es relativa, se resuelve desde la raiz del repo, para que el

@@ -54,8 +54,8 @@ guardan en la carpeta `almacenamiento/` de siempre.
    | `ENTORNO` | `produccion` |
    | `DATABASE_URL` | Transaction pooler (6543) + `?pgbouncer=true&connection_limit=1` |
    | `CLAVE_TOKEN_ACCESO`, `CLAVE_TOKEN_REFRESCO`, `TOKEN_ENTRE_SERVICIOS` | Nuevas, distintas a las de tu PC (ver abajo) |
-   | `ORIGENES_PERMITIDOS` | `https://<tu-proyecto>.vercel.app` |
-   | `ANALISIS_URL` | `https://<tu-proyecto>.vercel.app/interno/analisis` |
+   | `ORIGENES_PERMITIDOS` | No hace falta: se usa la dirección de producción de Vercel |
+   | `ANALISIS_URL` | No hace falta: `https://<dirección de Vercel>/interno/analisis` automático |
    | `CONFIAR_EN_PROXY` | `true` |
    | `MAX_ARCHIVO_MB` | `4` (Vercel no acepta peticiones de más de 4,5 MB) |
    | `SUPABASE_URL`, `SUPABASE_CLAVE_SERVICIO` | De Supabase (paso 1.3) |
