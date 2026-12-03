@@ -20,7 +20,8 @@
     "datos-iniciales": "npm run datos-iniciales --workspace @iviasense/servidor",
     "vistas": "npm run vistas --workspace @iviasense/servidor",
     "pruebas": "npm run pruebas --workspace @iviasense/servidor && npm run pruebas --workspace @iviasense/web",
-    "revisar-tipos": "npm run revisar-tipos --workspace @iviasense/servidor && npm run revisar-tipos --workspace @iviasense/web"
+    "revisar-tipos": "npm run revisar-tipos --workspace @iviasense/servidor && npm run revisar-tipos --workspace @iviasense/web",
+    "vercel-build": "npm run construir --workspace @iviasense/web"
   },
   "engines": {
     "node": ">=20"
