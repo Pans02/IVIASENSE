@@ -1,0 +1,12 @@
+{
+  // Configuracion de TypeScript para la funcion de Vercel (api/servidor.ts).
+  // Sin este archivo Vercel revisa los tipos con una configuracion generica
+  // (sin "strict", sin JSX) y muestra cientos de errores falsos de todo el
+  // proyecto. Se reutiliza la del servidor, que es la que vale.
+  "extends": "../aplicaciones/servidor/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": ["servidor.ts", "../aplicaciones/servidor/codigo/**/*.d.ts"]
+}
