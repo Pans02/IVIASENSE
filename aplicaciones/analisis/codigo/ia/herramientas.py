@@ -19,10 +19,12 @@ de la sesion real del usuario, nunca de lo que el modelo escriba.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Callable
 
 import httpx
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from codigo.etl.bd import motor
 from codigo.nucleo.configuracion import configuracion
@@ -99,6 +101,17 @@ def _filtro_fechas(
     `filtroFechas` en indicadores.catalogo.ts, del lado del servidor."""
     condiciones: list[str] = []
     parametros: dict[str, Any] = {}
+    # El modelo a veces arma fechas imposibles ("2025-02-30"): se rechazan
+    # aca con un error que el modelo entiende, en vez de que la base de datos
+    # falle y se corte la respuesta entera.
+    for etiqueta, valor in (("desde", desde), ("hasta", hasta)):
+        if valor:
+            try:
+                date.fromisoformat(valor)
+            except ValueError as e:
+                raise ErrorHerramienta(
+                    f"Fecha '{etiqueta}' invalida: {valor}. Usa el formato AAAA-MM-DD con una fecha real."
+                ) from e
     if desde:
         condiciones.append("AND fecha >= :desde")
         parametros["desde"] = desde
@@ -297,6 +310,124 @@ def _productos(
             for f in filas
         ]
     }
+
+
+def _sin_tildes(texto: str) -> str:
+    """Minusculas y sin tildes, igual que el translate() del SQL de abajo."""
+    return texto.lower().translate(str.maketrans("áéíóúüñ", "aeiouun"))
+
+
+def rango_de_datos(id_negocio: str) -> tuple[date, date] | None:
+    """Primera y ultima fecha con ventas del negocio (o None si no tiene).
+
+    Se le pasa al modelo en el system prompt: sin esto no sabe de que años
+    son los datos, y ante "¿como me fue en febrero?" adivinaba un año sin
+    ventas (probado: busco febrero de 2023 con datos de 2025 y respondio
+    "no hubo actividad")."""
+    with motor().connect() as cx:
+        fila = cx.execute(
+            text("""
+                SELECT min(fecha) AS primera, max(fecha) AS ultima
+                FROM analitica.vista_ventas_diaria
+                WHERE id_negocio = :id_negocio
+            """),
+            {"id_negocio": id_negocio},
+        ).first()
+    if not fila or fila.primera is None:
+        return None
+    return fila.primera, fila.ultima
+
+
+def _simular_precio(
+    id_negocio: str,
+    producto: str,
+    porcentaje: float,
+    desde: str | None = None,
+    hasta: str | None = None,
+    id_importacion: str | None = None,
+) -> dict[str, Any]:
+    """Escenario "¿que pasaria si cambio el precio de X en N%?".
+
+    Calculado aca, nunca por el modelo (decision 0005: el LLM no inventa
+    numeros). Probado: sin esta herramienta el modelo hacia la cuenta solo y
+    se equivocaba - al subir el precio 10% subia la ganancia tambien 10%,
+    cuando en realidad todo el ingreso extra es ganancia (el costo de cada
+    unidad no cambia).
+
+    Supuesto explicito: el costo por unidad no cambia. Se devuelven dos
+    lecturas: si se venden las mismas unidades, y cuantas unidades se pueden
+    dejar de vender antes de ganar menos que hoy (el punto de equilibrio),
+    que es lo que de verdad ayuda a decidir.
+    """
+    porcentaje = float(porcentaje)
+    if not -90 <= porcentaje <= 300:
+        raise ErrorHerramienta("El porcentaje debe estar entre -90 y 300")
+    filtro, parametros = _filtro_fechas(desde, hasta, id_importacion)
+    parametros["id_negocio"] = id_negocio
+    # Sin tildes ni mayusculas en los dos lados: el usuario escribe "té
+    # verde" y el producto puede estar guardado como "Te verde" (probado).
+    parametros["producto"] = f"%{_sin_tildes(producto.strip())}%"
+    with motor().connect() as cx:
+        filas = cx.execute(
+            text(f"""
+                SELECT nombre_producto,
+                  coalesce(sum(cantidad), 0) AS cantidad,
+                  coalesce(sum(ingresos), 0) AS ingresos,
+                  coalesce(sum(costos), 0) AS costos,
+                  coalesce(sum(margen), 0) AS margen
+                FROM analitica.vista_ventas_producto
+                WHERE id_negocio = :id_negocio
+                  AND translate(lower(nombre_producto), 'áéíóúüñ', 'aeiouun') LIKE :producto
+                {filtro}
+                GROUP BY nombre_producto
+                ORDER BY ingresos DESC
+                LIMIT 1
+            """),
+            parametros,
+        ).mappings().all()
+    if not filas or float(filas[0]["cantidad"]) <= 0:
+        return {"nota": f"No hay ventas de un producto llamado '{producto}' en ese periodo."}
+
+    f = filas[0]
+    cantidad = float(f["cantidad"])
+    ingresos = float(f["ingresos"])
+    margen = float(f["margen"])
+    factor = porcentaje / 100
+    ingresos_nuevos = ingresos * (1 + factor)
+    # Mismas unidades y mismo costo por unidad: toda la diferencia de
+    # ingreso pasa directo a la ganancia.
+    margen_nuevo = margen + ingresos * factor
+    margen_unitario_nuevo = _margen_unitario(margen_nuevo, cantidad)
+    moneda = moneda_del_negocio(id_negocio)
+    resultado: dict[str, Any] = {
+        "producto": f["nombre_producto"],
+        "cambio_de_precio": f"{porcentaje:+g}%",
+        "supuesto": "El costo de cada unidad no cambia.",
+        "unidades_vendidas_en_el_periodo": cantidad,
+        "ingresos_actuales_formateado": _formatear_monto(ingresos, moneda),
+        "ganancia_actual_formateado": _formatear_monto(margen, moneda),
+        "si_vende_las_mismas_unidades": {
+            "ingresos_formateado": _formatear_monto(ingresos_nuevos, moneda),
+            "ganancia_formateado": _formatear_monto(margen_nuevo, moneda),
+            "diferencia_ganancia_formateado": _formatear_monto(margen_nuevo - margen, moneda),
+        },
+    }
+    if margen_unitario_nuevo <= 0:
+        resultado["advertencia"] = "Con ese precio cada unidad se venderia a perdida (bajo su costo)."
+    elif porcentaje > 0:
+        # Cuantas unidades alcanzan, con el precio nuevo, para ganar lo mismo que hoy.
+        unidades_equilibrio = margen / margen_unitario_nuevo
+        resultado["punto_de_equilibrio"] = {
+            "unidades_minimas_para_ganar_lo_mismo": round(unidades_equilibrio, 1),
+            "ventas_que_se_pueden_perder_porcentaje": round((1 - unidades_equilibrio / cantidad) * 100, 1),
+        }
+    elif porcentaje < 0:
+        unidades_equilibrio = margen / margen_unitario_nuevo
+        resultado["punto_de_equilibrio"] = {
+            "unidades_necesarias_para_ganar_lo_mismo": round(unidades_equilibrio, 1),
+            "ventas_extra_necesarias_porcentaje": round((unidades_equilibrio / cantidad - 1) * 100, 1),
+        }
+    return resultado
 
 
 _UMBRAL_CONCENTRACION = 0.8  # regla 80/20, igual que en indicadores.catalogo.ts
@@ -762,6 +893,28 @@ DEFINICIONES: list[dict[str, Any]] = [
             "parameters": {"type": "object", "properties": {}},
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "simular_precio",
+            "description": "Calcula que pasaria con los ingresos y la ganancia de un producto si se sube o baja su precio en un porcentaje, y cuantas ventas se pueden perder (o hay que ganar) para quedar igual que hoy. Usar SIEMPRE para preguntas como '¿que pasaria si subo el precio de X un 10%?' o '¿me conviene bajar el precio de X?': nunca hagas tu esa cuenta.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    **_PARAMETROS_FECHAS_BASE,
+                    "producto": {
+                        "type": "string",
+                        "description": "Nombre del producto, como lo dijo el usuario (ej. 'galletas').",
+                    },
+                    "porcentaje": {
+                        "type": "number",
+                        "description": "Cambio de precio en porcentaje: 10 para subir 10%, -15 para bajar 15%.",
+                    },
+                },
+                "required": ["producto", "porcentaje"],
+            },
+        },
+    },
 ]
 
 _IMPLEMENTACIONES: dict[str, Callable[..., dict[str, Any]]] = {
@@ -775,6 +928,7 @@ _IMPLEMENTACIONES: dict[str, Callable[..., dict[str, Any]]] = {
     "ventas_sucursal": _ventas_sucursal,
     "ventas_medio_pago": _ventas_medio_pago,
     "comparar_sector": _comparar_sector,
+    "simular_precio": _simular_precio,
 }
 
 # La herramienta de busqueda en internet solo se registra si hay una clave de
@@ -820,5 +974,9 @@ def ejecutar_herramienta(nombre: str, id_negocio: str, argumentos: dict[str, Any
     }
     try:
         return funcion(id_negocio, **argumentos_limpios)
-    except TypeError as e:
+    except (TypeError, ValueError) as e:
         raise ErrorHerramienta(f"Parametros invalidos para {nombre}: {e}") from e
+    except SQLAlchemyError as e:
+        # Un parametro raro que llego hasta la base de datos: se le avisa al
+        # modelo (que responde con honestidad) en vez de romper el chat.
+        raise ErrorHerramienta(f"No se pudo consultar {nombre} con esos parametros") from e

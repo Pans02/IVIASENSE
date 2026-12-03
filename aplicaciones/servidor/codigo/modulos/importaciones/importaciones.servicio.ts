@@ -3,8 +3,7 @@
 //   -> detectar columnas -> volcar una muestra a datos_en_bruto.
 // La limpieza y el volcado al modelo analitico son la Semana 6 (servicio Python).
 
-import { readFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { extname } from "node:path";
 import type {
   ImportacionDetalle,
   ImportacionResumen,
@@ -12,7 +11,12 @@ import type {
 import { prisma } from "../../base-de-datos/cliente.js";
 import { config } from "../../configuracion/entorno.js";
 import { ErrorDatosInvalidos, ErrorNoEncontrado } from "../../comun/errores.js";
-import { borrarArchivoFisico, guardarArchivo, hashDe } from "./almacenamiento.js";
+import {
+  borrarArchivoFisico,
+  guardarArchivo,
+  hashDe,
+  leerArchivo,
+} from "./almacenamiento.js";
 import { EXTENSIONES, leerTabla, tipoDe } from "./lectura.js";
 
 const FILAS_EN_BRUTO = 200; // cuantas filas se guardan como muestra
@@ -317,9 +321,7 @@ export async function obtenerImportacion(
   let columnas: string[] = [];
   let muestra: string[][] = [];
   try {
-    const buffer = await readFile(
-      resolve(config.carpetaAlmacenamiento, imp.archivo.ubicacion),
-    );
+    const buffer = await leerArchivo(imp.archivo.ubicacion);
     const tabla = leerTabla(buffer, `.${imp.archivo.formato}`);
     columnas = tabla.columnas;
     muestra = tabla.filas.slice(0, FILAS_VISTA_PREVIA);

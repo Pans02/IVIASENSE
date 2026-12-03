@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from groq import Groq
+from openai import OpenAI
 
 from codigo.nucleo.configuracion import configuracion
 
@@ -32,6 +33,16 @@ from codigo.nucleo.configuracion import configuracion
 # con cliente.models.list() el 2026-09-22) - si este deja de existir, hay que
 # revisar la lista de modelos disponibles en console.groq.com.
 MODELO_POR_DEFECTO = "openai/gpt-oss-120b"
+
+# Proveedores compatibles con la API de OpenAI: (direccion, modelo por
+# defecto). Los dos valores se pueden reemplazar con URL_IA y MODELO_IA en
+# .env - los catalogos de modelos cambian seguido, asi que si el modelo por
+# defecto deja de existir basta con poner otro en MODELO_IA.
+PROVEEDORES_COMPATIBLES: dict[str, tuple[str | None, str]] = {
+    "xai": ("https://api.x.ai/v1", "grok-3-mini"),
+    "openrouter": ("https://openrouter.ai/api/v1", "openai/gpt-oss-120b:free"),
+    "openai": (None, "gpt-4o-mini"),
+}
 
 
 class ErrorProveedorIa(Exception):
@@ -85,20 +96,39 @@ def _texto_plano(texto: str | None) -> str | None:
     return texto
 
 
-def _cliente() -> Groq:
-    if configuracion.proveedor_ia != "groq":
-        raise ErrorProveedorIa(
-            f"Proveedor de IA no soportado todavia: {configuracion.proveedor_ia}"
-        )
+def _cliente() -> tuple[Groq | OpenAI, str]:
+    """Devuelve el cliente del proveedor configurado y el modelo a usar.
+
+    Groq y los proveedores compatibles con OpenAI exponen la misma llamada
+    (`cliente.chat.completions.create`), asi que el resto del archivo no
+    necesita saber cual es.
+    """
+    proveedor = (configuracion.proveedor_ia or "groq").strip().lower()
     if not configuracion.clave_ia:
         raise ErrorProveedorIa("Falta CLAVE_IA en la configuracion (.env)")
-    return Groq(api_key=configuracion.clave_ia)
+    if proveedor == "groq":
+        cliente: Groq | OpenAI = Groq(
+            api_key=configuracion.clave_ia, base_url=configuracion.url_ia or None
+        )
+        return cliente, configuracion.modelo_ia or MODELO_POR_DEFECTO
+    if proveedor in PROVEEDORES_COMPATIBLES or configuracion.url_ia:
+        url, modelo = PROVEEDORES_COMPATIBLES.get(proveedor, (None, ""))
+        modelo = configuracion.modelo_ia or modelo
+        if not modelo:
+            raise ErrorProveedorIa(
+                f"Falta MODELO_IA en .env para el proveedor '{proveedor}'"
+            )
+        return OpenAI(api_key=configuracion.clave_ia, base_url=configuracion.url_ia or url), modelo
+    raise ErrorProveedorIa(
+        f"Proveedor de IA no soportado: {proveedor}. Usa groq, xai, openrouter u "
+        "openai, o indica URL_IA y MODELO_IA para otro compatible con OpenAI."
+    )
 
 
 def generar_respuesta(
     mensajes: list[dict[str, Any]],
     herramientas: list[dict[str, Any]] | None = None,
-    modelo: str = MODELO_POR_DEFECTO,
+    modelo: str | None = None,
     forzar_json: bool = False,
     temperatura: float = 0.2,
 ) -> RespuestaIa:
@@ -117,7 +147,8 @@ def generar_respuesta(
     (`codigo/ia/hallazgos.py`), que no conversa, solo pide un resultado
     estructurado de una sola vez.
     """
-    cliente = _cliente()
+    cliente, modelo_configurado = _cliente()
+    modelo = modelo or modelo_configurado
     # Groq (a diferencia de OpenAI) rechaza "tool_choice"/"response_format"
     # si se mandan explicitos en null - hay que omitirlos del todo, no
     # alcanza con pasar None (probado: error 400 "invalid_request_error").

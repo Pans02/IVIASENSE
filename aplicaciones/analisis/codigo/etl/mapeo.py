@@ -200,17 +200,17 @@ def _muestra_no_vacia(serie) -> list:
     return valores
 
 
-def _parece_fecha(serie) -> bool:
+def _parece_fecha(serie, minimo: int = 3) -> bool:
     valores = _muestra_no_vacia(serie)
-    if len(valores) < 3:
+    if len(valores) < minimo:
         return False
     validos = sum(1 for v in valores if a_fecha(v) is not None)
     return validos / len(valores) >= _UMBRAL
 
 
-def _parece_numero(serie) -> bool:
+def _parece_numero(serie, minimo: int = 3) -> bool:
     valores = _muestra_no_vacia(serie)
-    if len(valores) < 3:
+    if len(valores) < minimo:
         return False
     validos = sum(1 for v in valores if a_numero(v) is not None)
     return validos / len(valores) >= _UMBRAL
@@ -256,13 +256,17 @@ def validar_por_contenido(df, mapa: dict[str, str | None]) -> dict[str, str | No
     ANTES de intentar inferir nada por contenido - es mejor no tener el dato
     que tener uno equivocado ensuciando los calculos en silencio.
     """
+    # minimo=1: aca la columna YA se reconocio por su nombre, solo se
+    # confirma que su contenido no lo contradiga. Exigir 3 valores (como al
+    # adivinar por contenido) rechazaba archivos de 1-2 filas con columnas
+    # bien nombradas ("fecha", "precio") - probado con un CSV de 2 ventas.
     resultado = dict(mapa)
     for concepto in _CONCEPTOS_NUMERICOS:
         col = resultado.get(concepto)
-        if col is not None and not _parece_numero(df[col]):
+        if col is not None and not _parece_numero(df[col], minimo=1):
             resultado[concepto] = None
     fecha_col = resultado.get("fecha")
-    if fecha_col is not None and not _parece_fecha(df[fecha_col]):
+    if fecha_col is not None and not _parece_fecha(df[fecha_col], minimo=1):
         resultado["fecha"] = None
     return resultado
 

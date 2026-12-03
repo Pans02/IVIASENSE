@@ -39,11 +39,15 @@ class Configuracion(BaseSettings):
     # Token compartido con el servidor Node. Obligatorio fuera de desarrollo.
     token_entre_servicios: str | None = None
 
-    # Proveedor de IA para los agentes (Mes 3). "groq" es el unico soportado
-    # por ahora; el codigo que lo usa (proveedor_ia.py) esta escrito para que
-    # agregar otro proveedor (u Ollama en local) no toque el resto del programa.
+    # Proveedor de IA para los agentes (Mes 3): "groq", "xai", "openrouter" u
+    # "openai" (ver proveedor_ia.py). Cualquier otro servicio compatible con
+    # la API de OpenAI (u Ollama en local) se usa con URL_IA + MODELO_IA.
     proveedor_ia: str = "groq"
     clave_ia: str | None = None
+    # Opcionales: si quedan vacios se usa la direccion y el modelo por defecto
+    # del proveedor elegido.
+    url_ia: str | None = None
+    modelo_ia: str | None = None
 
     # Busqueda de mercado en internet para el chatbot (Semana 17 del
     # rediseno). Tavily es el unico proveedor soportado. Sin esta clave, la
@@ -55,6 +59,12 @@ class Configuracion(BaseSettings):
     # se resuelve desde la raiz del repositorio (los dos servicios coinciden).
     carpeta_almacenamiento: str = "./almacenamiento"
 
+    # Supabase Storage (despliegue en Vercel): si SUPABASE_URL esta vacia se
+    # usa la carpeta local de arriba. Mismas variables que el servidor Node.
+    supabase_url: str | None = None
+    supabase_clave_servicio: str | None = None
+    supabase_bucket: str = "archivos"
+
     @property
     def carpeta_almacenamiento_abs(self) -> Path:
         p = Path(self.carpeta_almacenamiento)
@@ -62,11 +72,30 @@ class Configuracion(BaseSettings):
 
     @property
     def url_sqlalchemy(self) -> str:
-        """DATABASE_URL adaptada al driver psycopg 3."""
+        """DATABASE_URL adaptada al driver psycopg 3.
+
+        Se quitan los parametros que son solo de Prisma ("pgbouncer",
+        "connection_limit", que se usan con el pooler de Supabase): psycopg
+        no los conoce y rechazaria la conexion."""
         url = self.database_url or ""
+        if "?" in url:
+            base, consulta = url.split("?", 1)
+            parametros = [
+                p
+                for p in consulta.split("&")
+                if p and p.split("=", 1)[0] not in ("pgbouncer", "connection_limit")
+            ]
+            url = base + ("?" + "&".join(parametros) if parametros else "")
         if url.startswith("postgresql://"):
             return url.replace("postgresql://", "postgresql+psycopg://", 1)
         return url
+
+    @property
+    def usa_pooler(self) -> bool:
+        """True si la base de datos pasa por un pooler en modo transaccion
+        (Supabase, puerto 6543): ahi no se pueden usar sentencias preparadas."""
+        url = self.database_url or ""
+        return "pgbouncer=true" in url or ":6543/" in url
 
 
 configuracion = Configuracion()

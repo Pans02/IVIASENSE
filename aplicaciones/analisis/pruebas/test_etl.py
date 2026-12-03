@@ -388,3 +388,22 @@ def test_archivo_todo_positivo_no_marca_mezcla():
     mapa = mapear_columnas(list(df.columns))
     _, _, posible_mezcla = _transformar(df, mapa, id_negocio="n1")
     assert posible_mezcla is False
+
+
+def test_archivo_de_dos_filas_con_columnas_bien_nombradas_se_acepta():
+    # Antes, la confirmacion por contenido exigia 3 valores y descartaba
+    # "fecha" y "precio" en un archivo de 2 ventas, rechazandolo entero.
+    from codigo.etl.mapeo import validar_por_contenido
+
+    df = pd.DataFrame(
+        {
+            "fecha": ["2026-11-02", "2026-11-03"],
+            "producto": ["Torta", "Kuchen"],
+            "cantidad": ["2", "1"],
+            "precio": ["9000", "7000"],
+        }
+    )
+    mapa = validar_por_contenido(df, mapear_columnas(list(df.columns)))
+    assert mapa["fecha"] == "fecha"
+    assert mapa["precio"] == "precio"
+    assert faltan_obligatorias(mapa) == []

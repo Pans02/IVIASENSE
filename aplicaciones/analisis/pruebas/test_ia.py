@@ -23,7 +23,8 @@ from codigo.ia.hallazgos import (
     _lenguaje_simple,
 )
 from codigo.ia.chat import _texto_contexto_negocio
-from codigo.ia.proveedor_ia import _texto_plano
+from codigo.ia.proveedor_ia import ErrorProveedorIa, _cliente, _texto_plano
+from codigo.nucleo.configuracion import configuracion
 
 
 def test_formatear_monto_usa_punto_de_miles_y_moneda():
@@ -109,10 +110,14 @@ def test_ejecutar_herramienta_descarta_valores_null_del_modelo():
     assert llamadas == [{"direccion": "menos"}]
 
 
-def test_catalogo_tiene_las_10_herramientas():
+def test_catalogo_tiene_las_11_herramientas():
     # Semana 11 agrego "comparar_sector" (benchmarking) a las 8 de la Semana 9.
     # Semana 16 agrego "tendencia_semanal" (ver Nueva seccion de indicadores).
-    nombres = sorted(d["function"]["name"] for d in DEFINICIONES)
+    # Despues se agrego "simular_precio" (escenarios calculados por codigo).
+    # "investigar_mercado" es opcional: solo existe si hay CLAVE_TAVILY en .env.
+    nombres = sorted(
+        d["function"]["name"] for d in DEFINICIONES if d["function"]["name"] != "investigar_mercado"
+    )
     assert nombres == [
         "comparar_sector",
         "concentracion",
@@ -120,6 +125,7 @@ def test_catalogo_tiene_las_10_herramientas():
         "estancados",
         "productos",
         "resumen",
+        "simular_precio",
         "tendencia",
         "tendencia_semanal",
         "ventas_medio_pago",
@@ -275,3 +281,108 @@ def test_contexto_negocio_vacio_no_inventa_nada():
 def test_contexto_negocio_usa_sector_si_no_hay_rubro_especifico():
     texto = _texto_contexto_negocio({"nombre": "Tienda X", "sector": "Comercio"})
     assert "Comercio" in texto
+
+
+@pytest.mark.parametrize(
+    ("proveedor", "url", "modelo", "url_esperada", "modelo_esperado"),
+    [
+        ("groq", None, None, "https://api.groq.com", "openai/gpt-oss-120b"),
+        ("xai", None, None, "https://api.x.ai/v1/", "grok-3-mini"),
+        ("openrouter", "", "", "https://openrouter.ai/api/v1/", "openai/gpt-oss-120b:free"),
+        ("xai", None, "grok-4", "https://api.x.ai/v1/", "grok-4"),
+        ("ollama", "http://localhost:11434/v1", "llama3.1", "http://localhost:11434/v1/", "llama3.1"),
+    ],
+)
+def test_cliente_elige_direccion_y_modelo_segun_proveedor(
+    monkeypatch, proveedor, url, modelo, url_esperada, modelo_esperado
+):
+    # Cambiar de proveedor de IA tiene que ser solo editar .env (sin red:
+    # crear el cliente no hace ninguna llamada).
+    monkeypatch.setattr(configuracion, "proveedor_ia", proveedor)
+    monkeypatch.setattr(configuracion, "clave_ia", "clave-de-prueba")
+    monkeypatch.setattr(configuracion, "url_ia", url)
+    monkeypatch.setattr(configuracion, "modelo_ia", modelo)
+    cliente, modelo_elegido = _cliente()
+    assert str(cliente.base_url).startswith(url_esperada)
+    assert modelo_elegido == modelo_esperado
+
+
+def test_cliente_sin_clave_o_proveedor_desconocido_da_error_claro(monkeypatch):
+    monkeypatch.setattr(configuracion, "url_ia", None)
+    monkeypatch.setattr(configuracion, "clave_ia", None)
+    with pytest.raises(ErrorProveedorIa, match="CLAVE_IA"):
+        _cliente()
+    monkeypatch.setattr(configuracion, "clave_ia", "clave-de-prueba")
+    monkeypatch.setattr(configuracion, "proveedor_ia", "inventado")
+    with pytest.raises(ErrorProveedorIa, match="no soportado"):
+        _cliente()
+
+
+class _FilaFalsa(dict):
+    pass
+
+
+def _motor_falso(filas):
+    """Motor de base de datos de mentira que devuelve `filas` a cualquier consulta."""
+
+    class _Resultado:
+        def mappings(self):
+            return self
+
+        def all(self):
+            return filas
+
+    class _Conexion:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, *a, **k):
+            return _Resultado()
+
+    class _Motor:
+        def connect(self):
+            return _Conexion()
+
+    return lambda: _Motor()
+
+
+def test_simular_precio_toda_la_subida_pasa_a_ganancia(monkeypatch):
+    # Caso real del negocio demo: Galletas, 79 unidades, $439 de ingreso,
+    # $175,60 de ganancia. Subir 10% suma $43,90 de ingreso y esos mismos
+    # $43,90 de ganancia (el costo no cambia): $219,50, no $193 (lo que
+    # calculaba el modelo solo, subiendo la ganancia tambien un 10%).
+    from codigo.ia import herramientas
+
+    monkeypatch.setattr(herramientas, "moneda_del_negocio", lambda _id: "CLP")
+    monkeypatch.setattr(
+        herramientas,
+        "motor",
+        _motor_falso([{"nombre_producto": "Galletas", "cantidad": 79, "ingresos": 439, "costos": 263.4, "margen": 175.6}]),
+    )
+    r = herramientas._simular_precio("n1", "galletas", 10)
+    assert r["si_vende_las_mismas_unidades"]["ganancia_formateado"] == "$220 CLP"
+    assert r["si_vende_las_mismas_unidades"]["ingresos_formateado"] == "$483 CLP"
+    # Con el precio nuevo cada unidad deja 219,5/79; para ganar 175,6 bastan 63,2 unidades.
+    assert r["punto_de_equilibrio"]["unidades_minimas_para_ganar_lo_mismo"] == pytest.approx(63.2, abs=0.1)
+    assert r["punto_de_equilibrio"]["ventas_que_se_pueden_perder_porcentaje"] == pytest.approx(20.0, abs=0.1)
+
+
+def test_simular_precio_bajar_bajo_el_costo_avisa_perdida(monkeypatch):
+    from codigo.ia import herramientas
+
+    monkeypatch.setattr(herramientas, "moneda_del_negocio", lambda _id: "CLP")
+    monkeypatch.setattr(
+        herramientas,
+        "motor",
+        _motor_falso([{"nombre_producto": "Te", "cantidad": 10, "ingresos": 100, "costos": 60, "margen": 40}]),
+    )
+    r = herramientas._simular_precio("n1", "te", -50)
+    assert "advertencia" in r
+
+
+def test_fecha_imposible_da_error_de_herramienta_no_de_base_de_datos():
+    with pytest.raises(ErrorHerramienta, match="invalida"):
+        _filtro_fechas("2025-02-30", None, None)

@@ -13,7 +13,11 @@ from __future__ import annotations
 
 import json
 import uuid
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
+
+import httpx
 
 import pandas as pd
 from sqlalchemy import text
@@ -34,9 +38,32 @@ class ErrorEtl(Exception):
     """Problema que impide procesar el archivo (formato, columnas...)."""
 
 
-def _leer_archivo(ruta: Path, formato: str) -> pd.DataFrame:
-    if not ruta.exists():
-        raise ErrorEtl(f"No se encontro el archivo en {ruta}")
+def _origen_archivo(ubicacion: str) -> Path | BytesIO:
+    """Donde esta el archivo subido: en la carpeta local compartida con el
+    servidor (desarrollo/Docker) o en Supabase Storage (despliegue en
+    Vercel, sin disco compartido - ver almacenamiento.ts del servidor)."""
+    if configuracion.supabase_url:
+        url = configuracion.supabase_url.rstrip("/")
+        ruta = "/".join(quote(parte) for parte in ubicacion.split("/"))
+        clave = configuracion.supabase_clave_servicio or ""
+        try:
+            respuesta = httpx.get(
+                f"{url}/storage/v1/object/{configuracion.supabase_bucket}/{ruta}",
+                headers={"Authorization": f"Bearer {clave}", "apikey": clave},
+                timeout=60,
+            )
+        except httpx.HTTPError as e:
+            raise ErrorEtl("No se pudo descargar el archivo del almacenamiento") from e
+        if respuesta.status_code != 200:
+            raise ErrorEtl("No se encontro el archivo en el almacenamiento")
+        return BytesIO(respuesta.content)
+    ruta_local = configuracion.carpeta_almacenamiento_abs / ubicacion
+    if not ruta_local.exists():
+        raise ErrorEtl(f"No se encontro el archivo en {ruta_local}")
+    return ruta_local
+
+
+def _leer_archivo(ruta: Path | BytesIO, formato: str) -> pd.DataFrame:
     if formato == "csv":
         return pd.read_csv(
             ruta, sep=None, engine="python", dtype=str, keep_default_na=False
@@ -73,10 +100,9 @@ def ejecutar_etl(id_importacion: str) -> dict:
     # ingreso: "Gasto operacional $690.200" quedaba como una "venta" de
     # $690.200 en vez de un gasto que reduce el margen. Ver _transformar.
     tipo: str = fila.tipo
-    ruta = configuracion.carpeta_almacenamiento_abs / fila.ubicacion
 
     try:
-        df = _leer_archivo(ruta, fila.formato)
+        df = _leer_archivo(_origen_archivo(fila.ubicacion), fila.formato)
         columnas = [str(c) for c in df.columns]
         # 1) por el nombre de la columna (sinonimos conocidos); 2) lo que no
         # se identifico asi, se intenta de nuevo mirando el contenido real de

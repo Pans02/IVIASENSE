@@ -33,6 +33,7 @@ from codigo.ia.herramientas import (
     _tendencia_semanal,
     contexto_del_negocio,
     moneda_del_negocio,
+    rango_de_datos,
 )
 from codigo.ia.proveedor_ia import ErrorProveedorIa, generar_respuesta
 
@@ -80,7 +81,7 @@ Reglas, sin excepcion:
   Si una idea no ayuda a decidir o a actuar, no la escribas.
 - PROHIBIDO devolverle al dueño el trabajo de investigar sus propios datos
   ("investiga que paso en agosto", "revisa que cambio en tus costos",
-  "averigua por que bajaron las ventas el martes"). Vos ya tenes todos los
+  "averigua por que bajaron las ventas el martes"). Tu ya tienes todos los
   indicadores calculados - tu trabajo es DAR la conclusion o la accion, no
   pedirle a el que la busque. Si de verdad no se puede saber la causa exacta
   solo con estos numeros, igual da una accion concreta posible en base a lo
@@ -97,6 +98,10 @@ Reglas, sin excepcion:
 - Si un dato no esta disponible, es irrelevante, o no alcanza para una
   conclusion honesta (ej. muy pocos negocios del rubro para comparar
   todavia), no inventes un hallazgo sobre eso.
+- El JSON trae "periodo_con_datos" (primera y ultima fecha con ventas). Si
+  la ultima fecha no es fin de mes, ese ultimo mes esta INCOMPLETO: nunca lo
+  compares con meses completos ni digas que las ventas "bajaron" por eso
+  (ej. datos hasta el 5 de marzo: marzo tiene solo 5 dias, no es una caida).
 - Nunca uses Markdown (nada de asteriscos ni encabezados).
 - Responde SOLO con JSON valido, con esta forma exacta:
   {{"hallazgos": [{{"titulo": "...", "texto": "..."}}, ...]}}
@@ -114,9 +119,14 @@ _REEMPLAZOS_JERGA: dict[str, str] = {
     # ("subir el ticket", "aumentar ticket", etc.) que no se pueda prever
     # una por una.
     "ticket promedio": "gasto promedio por venta",
+    "ticket medio": "gasto promedio por venta",
     "ticket de venta": "monto de cada venta",
     "ticket": "monto de cada compra",
     "bundle": "combo",
+    "upselling": "venta extra",
+    "upsell": "venta extra",
+    "cross-selling": "venta de productos complementarios",
+    "stock": "inventario",
     "elasticidad de precio": "sensibilidad al precio",
     "elasticidad": "sensibilidad al precio",
     "sku": "producto",
@@ -132,8 +142,19 @@ def _lenguaje_simple(texto: str) -> str:
     formas."""
     resultado = texto
     for jerga, simple in _REEMPLAZOS_JERGA.items():
-        resultado = re.sub(re.escape(jerga), simple, resultado, flags=re.IGNORECASE)
+        # \b...\b: solo la palabra completa, nunca un pedazo de otra palabra
+        # (antes "tickets" quedaba como "monto de cada compras").
+        resultado = re.sub(
+            rf"\b{re.escape(jerga)}\b", simple, resultado, flags=re.IGNORECASE
+        )
     return resultado
+
+
+def _periodo_con_datos(id_negocio: str) -> dict[str, str] | None:
+    rango = rango_de_datos(id_negocio)
+    if rango is None:
+        return None
+    return {"primera_fecha": rango[0].isoformat(), "ultima_fecha": rango[1].isoformat()}
 
 
 def _reunir_datos(id_negocio: str) -> dict[str, Any]:
@@ -146,6 +167,7 @@ def _reunir_datos(id_negocio: str) -> dict[str, Any]:
     otro" (Semana 16: se agregaron semanas y ganancia por unidad)."""
     return {
         "negocio": contexto_del_negocio(id_negocio),
+        "periodo_con_datos": _periodo_con_datos(id_negocio),
         "resumen": _resumen(id_negocio),
         "concentracion": _concentracion(id_negocio),
         "estancados": _estancados(id_negocio, dias_sin_venta=30, limite=5),

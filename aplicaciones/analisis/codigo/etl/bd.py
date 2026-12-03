@@ -15,5 +15,12 @@ def motor() -> Engine:
     if _motor is None:
         if not configuracion.url_sqlalchemy:
             raise RuntimeError("Falta DATABASE_URL para conectar a la base de datos")
-        _motor = create_engine(configuracion.url_sqlalchemy, pool_pre_ping=True)
+        # Con el pooler de Supabase (modo transaccion) psycopg no puede usar
+        # sentencias preparadas: cada consulta puede ir a otra conexion real.
+        argumentos_conexion = {"prepare_threshold": None} if configuracion.usa_pooler else {}
+        _motor = create_engine(
+            configuracion.url_sqlalchemy,
+            pool_pre_ping=True,
+            connect_args=argumentos_conexion,
+        )
     return _motor

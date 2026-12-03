@@ -735,7 +735,10 @@ export function Panel() {
         </Link>
       )}
 
-      {importaciones.length === 0 && (
+      {/* Sin archivos subidos Y sin ventas: un negocio con datos cargados por
+          otra via (p. ej. los datos de ejemplo) no debe decir "no hay datos"
+          al lado de sus propias cifras. */}
+      {importaciones.length === 0 && !cargandoIndicadores && !hayPanel && (
         <div className="tarjeta flex flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="insignia">
             <FileSpreadsheet className="size-5" strokeWidth={1.75} />

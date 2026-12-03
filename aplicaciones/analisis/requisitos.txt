@@ -27,3 +27,6 @@ openpyxl>=3.1,<4
 # Cliente oficial de Groq. Su API tiene la misma forma que la de OpenAI a
 # proposito, asi que cambiar de proveedor mas adelante es sencillo.
 groq>=1.7,<2
+# Cliente estandar compatible con OpenAI: lo aceptan xAI (Grok), OpenRouter y
+# casi cualquier otro proveedor. Se usa cuando PROVEEDOR_IA no es "groq".
+openai>=1.60,<3

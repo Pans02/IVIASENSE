@@ -14,7 +14,17 @@ from codigo.ia.chat import MAXIMO_CARACTERES_PREGUNTA, ErrorChat, PreguntaInvali
 from codigo.ia.chat import responder as responder_chat
 from codigo.nucleo.configuracion import configuracion
 
-app = FastAPI(title="IVIASENSE - servicio de analisis", version="0.1.0")
+# La documentacion automatica (/docs, /openapi.json) solo en desarrollo: en
+# la nube este servicio queda en una direccion publica (protegida por el
+# token entre servicios) y no hay por que mostrar sus rutas internas.
+_es_desarrollo = configuracion.entorno == "desarrollo"
+app = FastAPI(
+    title="IVIASENSE - servicio de analisis",
+    version="0.1.0",
+    docs_url="/docs" if _es_desarrollo else None,
+    redoc_url="/redoc" if _es_desarrollo else None,
+    openapi_url="/openapi.json" if _es_desarrollo else None,
+)
 
 
 class RespuestaEstado(BaseModel):

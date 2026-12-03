@@ -1,0 +1,11 @@
+# Lo que NO se sube a Vercel (ademas de node_modules y .git, que nunca se suben).
+.env
+.claude/
+almacenamiento/
+aplicaciones/analisis/.venv/
+**/__pycache__/
+**/.pytest_cache/
+documentacion/
+*.pdf
+*.docx
+docker/

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "npm run construir --workspace @iviasense/web",
+  "outputDirectory": "aplicaciones/web/dist",
+  "functions": {
+    "api/servidor.ts": {
+      "maxDuration": 300
+    },
+    "api/analisis.py": {
+      "maxDuration": 300,
+      "includeFiles": "aplicaciones/analisis/codigo/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:ruta*", "destination": "/api/servidor" },
+    { "source": "/interno/analisis/:ruta*", "destination": "/api/analisis" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
+}

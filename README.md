@@ -77,7 +77,7 @@ cd aplicaciones/analisis
 python -m venv .venv
 .venv\Scripts\activate         # Windows
 pip install -r requisitos.txt
-uvicorn codigo.api.principal:app --reload --port 8000
+uvicorn codigo.api.principal:app --reload --reload-dir codigo --port 8000
 ```
 
 Guía detallada: [documentacion/como-ejecutar.md](documentacion/como-ejecutar.md).

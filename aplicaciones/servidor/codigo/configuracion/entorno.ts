@@ -44,6 +44,15 @@ const esquema = z.object({
   // Carpeta local donde se guardan los archivos subidos y tamano maximo (MB).
   CARPETA_ALMACENAMIENTO: z.string().default("./almacenamiento"),
   MAX_ARCHIVO_MB: z.coerce.number().int().positive().default(10),
+
+  // Almacenamiento en la nube (Supabase Storage), para el despliegue en
+  // Vercel, donde no hay un disco compartido entre el servidor y el
+  // servicio de analisis. Si SUPABASE_URL esta vacia, se usa la carpeta
+  // local de arriba (desarrollo). La clave es la "service_role": solo vive
+  // en el servidor, nunca llega al navegador.
+  SUPABASE_URL: z.string().optional(),
+  SUPABASE_CLAVE_SERVICIO: z.string().optional(),
+  SUPABASE_BUCKET: z.string().default("archivos"),
 });
 
 const resultado = esquema.safeParse(process.env);
@@ -112,6 +121,13 @@ export const config = {
     ? datos.CARPETA_ALMACENAMIENTO
     : resolve(raizRepo, datos.CARPETA_ALMACENAMIENTO),
   maxArchivoBytes: datos.MAX_ARCHIVO_MB * 1024 * 1024,
+  supabase: datos.SUPABASE_URL
+    ? {
+        url: datos.SUPABASE_URL.replace(/\/+$/, ""),
+        claveServicio: datos.SUPABASE_CLAVE_SERVICIO ?? "",
+        bucket: datos.SUPABASE_BUCKET,
+      }
+    : null,
 
   // --- Sesiones ---
   // El token de acceso dura poco; el de refresco, semanas. Al caducar el de

@@ -26,7 +26,7 @@ npm run local
 ```bash
 cd aplicaciones/analisis
 .venv\Scripts\activate
-uvicorn codigo.api.principal:app --reload --port 8000
+uvicorn codigo.api.principal:app --reload --reload-dir codigo --port 8000
 ```
 
 Abre el navegador en **http://localhost:5173**.
@@ -117,7 +117,7 @@ cp .env.ejemplo .env
 | `CLAVE_TOKEN_ACCESO` | Secreto de sesión | Generar (ver abajo) |
 | `CLAVE_TOKEN_REFRESCO` | Secreto de sesión | Generar (ver abajo) |
 | `TOKEN_ENTRE_SERVICIOS` | Secreto entre servidor y análisis | Generar (ver abajo) |
-| `CLAVE_IA` | Para que funcione el chat/IA | Gratis en [console.groq.com](https://console.groq.com) |
+| `CLAVE_IA` | Para que funcione el chat/IA | Gratis en [console.groq.com](https://console.groq.com) (empieza con `gsk_`). Para usar otro proveedor (xAI/Grok, OpenRouter, OpenAI) cambia también `PROVEEDOR_IA`; ver `.env.ejemplo` |
 | `CLAVE_TAVILY` | Opcional: búsqueda en internet del chat | Gratis en [tavily.com](https://tavily.com) |
 
 Para generar cada clave (repite el comando, cada clave debe ser distinta):
@@ -126,7 +126,24 @@ Para generar cada clave (repite el comando, cada clave debe ser distinta):
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
-### 3.4 Preparar la base de datos y arrancar
+### 3.4 Crear la base de datos (solo con PostgreSQL instalado, sin Docker)
+
+Con Docker este paso lo hace el contenedor solo. Con un PostgreSQL local,
+una vez, en una terminal (pide la clave del usuario `postgres` que pusiste
+al instalar PostgreSQL; `<POSTGRES_CLAVE>` es el valor que quedó en tu `.env`):
+
+```bash
+psql -U postgres -h localhost -c "CREATE ROLE iviasense LOGIN CREATEDB CREATEROLE PASSWORD '<POSTGRES_CLAVE>';"
+psql -U postgres -h localhost -c "CREATE DATABASE iviasense OWNER iviasense ENCODING 'UTF8' TEMPLATE template0;"
+psql -U iviasense -h localhost -d iviasense -f docker/postgres/inicio/01-esquemas-y-roles.sql
+psql -U postgres -h localhost -c "ALTER ROLE iviasense NOCREATEROLE;"
+```
+
+(El script crea los esquemas `gestion` y `analitica` y los roles
+`servidor_app` / `servicio_analisis`; por eso `iviasense` necesita
+`CREATEROLE` solo mientras corre.)
+
+### 3.5 Preparar la base de datos y arrancar
 
 ```bash
 npm run preparar

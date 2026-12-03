@@ -11,6 +11,7 @@ decision 0005-agentes-de-ia.md: no hace falta preguntarle a ningun modelo
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import Any
 
 from codigo.ia.herramientas import (
@@ -19,6 +20,7 @@ from codigo.ia.herramientas import (
     contexto_del_negocio,
     ejecutar_herramienta,
     moneda_del_negocio,
+    rango_de_datos,
 )
 from codigo.nucleo.configuracion import configuracion
 from codigo.ia.proveedor_ia import ErrorProveedorIa, RespuestaIa, generar_respuesta
@@ -46,6 +48,24 @@ se muestra tu respuesta no interpreta ese formato, asi que aparece tal cual
 (el asterisco se ve como asterisco, no como negrita).
 
 {contexto_negocio}
+Hoy es {fecha_hoy}. {rango_datos} Cuando el usuario nombre un mes o un
+periodo sin decir el año ("en febrero", "el mes pasado"), elige el año que
+tenga datos segun ese rango y dilo en tu respuesta ("en febrero de 2025...").
+Si pide un periodo sin ventas (por ejemplo "este mes" y sus datos terminan
+antes), dile hasta que fecha tienes datos y ofrece responder sobre el ultimo
+periodo que si tiene ventas, en vez de solo decir que vendio cero.
+
+Si la pregunta tiene varias partes, responde todas, usando las herramientas
+que hagan falta para cada una. La ganancia o los ingresos totales del
+negocio salen de "resumen", no de sumar o mirar un solo producto: nunca
+presentes la ganancia de un producto como si fuera la del negocio completo.
+
+Para preguntas de "¿que pasaria si cambio el precio...?" usa siempre la
+herramienta "simular_precio" y explica su resultado, incluido el supuesto y
+cuantas ventas se pueden perder antes de ganar menos. Nunca calcules tu
+mismo un escenario, una proyeccion o un porcentaje que no venga de una
+herramienta: si no hay herramienta para eso, dilo con honestidad.
+
 Los montos de este negocio estan en {moneda}. Cuando el resultado de una
 herramienta traiga un campo que termina en "_formateado" (ej.
 "ingresos_formateado"), usa ese texto tal cual en tu respuesta — ya viene
@@ -102,6 +122,29 @@ def _texto_contexto_negocio(ctx: dict[str, str]) -> str:
     )
 
 
+_MESES = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+    "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+
+
+def _fecha_legible(fecha: date) -> str:
+    """"5 de marzo de 2025 (2025-03-05)": legible y con el formato exacto
+    que piden las herramientas, para que el modelo no tenga que convertir."""
+    return f"{fecha.day} de {_MESES[fecha.month - 1]} de {fecha.year} ({fecha.isoformat()})"
+
+
+def _texto_rango_datos(rango: tuple[date, date] | None) -> str:
+    """Frase del system prompt con las fechas que tienen ventas."""
+    if rango is None:
+        return "Este negocio todavia no tiene ventas cargadas."
+    primera, ultima = rango
+    return (
+        f"Las ventas cargadas de este negocio van del {_fecha_legible(primera)} "
+        f"al {_fecha_legible(ultima)}."
+    )
+
+
 # Tope de "vueltas" modelo-herramienta-modelo para una sola pregunta, por si
 # el modelo se queda pidiendo herramientas sin llegar nunca a una respuesta
 # final (evita una conversacion infinita que gastaria tokens sin sentido).
@@ -150,7 +193,10 @@ def responder(
         "\nPuedes buscar contexto de mercado en internet (estudios, precios "
         "de referencia, tendencias del rubro) cuando de verdad aporte a la "
         "respuesta - no la uses para preguntas que ya resuelven los datos "
-        "propios del negocio. Si la usas, menciona de donde sale ese dato.\n"
+        "propios del negocio. Si la usas, resume en pocas frases solo lo que "
+        "dicen los resultados (nunca agregues cifras, estudios u organismos "
+        "que no aparezcan en ellos) y nombra el sitio de donde sale cada "
+        "dato, segun su campo \"fuente\".\n"
         if configuracion.clave_tavily
         else ""
     )
@@ -158,6 +204,8 @@ def responder(
         moneda=moneda_del_negocio(id_negocio),
         instrucciones_busqueda=instrucciones_busqueda,
         contexto_negocio=_texto_contexto_negocio(contexto_del_negocio(id_negocio)),
+        fecha_hoy=_fecha_legible(date.today()),
+        rango_datos=_texto_rango_datos(rango_de_datos(id_negocio)),
     )
     mensajes: list[dict[str, Any]] = [{"role": "system", "content": instrucciones}]
     # El historial se manda "limpio" (solo role+content, sin tool_calls de
