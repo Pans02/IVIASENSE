@@ -9,16 +9,10 @@
     {
       "src": "api/servidor.ts",
       "use": "@vercel/node"
-    },
-    {
-      "src": "api/analisis.py",
-      "use": "@vercel/python",
-      "config": { "includeFiles": "aplicaciones/analisis/codigo/**" }
     }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/servidor.ts" },
-    { "src": "/interno/analisis/(.*)", "dest": "/api/analisis.py" },
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]

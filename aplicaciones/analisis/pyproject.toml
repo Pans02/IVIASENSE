@@ -3,6 +3,21 @@ name = "iviasense-analisis"
 version = "0.1.0"
 description = "Servicio de datos e inteligencia artificial de IVIASENSE"
 requires-python = ">=3.11"
+# Dependencias de produccion: las usa Vercel al publicar el servicio
+# (aplicaciones/analisis/vercel.json). Para trabajar en local se sigue
+# usando requisitos.txt, que ademas trae las de pruebas.
+dependencies = [
+    "fastapi>=0.128,<1.0",
+    "starlette>=1.3.1,<2",
+    "pydantic-settings>=2.7,<3",
+    "httpx>=0.28,<0.29",
+    "pandas>=2.2,<3",
+    "SQLAlchemy>=2.0,<3",
+    "psycopg[binary]>=3.2,<4",
+    "openpyxl>=3.1,<4",
+    "groq>=1.7,<2",
+    "openai>=1.60,<3",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["pruebas"]

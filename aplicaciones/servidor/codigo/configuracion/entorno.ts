@@ -124,11 +124,9 @@ export const config = {
     .map((o) => o.trim()),
   claveTokenAcceso: claveTokenAcceso || "desarrollo-inseguro-acceso",
   claveTokenRefresco: claveTokenRefresco || "desarrollo-inseguro-refresco",
-  analisisUrl:
-    datos.ANALISIS_URL ||
-    (dominioVercel
-      ? `https://${dominioVercel}/interno/analisis`
-      : "http://localhost:8000"),
+  // En Vercel el analisis es OTRO proyecto (aplicaciones/analisis/vercel.json),
+  // con su propia direccion: ahi ANALISIS_URL es obligatoria.
+  analisisUrl: (datos.ANALISIS_URL || "http://localhost:8000").replace(/\/+$/, ""),
   tokenEntreServicios: datos.TOKEN_ENTRE_SERVICIOS,
   confiarEnProxy: datos.CONFIAR_EN_PROXY,
   // Si la ruta es relativa, se resuelve desde la raiz del repo, para que el
