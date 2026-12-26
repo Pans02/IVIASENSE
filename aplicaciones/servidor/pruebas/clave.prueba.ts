@@ -27,6 +27,9 @@ describe("contraseña segura", () => {
     expect(reglasQueFaltan("SinNumeros!!")).toEqual(["numero"]);
     expect(reglasQueFaltan("SinSimbolo123")).toEqual(["simbolo"]);
     expect(reglasQueFaltan("Panadería#2026")).toEqual([]);
+    // Minimo de 7 caracteres: 7 alcanza, 6 no.
+    expect(reglasQueFaltan("Ab#1234")).toEqual([]);
+    expect(reglasQueFaltan("Ab#123")).toEqual(["largo"]);
   });
 
   it("el registro rechaza una clave debil y explica que le falta", () => {

@@ -9,7 +9,7 @@
 // Se exigen al crear la cuenta y al cambiar la contraseña, no al iniciar
 // sesion: una cuenta creada antes de estas reglas puede seguir entrando.
 
-export const LARGO_MINIMO_CLAVE = 10;
+export const LARGO_MINIMO_CLAVE = 7;
 export const LARGO_MAXIMO_CLAVE = 200;
 
 export const REGLAS_CLAVE = Object.freeze([

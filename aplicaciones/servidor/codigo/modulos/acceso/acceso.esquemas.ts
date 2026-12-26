@@ -6,7 +6,7 @@ import { LARGO_MAXIMO_CLAVE, reglasQueFaltan } from "@iviasense/tipos/clave";
 // Contraseña segura (mismas reglas que muestra la web, en compartido/tipos/
 // clave.js): se exige al crear la cuenta y al cambiar la contraseña.
 const MENSAJES_REGLA: Record<string, string> = {
-  largo: "al menos 10 caracteres",
+  largo: "al menos 7 caracteres",
   mayuscula: "una mayuscula",
   minuscula: "una minuscula",
   numero: "un numero",

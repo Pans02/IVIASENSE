@@ -67,7 +67,7 @@ export const en: Traducciones = {
     claveCorta: "The password does not meet all the requirements yet",
     claveRequisitos: "Your password must have:",
     reglasClave: {
-      largo: "At least 10 characters",
+      largo: "At least 7 characters",
       mayuscula: "An uppercase letter",
       minuscula: "A lowercase letter",
       numero: "A number",

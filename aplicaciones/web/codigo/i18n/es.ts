@@ -64,7 +64,7 @@ export const es = {
     claveCorta: "La contraseña todavia no cumple todos los requisitos",
     claveRequisitos: "Tu contraseña debe tener:",
     reglasClave: {
-      largo: "Al menos 10 caracteres",
+      largo: "Al menos 7 caracteres",
       mayuscula: "Una letra mayuscula",
       minuscula: "Una letra minuscula",
       numero: "Un numero",
