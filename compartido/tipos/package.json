@@ -6,6 +6,10 @@
   "main": "./indice.ts",
   "types": "./indice.ts",
   "exports": {
-    ".": "./indice.ts"
+    ".": "./indice.ts",
+    "./sectores": {
+      "types": "./sectores.d.ts",
+      "default": "./sectores.js"
+    }
   }
 }

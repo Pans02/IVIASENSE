@@ -23,7 +23,9 @@ from codigo.ia.herramientas import (
     rango_de_datos,
 )
 from codigo.nucleo.configuracion import configuracion
+from codigo.ia.contexto_temporal import texto_contexto_temporal
 from codigo.ia.proveedor_ia import ErrorProveedorIa, RespuestaIa, generar_respuesta
+from codigo.ia.verificacion import cifras_no_verificadas
 
 # Instrucciones fijas que se le mandan al modelo en cada conversacion nueva
 # (el "system prompt"): definen su rol y su forma de hablar. De aca sale
@@ -48,13 +50,18 @@ se muestra tu respuesta no interpreta ese formato, asi que aparece tal cual
 (el asterisco se ve como asterisco, no como negrita).
 
 {contexto_negocio}
-Hoy es {fecha_hoy}. {rango_datos} Cuando el usuario nombre un mes o un
+Hoy es {fecha_hoy}. {rango_datos} {contexto_temporal} Cuando el usuario nombre un mes o un
 periodo sin decir el año ("en febrero", "el mes pasado"), elige el año que
 tenga datos segun ese rango y dilo en tu respuesta ("en febrero de 2025...").
 Si pide un periodo sin ventas (por ejemplo "este mes" y sus datos terminan
 antes), dile hasta que fecha tienes datos y ofrece responder sobre el ultimo
 periodo que si tiene ventas, en vez de solo decir que vendio cero.
 
+Si el usuario no pide un periodo, consulta todo el periodo con datos (sin
+filtrar fechas) y dilo asi; si filtras un mes o una semana, nombra exactamente
+ese periodo junto a cada cifra. Las fechas importantes proximas son del
+futuro: usalas solo para ideas de lo que viene, nunca para explicar ventas
+pasadas.
 Si la pregunta tiene varias partes, responde todas, usando las herramientas
 que hagan falta para cada una. La ganancia o los ingresos totales del
 negocio salen de "resumen", no de sumar o mirar un solo producto: nunca
@@ -64,7 +71,10 @@ Para preguntas de "¿que pasaria si cambio el precio...?" usa siempre la
 herramienta "simular_precio" y explica su resultado, incluido el supuesto y
 cuantas ventas se pueden perder antes de ganar menos. Nunca calcules tu
 mismo un escenario, una proyeccion o un porcentaje que no venga de una
-herramienta: si no hay herramienta para eso, dilo con honestidad.
+herramienta: si no hay herramienta para eso, dilo con honestidad. Los
+porcentajes de participacion ya vienen calculados en los campos
+"porcentaje_de_ingresos": usalos tal cual. Cada cifra de tu respuesta se
+revisa automaticamente contra los resultados de las herramientas.
 
 Los montos de este negocio estan en {moneda}. Cuando el resultado de una
 herramienta traiga un campo que termina en "_formateado" (ej.
@@ -155,6 +165,20 @@ MAXIMO_VUELTAS_HERRAMIENTAS = 4
 # tokens del cupo compartido de golpe (ver decision 0005, limite de uso).
 MAXIMO_CARACTERES_PREGUNTA = 500
 
+# Si la respuesta trae cifras que no salen de ninguna herramienta, se le pide
+# al modelo UNA correccion (no mas, para no gastar el cupo de tokens). Si aun
+# asi quedan cifras sin respaldo, se entrega la respuesta con este aviso.
+AVISO_CORRECCION = (
+    "Revision automatica de IVIASENSE (no la escribio el usuario): estas cifras de tu "
+    "respuesta no aparecen en los resultados de las herramientas: {cifras}. Reescribe la "
+    "respuesta usando solo cifras que vengan de las herramientas (puedes llamar otra si "
+    "hace falta), o di con honestidad que no tienes ese dato. No menciones esta revision."
+)
+NOTA_CIFRAS_NO_VERIFICADAS = (
+    "\n\n(Aviso: algunas cifras de esta respuesta no se pudieron comprobar con tus datos: "
+    "{cifras}. Tomalas con cautela.)"
+)
+
 
 class ErrorChat(Exception):
     """No se pudo responder la pregunta (proveedor caido, error inesperado)."""
@@ -206,6 +230,7 @@ def responder(
         contexto_negocio=_texto_contexto_negocio(contexto_del_negocio(id_negocio)),
         fecha_hoy=_fecha_legible(date.today()),
         rango_datos=_texto_rango_datos(rango_de_datos(id_negocio)),
+        contexto_temporal=texto_contexto_temporal(date.today()),
     )
     mensajes: list[dict[str, Any]] = [{"role": "system", "content": instrucciones}]
     # El historial se manda "limpio" (solo role+content, sin tool_calls de
@@ -216,12 +241,51 @@ def responder(
             mensajes.append({"role": mensaje["role"], "content": mensaje["content"]})
     mensajes.append({"role": "user", "content": pregunta})
 
+    # Fuentes contra las que se verifican las cifras de la respuesta: lo que
+    # escribio el usuario (su pregunta y la conversacion) y cada resultado de
+    # herramienta de esta pregunta.
+    fuentes: list[Any] = [pregunta] + [m.get("content", "") for m in historial or []]
+    correccion_pedida = False
+    # Primera respuesta con cifras sin respaldo, guardada por si la correccion
+    # no se puede pedir (por ejemplo, el proveedor rechaza la llamada extra por
+    # el limite de tokens por minuto): en ese caso se entrega con el aviso, en
+    # vez de dejar al usuario sin respuesta.
+    pendiente: tuple[str, list[str]] | None = None
+
     try:
-        for _ in range(MAXIMO_VUELTAS_HERRAMIENTAS):
-            respuesta: RespuestaIa = generar_respuesta(mensajes, herramientas=DEFINICIONES)
+        # Hasta MAXIMO_VUELTAS_HERRAMIENTAS vueltas con herramientas; despues, una
+        # vuelta mas (y otra si hace falta corregir cifras) en que el modelo debe
+        # responder con lo que ya reunio, sin pedir mas herramientas.
+        for vuelta in range(MAXIMO_VUELTAS_HERRAMIENTAS + 2):
+            permitir = vuelta < MAXIMO_VUELTAS_HERRAMIENTAS
+            try:
+                respuesta: RespuestaIa = generar_respuesta(
+                    mensajes, herramientas=DEFINICIONES, permitir_herramientas=permitir
+                )
+            except ErrorProveedorIa as e:
+                # A veces el modelo inventa el nombre de una herramienta y el
+                # proveedor rechaza la llamada ("tool_use_failed"). Es al azar:
+                # se reintenta una vez la misma vuelta antes de rendirse.
+                if "tool_use_failed" not in str(e):
+                    raise
+                respuesta = generar_respuesta(
+                    mensajes, herramientas=DEFINICIONES, permitir_herramientas=permitir
+                )
 
             if not respuesta.llamadas_herramientas:
-                return respuesta.texto or "No tengo una respuesta para eso todavia."
+                texto = respuesta.texto or "No tengo una respuesta para eso todavia."
+                faltan = cifras_no_verificadas(texto, fuentes)
+                if not faltan:
+                    return texto
+                if not correccion_pedida:
+                    correccion_pedida = True
+                    pendiente = (texto, faltan)
+                    mensajes.append({"role": "assistant", "content": texto})
+                    mensajes.append(
+                        {"role": "user", "content": AVISO_CORRECCION.format(cifras=", ".join(faltan))}
+                    )
+                    continue
+                return texto + NOTA_CIFRAS_NO_VERIFICADAS.format(cifras=", ".join(faltan))
 
             # El modelo pidio usar una o mas herramientas: quedan registradas
             # en la conversacion, se ejecutan de verdad, y su resultado se
@@ -253,6 +317,7 @@ def responder(
                     # No se rompe la conversacion: se le avisa al modelo que
                     # esa herramienta fallo, y el arma una respuesta honesta.
                     resultado = {"error": str(e)}
+                fuentes.append(resultado)
                 mensajes.append(
                     {
                         "role": "tool",
@@ -261,6 +326,12 @@ def responder(
                     }
                 )
     except ErrorProveedorIa as e:
+        if pendiente is not None:
+            texto, faltan = pendiente
+            return texto + NOTA_CIFRAS_NO_VERIFICADAS.format(cifras=", ".join(faltan))
         raise ErrorChat(f"No se pudo contactar al asistente: {e}") from e
 
+    if pendiente is not None:
+        texto, faltan = pendiente
+        return texto + NOTA_CIFRAS_NO_VERIFICADAS.format(cifras=", ".join(faltan))
     return "Tu pregunta es mas compleja de lo que puedo resolver por ahora."

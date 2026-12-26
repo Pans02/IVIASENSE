@@ -131,6 +131,7 @@ def generar_respuesta(
     modelo: str | None = None,
     forzar_json: bool = False,
     temperatura: float = 0.2,
+    permitir_herramientas: bool = True,
 ) -> RespuestaIa:
     """Manda la conversacion al modelo; devuelve texto o llamadas a herramientas.
 
@@ -155,7 +156,10 @@ def generar_respuesta(
     argumentos_opcionales: dict[str, Any] = {}
     if herramientas:
         argumentos_opcionales["tools"] = herramientas
-        argumentos_opcionales["tool_choice"] = "auto"
+        # "none" obliga al modelo a responder con texto usando lo que ya
+        # reunio (se usa en la ultima vuelta del chat, para que una pregunta
+        # muy abierta no se quede pidiendo herramientas sin responder nunca).
+        argumentos_opcionales["tool_choice"] = "auto" if permitir_herramientas else "none"
     if forzar_json:
         argumentos_opcionales["response_format"] = {"type": "json_object"}
     try:

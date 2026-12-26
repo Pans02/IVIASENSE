@@ -1,7 +1,9 @@
 // Validacion de los datos de las rutas de negocios.
 
 import { z } from "zod";
-import { SECTORES_NEGOCIO } from "@iviasense/tipos";
+// Desde "/sectores" (JavaScript plano) y no desde la raiz del paquete, que
+// es TypeScript: en Vercel la funcion no compila .ts dentro de node_modules.
+import { SECTORES_NEGOCIO } from "@iviasense/tipos/sectores";
 
 const textoCorto = z.string().trim().min(1).max(120);
 const opcional = z.string().trim().max(120).optional();

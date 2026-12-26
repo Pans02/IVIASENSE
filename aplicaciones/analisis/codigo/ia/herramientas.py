@@ -256,6 +256,15 @@ _COLUMNA_CRITERIO = {
 }
 
 
+def porcentaje_de(parte: float, total: float) -> float:
+    """Participacion de una parte en un total, redondeada a un decimal.
+
+    Se calcula aqui (y no lo hace el modelo) para que la IA nunca tenga que
+    dividir por su cuenta: el verificador de cifras exige que cada porcentaje
+    de su respuesta venga de una herramienta."""
+    return round(parte / total * 100, 1) if total > 0 else 0.0
+
+
 def _margen_unitario(margen: float, cantidad: float) -> float:
     return margen / cantidad if cantidad > 0 else 0.0
 
@@ -294,6 +303,7 @@ def _productos(
         ).mappings().all()
 
     moneda = moneda_del_negocio(id_negocio)
+    total_ingresos = _resumen(id_negocio, desde, hasta, id_importacion)["ingresos"]
     return {
         "productos": [
             {
@@ -301,6 +311,7 @@ def _productos(
                 "cantidad": float(f["cantidad"]),
                 "ingresos": float(f["ingresos"]),
                 "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
+                "porcentaje_de_ingresos": porcentaje_de(float(f["ingresos"]), total_ingresos),
                 "margen": float(f["margen"]),
                 "margen_formateado": _formatear_monto(float(f["margen"]), moneda),
                 "margen_unitario_formateado": _formatear_monto(
@@ -404,6 +415,10 @@ def _simular_precio(
         "cambio_de_precio": f"{porcentaje:+g}%",
         "supuesto": "El costo de cada unidad no cambia.",
         "unidades_vendidas_en_el_periodo": cantidad,
+        "precio_promedio_actual_formateado": _formatear_monto(ingresos / cantidad, moneda),
+        "precio_nuevo_formateado": _formatear_monto(ingresos / cantidad * (1 + factor), moneda),
+        "ganancia_por_unidad_actual_formateado": _formatear_monto(_margen_unitario(margen, cantidad), moneda),
+        "ganancia_por_unidad_nueva_formateado": _formatear_monto(margen_unitario_nuevo, moneda),
         "ingresos_actuales_formateado": _formatear_monto(ingresos, moneda),
         "ganancia_actual_formateado": _formatear_monto(margen, moneda),
         "si_vende_las_mismas_unidades": {
@@ -419,12 +434,14 @@ def _simular_precio(
         unidades_equilibrio = margen / margen_unitario_nuevo
         resultado["punto_de_equilibrio"] = {
             "unidades_minimas_para_ganar_lo_mismo": round(unidades_equilibrio, 1),
+            "unidades_que_se_pueden_perder": round(cantidad - unidades_equilibrio, 1),
             "ventas_que_se_pueden_perder_porcentaje": round((1 - unidades_equilibrio / cantidad) * 100, 1),
         }
     elif porcentaje < 0:
         unidades_equilibrio = margen / margen_unitario_nuevo
         resultado["punto_de_equilibrio"] = {
             "unidades_necesarias_para_ganar_lo_mismo": round(unidades_equilibrio, 1),
+            "unidades_extra_necesarias": round(unidades_equilibrio - cantidad, 1),
             "ventas_extra_necesarias_porcentaje": round((unidades_equilibrio / cantidad - 1) * 100, 1),
         }
     return resultado
@@ -557,12 +574,14 @@ def _dia_semana(
         ).mappings().all()
 
     moneda = moneda_del_negocio(id_negocio)
+    total_ingresos = sum(float(f["ingresos"]) for f in filas)
     return {
         "por_dia": [
             {
                 "dia": _DIAS_SEMANA[f["dia_semana"]],
                 "ingresos": float(f["ingresos"]),
                 "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
+                "porcentaje_de_ingresos": porcentaje_de(float(f["ingresos"]), total_ingresos),
             }
             for f in filas
         ]
@@ -597,12 +616,14 @@ def _ventas_sucursal(
             "nota": "Este negocio no tiene sucursales identificadas en sus archivos.",
         }
     moneda = moneda_del_negocio(id_negocio)
+    total_ingresos = sum(float(f["ingresos"]) for f in filas)
     return {
         "sucursales": [
             {
                 "nombre": f["nombre_sucursal"],
                 "ingresos": float(f["ingresos"]),
                 "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
+                "porcentaje_de_ingresos": porcentaje_de(float(f["ingresos"]), total_ingresos),
                 "numero_ventas": int(f["numero_ventas"]),
             }
             for f in filas
@@ -638,12 +659,14 @@ def _ventas_medio_pago(
             "nota": "Este negocio no tiene medios de pago identificados en sus archivos.",
         }
     moneda = moneda_del_negocio(id_negocio)
+    total_ingresos = sum(float(f["ingresos"]) for f in filas)
     return {
         "medios_pago": [
             {
                 "nombre": f["nombre_medio_pago"],
                 "ingresos": float(f["ingresos"]),
                 "ingresos_formateado": _formatear_monto(float(f["ingresos"]), moneda),
+                "porcentaje_de_ingresos": porcentaje_de(float(f["ingresos"]), total_ingresos),
                 "numero_ventas": int(f["numero_ventas"]),
             }
             for f in filas

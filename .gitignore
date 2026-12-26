@@ -47,3 +47,5 @@ coverage/
 
 # Prisma
 aplicaciones/servidor/prisma/*.db
+.vercel
+.env*

@@ -327,31 +327,10 @@ export interface Hallazgo {
 // Sector del negocio (Semana 17 del rediseno)
 // ---------------------------------------------------------------------------
 
-/**
- * Lista cerrada de sectores. Vive aca (paquete compartido, no en
- * `aplicaciones/web/codigo/utilidades/chile.ts`) porque el servidor tambien
- * la necesita para validar el campo con un `z.enum` real - un solo lugar,
- * nunca dos listas que se puedan desincronizar.
- *
- * Es una lista cerrada a proposito (a diferencia de "rubro"): este campo
- * alimenta el benchmarking entre negocios (`comparar_sector`, decision
- * 0005), que agrupa por coincidencia exacta de texto - con texto libre,
- * "Comercio" y "comercio " nunca se agrupaban. Sin opcion "Otro": un cajon
- * de sastre mezclaria negocios sin nada en comun y le quitaria sentido a la
- * comparacion.
- */
-export const SECTORES_NEGOCIO = [
-  "Comercio",
-  "Alimentacion y gastronomia",
-  "Servicios profesionales",
-  "Salud y bienestar",
-  "Educacion",
-  "Tecnologia",
-  "Construccion y ferreteria",
-  "Manufactura e industria",
-  "Turismo y hoteleria",
-  "Transporte y logistica",
-  "Agricultura y agroindustria",
-] as const;
-
-export type SectorNegocio = (typeof SECTORES_NEGOCIO)[number];
+// Lista cerrada de sectores. Vive en el paquete compartido (no en la web)
+// porque el servidor tambien la necesita para validar el campo con un
+// `z.enum` real. Esta en sectores.js (JavaScript plano) y no aca: ver la
+// explicacion en ese archivo. El servidor la importa desde
+// "@iviasense/tipos/sectores"; la web puede usar cualquiera de las dos rutas.
+export { SECTORES_NEGOCIO } from "./sectores.js";
+export type { SectorNegocio } from "./sectores.js";

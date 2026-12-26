@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from typing import Any
 
 from sqlalchemy import text
@@ -35,7 +36,9 @@ from codigo.ia.herramientas import (
     moneda_del_negocio,
     rango_de_datos,
 )
+from codigo.ia.contexto_temporal import contexto_temporal
 from codigo.ia.proveedor_ia import ErrorProveedorIa, generar_respuesta
+from codigo.ia.verificacion import cifras_no_verificadas
 
 # Minimo de hallazgos que se le pide al modelo (antes: 2-4). Si los datos de
 # verdad no alcanzan para tantas ideas honestas, el prompt le permite
@@ -102,6 +105,17 @@ Reglas, sin excepcion:
   la ultima fecha no es fin de mes, ese ultimo mes esta INCOMPLETO: nunca lo
   compares con meses completos ni digas que las ventas "bajaron" por eso
   (ej. datos hasta el 5 de marzo: marzo tiene solo 5 dias, no es una caida).
+- El JSON trae "contexto_temporal": la estacion del ano en Chile y las
+  fechas importantes de las proximas semanas (feriados, Dia de la Madre,
+  Fiestas Patrias, Navidad, vacaciones). Si alguna calza con el negocio, usala
+  para una idea oportuna (ej. "antes de Fiestas Patrias, ofrece empanadas en
+  paquete"), junto con la region y comuna del negocio. Son fechas futuras:
+  nunca las uses para explicar ventas pasadas, y nunca inventes cifras ni
+  pronosticos a partir de ese contexto.
+- Los porcentajes ya vienen calculados en "porcentaje_de_ingresos": usa esos
+  valores tal cual y nunca calcules un porcentaje o una division por tu
+  cuenta. Cada cifra de tus hallazgos se revisa automaticamente contra los
+  indicadores, y un hallazgo con una cifra que no este ahi se descarta.
 - Nunca uses Markdown (nada de asteriscos ni encabezados).
 - Responde SOLO con JSON valido, con esta forma exacta:
   {{"hallazgos": [{{"titulo": "...", "texto": "..."}}, ...]}}
@@ -180,6 +194,7 @@ def _reunir_datos(id_negocio: str) -> dict[str, Any]:
         ),
         "ventas_por_dia_de_semana": _dia_semana(id_negocio),
         "comparacion_con_el_rubro": _comparar_sector(id_negocio),
+        "contexto_temporal": contexto_temporal(date.today()),
     }
 
 
@@ -211,6 +226,13 @@ def generar_hallazgos(id_negocio: str) -> list[dict[str, str]]:
             }
             for h in analizado.get("hallazgos", [])
             if h.get("titulo") and h.get("texto")
+        ]
+        # Verificador de cifras: un hallazgo con un numero que no aparece en
+        # los indicadores entregados (por ejemplo, un porcentaje que el modelo
+        # calculo por su cuenta) se descarta en vez de mostrarse.
+        hallazgos = [
+            h for h in hallazgos
+            if not cifras_no_verificadas(h["titulo"] + " " + h["texto"], [datos])
         ][:MAXIMO_HALLAZGOS]
 
         _guardar_hallazgos(id_negocio, hallazgos)
