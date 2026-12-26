@@ -33,14 +33,39 @@ export function manejadorErrores(
   }
 
   if (error instanceof ZodError) {
+    // Si la falla es una regla propia (por ejemplo, "La contraseña debe tener
+    // una mayuscula"), ese texto ya esta escrito para la persona: se muestra
+    // tal cual. Los mensajes por defecto de Zod quedan como "Datos invalidos".
+    const propia = error.issues.find((i) => i.code === "custom");
     const cuerpo: ErrorApi = {
       error: {
         codigo: "datos_invalidos",
-        mensaje: "Datos invalidos",
+        mensaje: propia?.message ?? "Datos invalidos",
         detalles: error.flatten(),
       },
     };
     res.status(422).json(cuerpo);
+    return;
+  }
+
+  // Errores al leer el cuerpo JSON (express.json): cuerpo demasiado grande o
+  // mal formado. Son errores de quien envia la peticion, no del servidor.
+  const tipo =
+    error && typeof error === "object" && "type" in error
+      ? (error as { type: unknown }).type
+      : undefined;
+  if (tipo === "entity.too.large") {
+    const cuerpo: ErrorApi = {
+      error: { codigo: "peticion_muy_grande", mensaje: "La peticion es demasiado grande" },
+    };
+    res.status(413).json(cuerpo);
+    return;
+  }
+  if (tipo === "entity.parse.failed" || tipo === "encoding.unsupported") {
+    const cuerpo: ErrorApi = {
+      error: { codigo: "datos_invalidos", mensaje: "El cuerpo de la peticion no es JSON valido" },
+    };
+    res.status(400).json(cuerpo);
     return;
   }
 

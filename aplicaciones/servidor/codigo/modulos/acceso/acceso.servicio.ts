@@ -26,6 +26,7 @@ import {
 import {
   cuentaBloqueada,
   limpiarFallos,
+  mensajeBloqueo,
   registrarIntento,
   sumarFallo,
 } from "./intentos.js";
@@ -137,9 +138,7 @@ export async function iniciarSesion(
 
   if (cuentaBloqueada(usuario.bloqueadoHasta)) {
     await registrarIntento(datos.correo, false, ctx.ip);
-    throw new ErrorDemasiadosIntentos(
-      "Cuenta bloqueada temporalmente por varios intentos fallidos",
-    );
+    throw new ErrorDemasiadosIntentos(mensajeBloqueo());
   }
 
   if (usuario.estado !== "activo") {
@@ -148,8 +147,9 @@ export async function iniciarSesion(
 
   const claveOk = await contrasenaCoincide(usuario.claveHash, datos.clave);
   if (!claveOk) {
-    await sumarFallo(usuario.id);
+    const { bloqueada } = await sumarFallo(usuario.id);
     await registrarIntento(datos.correo, false, ctx.ip);
+    if (bloqueada) throw new ErrorDemasiadosIntentos(mensajeBloqueo());
     throw credencialesInvalidas;
   }
 
@@ -159,7 +159,11 @@ export async function iniciarSesion(
       throw new ErrorRequiere2FA();
     }
     if (!verificarCodigo(usuario.mfaSecreto, datos.codigo2fa)) {
+      // Un codigo incorrecto cuenta como intento fallido: sin esto se podria
+      // probar codigos de 6 digitos sin limite de cuenta.
+      const { bloqueada } = await sumarFallo(usuario.id);
       await registrarIntento(datos.correo, false, ctx.ip);
+      if (bloqueada) throw new ErrorDemasiadosIntentos(mensajeBloqueo());
       throw new ErrorNoAutenticado("Codigo de verificacion incorrecto");
     }
   }
@@ -291,12 +295,35 @@ export async function cambiarClave(
   const usuario = await prisma.usuario.findUnique({ where: { id: idUsuario } });
   if (!usuario) throw new ErrorNoEncontrado("Cuenta no encontrada");
 
+  if (cuentaBloqueada(usuario.bloqueadoHasta)) {
+    throw new ErrorDemasiadosIntentos(mensajeBloqueo());
+  }
+
+  // La contraseña actual incorrecta tambien cuenta como intento fallido: si
+  // alguien usa una sesion robada, no puede probar contraseñas sin limite.
+  // Al llegar al limite se cierran TODAS las sesiones (tambien la suya).
   const ok = await contrasenaCoincide(usuario.claveHash, claveActual);
-  if (!ok) throw new ErrorNoAutenticado("La contrasena actual no es correcta");
+  if (!ok) {
+    const { restantes, bloqueada } = await sumarFallo(idUsuario);
+    if (bloqueada) {
+      await prisma.sesion.updateMany({
+        where: { idUsuario, revocada: false },
+        data: { revocada: true },
+      });
+      throw new ErrorDemasiadosIntentos(mensajeBloqueo());
+    }
+    throw new ErrorNoAutenticado(
+      `La contraseña actual no es correcta. Te quedan ${restantes} intento${restantes === 1 ? "" : "s"}.`,
+    );
+  }
 
   await prisma.usuario.update({
     where: { id: idUsuario },
-    data: { claveHash: await cifrarContrasena(claveNueva) },
+    data: {
+      claveHash: await cifrarContrasena(claveNueva),
+      intentosFallidos: 0,
+      bloqueadoHasta: null,
+    },
   });
 
   // Cierra el resto de sesiones abiertas (mantiene la actual si se indica).
@@ -365,7 +392,11 @@ export async function desactivar2FA(
     select: { mfaSecreto: true, mfaActivo: true },
   });
   if (!usuario?.mfaActivo || !usuario.mfaSecreto) return;
+  // Desactivar el segundo factor es sensible (una sesion robada lo intentaria):
+  // un codigo incorrecto suma al mismo contador de intentos fallidos.
   if (!verificarCodigo(usuario.mfaSecreto, codigo)) {
+    const { bloqueada } = await sumarFallo(idUsuario);
+    if (bloqueada) throw new ErrorDemasiadosIntentos(mensajeBloqueo());
     throw new ErrorNoAutenticado("El codigo no es correcto");
   }
   await prisma.usuario.update({

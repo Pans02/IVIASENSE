@@ -19,6 +19,8 @@ import { useT } from "../../i18n/contexto";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { useNotificaciones } from "../../componentes/Notificaciones";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
+import { RequisitosClave } from "../../componentes/RequisitosClave";
+import { reglasQueFaltan } from "@iviasense/tipos/clave";
 
 function Bloque({
   icono: Icono,
@@ -123,8 +125,12 @@ export function Cuenta() {
   async function cambiarClave(e: React.FormEvent) {
     e.preventDefault();
     setEClave(null);
-    if (nueva.length < 8) {
+    if (reglasQueFaltan(nueva).length > 0) {
       setEClave(t.cuenta.claveNuevaCorta);
+      return;
+    }
+    if (nueva === actual) {
+      setEClave(t.cuenta.claveIgualActual);
       return;
     }
     setCargClave(true);
@@ -340,6 +346,7 @@ export function Cuenta() {
             value={nueva}
             onChange={(e) => setNueva(e.target.value)}
           />
+          <RequisitosClave clave={nueva} />
           <Aviso texto={eClave} />
           <div>
             <Boton type="submit" cargando={cargClave}>

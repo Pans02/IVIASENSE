@@ -10,6 +10,10 @@
     "./sectores": {
       "types": "./sectores.d.ts",
       "default": "./sectores.js"
+    },
+    "./clave": {
+      "types": "./clave.d.ts",
+      "default": "./clave.js"
     }
   }
 }

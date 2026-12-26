@@ -22,6 +22,7 @@
 import { Router } from "express";
 import { autenticado } from "../../comun/middlewares/autenticado.js";
 import { negocioPropio } from "../../comun/middlewares/negocio-propio.js";
+import { limitePorIp } from "../../comun/middlewares/limite-peticiones.js";
 import { esquemaPreguntaChat } from "./ia.esquemas.js";
 import {
   consultarCupo,
@@ -133,8 +134,13 @@ rutasIa.delete(
   },
 );
 
+// Ademas del cupo diario (8 preguntas por persona), un tope de 10 mensajes
+// por minuto: frena a quien mande pedidos en rafaga.
+const limiteChat = limitePorIp({ maximo: 10, ventanaSegundos: 60 });
+
 rutasIa.post(
   "/negocios/:idNegocio/ia/chat",
+  limiteChat,
   autenticado,
   negocioPropio,
   async (req, res, next) => {

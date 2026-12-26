@@ -6,6 +6,8 @@ import { useT } from "../../i18n/contexto";
 import { SelectorIdioma } from "../../componentes/SelectorIdioma";
 import { Aviso, Boton, Campo } from "../../componentes/Formulario";
 import { ErrorPeticion } from "../../utilidades/cliente-api";
+import { RequisitosClave } from "../../componentes/RequisitosClave";
+import { reglasQueFaltan } from "@iviasense/tipos/clave";
 
 export function Registro() {
   const { registrarse } = useSesion();
@@ -23,7 +25,7 @@ export function Registro() {
     e.preventDefault();
     setError(null);
 
-    if (clave.length < 8) {
+    if (reglasQueFaltan(clave).length > 0) {
       setError(t.acceso.claveCorta);
       return;
     }
@@ -97,6 +99,7 @@ export function Registro() {
             value={clave}
             onChange={(e) => setClave(e.target.value)}
           />
+          <RequisitosClave clave={clave} />
           <label className="flex items-start gap-2.5 text-[0.82rem] text-[var(--texto-tenue)]">
             <input
               type="checkbox"
