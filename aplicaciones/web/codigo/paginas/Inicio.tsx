@@ -287,13 +287,18 @@ function CarruselHallazgos() {
               aria-label={t.inicio.irAlHallazgo(i + 1)}
               aria-current={i === indice}
               onClick={() => ir(i)}
-              className="rounded-full transition-all"
-              style={{
-                width: i === indice ? "1.4rem" : "0.5rem",
-                height: "0.5rem",
-                background: i === indice ? "var(--acento)" : "var(--borde-fuerte)",
-              }}
-            />
+              className="-m-1 p-2.5"
+            >
+              {/* el punto es chico, pero el área para tocarlo no */}
+              <span
+                className="block rounded-full transition-all"
+                style={{
+                  width: i === indice ? "1.4rem" : "0.5rem",
+                  height: "0.5rem",
+                  background: i === indice ? "var(--acento)" : "var(--borde-fuerte)",
+                }}
+              />
+            </button>
           ))}
         </div>
         <button
@@ -322,12 +327,12 @@ export function Inicio() {
       <div className="malla" aria-hidden="true" />
 
       {/* barra publica */}
-      <header className="relative z-10 mx-auto flex h-16 max-w-[1120px] items-center px-6">
-        <span className="marca">
+      <header className="relative z-10 mx-auto flex h-16 max-w-[1120px] items-center gap-2 px-4 sm:px-6">
+        <span className="marca shrink-0">
           <span className="marca-glifo" aria-hidden="true" />
-          IVIASENSE
+          <span className="hidden sm:inline">IVIASENSE</span>
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <SelectorIdioma />
           {usuario ? (
             <Link to="/negocios" className="boton boton-primario">
@@ -335,10 +340,10 @@ export function Inicio() {
             </Link>
           ) : (
             <>
-              <Link to="/acceso" className="boton boton-fantasma">
+              <Link to="/acceso" className="boton boton-fantasma whitespace-nowrap max-sm:px-2.5">
                 {t.inicio.iniciarSesion}
               </Link>
-              <Link to="/acceso/registro" className="boton boton-primario">
+              <Link to="/acceso/registro" className="boton boton-primario whitespace-nowrap max-sm:px-3">
                 {t.inicio.crearCuenta}
               </Link>
             </>

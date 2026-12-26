@@ -986,7 +986,7 @@ export function Panel() {
                   <button
                     type="button"
                     onClick={() => setVistaTendencia("mes")}
-                    className={`rounded px-2 py-0.5 transition-colors ${
+                    className={`rounded px-2.5 py-1.5 transition-colors sm:px-2 sm:py-0.5 ${
                       vistaTendencia === "mes"
                         ? "bg-[var(--superficie)] font-semibold shadow-sm"
                         : "text-[var(--texto-tenue)]"
@@ -997,7 +997,7 @@ export function Panel() {
                   <button
                     type="button"
                     onClick={() => setVistaTendencia("semana")}
-                    className={`rounded px-2 py-0.5 transition-colors ${
+                    className={`rounded px-2.5 py-1.5 transition-colors sm:px-2 sm:py-0.5 ${
                       vistaTendencia === "semana"
                         ? "bg-[var(--superficie)] font-semibold shadow-sm"
                         : "text-[var(--texto-tenue)]"

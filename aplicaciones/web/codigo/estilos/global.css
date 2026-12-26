@@ -555,6 +555,11 @@
     color: var(--nav-tenue);
     transition: color 0.14s ease, background-color 0.14s ease;
   }
+  @media (max-width: 639px) {
+    .nav-enlace {
+      padding: 0 0.6rem;
+    }
+  }
   .nav-enlace:hover {
     color: var(--nav-texto);
     background: var(--nav-fondo-2);

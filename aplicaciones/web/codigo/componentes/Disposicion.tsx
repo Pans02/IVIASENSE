@@ -56,53 +56,60 @@ export function Disposicion() {
     { to: "/glosario", icono: BookOpen, texto: t.nav.glosario },
   ];
 
+  // Selector del negocio activo: en la barra desde tablet, y en una franja
+  // propia bajo la barra en celular, para que no tape los botones.
+  const selectorNegocio = (clase: string) =>
+    negocioActivo && (
+      <span
+        className={`flex min-w-0 items-center gap-1.5 rounded-lg px-1 text-[0.78rem] ${clase}`}
+        style={{ color: "var(--nav-tenue)" }}
+      >
+        <Store className="size-3.5 shrink-0" strokeWidth={1.75} />
+        {negocios.length > 1 ? (
+          <select
+            aria-label={t.nav.cambiarNegocio}
+            value={negocioActivo.id}
+            onChange={(e) => cambiarNegocio(e.target.value)}
+            className="select-oscuro w-full min-w-0 sm:w-auto sm:max-w-[11rem]"
+          >
+            {negocios.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.nombre}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span
+            className="truncate font-medium"
+            style={{ color: "var(--nav-texto)" }}
+          >
+            {negocioActivo.nombre}
+          </span>
+        )}
+      </span>
+    );
+
   return (
     <div className="min-h-screen">
       <header className="barra-nav sticky top-0 z-30">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-4 px-6 2xl:px-10">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:gap-4 sm:px-6 2xl:px-10">
           <Link
             to={negocioActivo ? "/panel" : "/negocios"}
             className="marca text-[var(--nav-texto)]"
           >
             <span className="marca-glifo" aria-hidden="true" />
-            IVIASENSE
+            <span className="hidden md:inline">IVIASENSE</span>
           </Link>
 
-          {negocioActivo && (
-            <span
-              className="flex items-center gap-1.5 rounded-lg px-1 text-[0.78rem]"
-              style={{ color: "var(--nav-tenue)" }}
-            >
-              <Store className="size-3.5" strokeWidth={1.75} />
-              {negocios.length > 1 ? (
-                <select
-                  aria-label={t.nav.cambiarNegocio}
-                  value={negocioActivo.id}
-                  onChange={(e) => cambiarNegocio(e.target.value)}
-                  className="select-oscuro max-w-[11rem]"
-                >
-                  {negocios.map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.nombre}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span
-                  className="font-medium"
-                  style={{ color: "var(--nav-texto)" }}
-                >
-                  {negocioActivo.nombre}
-                </span>
-              )}
-            </span>
-          )}
+          {selectorNegocio("hidden sm:flex")}
 
-          <nav className="ml-auto flex items-center gap-1">
+          <nav className="ml-auto flex items-center gap-0.5 sm:gap-1">
             {ENLACES.map((e) => (
               <NavLink
                 key={e.to}
                 to={e.to}
+                title={e.texto}
+                aria-label={e.texto}
                 className={({ isActive }) =>
                   `nav-enlace ${isActive ? "activo" : ""}`
                 }
@@ -123,7 +130,7 @@ export function Disposicion() {
                     )}
                     <span className="relative z-10 inline-flex items-center gap-1.5">
                       <e.icono className="size-4" strokeWidth={1.75} />
-                      <span className="hidden sm:inline">{e.texto}</span>
+                      <span className="hidden lg:inline">{e.texto}</span>
                     </span>
                   </>
                 )}
@@ -137,7 +144,8 @@ export function Disposicion() {
             <button
               type="button"
               onClick={() => setMenu((v) => !v)}
-              className="avatar"
+              className="avatar shrink-0"
+              aria-label={t.nav.miCuenta}
               aria-haspopup="menu"
               aria-expanded={menu}
               title={usuario?.nombre}
@@ -193,6 +201,11 @@ export function Disposicion() {
             </AnimatePresence>
           </div>
         </div>
+        {negocioActivo && (
+          <div className="border-t border-[var(--nav-borde)] px-3 py-1.5 sm:hidden">
+            {selectorNegocio("flex")}
+          </div>
+        )}
       </header>
 
       <motion.main
@@ -200,7 +213,7 @@ export function Disposicion() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: "easeOut" }}
-        className="mx-auto max-w-[1600px] px-6 py-9 2xl:px-10"
+        className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-9 2xl:px-10"
       >
         <Outlet />
       </motion.main>

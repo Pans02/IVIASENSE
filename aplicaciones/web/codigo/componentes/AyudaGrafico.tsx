@@ -26,7 +26,7 @@ export function AyudaGrafico({ titulo, texto }: { titulo: string; texto: string 
         onClick={() => setAbierto((v) => !v)}
         aria-label={titulo}
         aria-expanded={abierto}
-        className="text-[var(--texto-debil)] transition-colors hover:text-[var(--acento-fuerte)]"
+        className="-m-2 p-2 text-[var(--texto-debil)] transition-colors hover:text-[var(--acento-fuerte)]"
       >
         <Info className="size-3.5" strokeWidth={1.75} />
       </button>
