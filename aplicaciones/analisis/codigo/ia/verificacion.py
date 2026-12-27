@@ -20,7 +20,25 @@ from typing import Any, Iterable
 
 # Un token numerico: signo peso opcional, digitos con separadores y signo %
 # opcional. Ej.: "$1.234.567", "15,2 %", "4590", "50.5%".
-_TOKEN = re.compile(r"(\$\s?)?(\d[\d.,]*\d|\d)(\s?%)?")
+_TOKEN = re.compile(
+    r"(\$\s?)?(\d[\d.,]*\d|\d)(\s?%)?"
+    r"(\s+(?:mil\s+millones|millones|mill[oó]n|mil|lucas?)\b)?",
+    re.IGNORECASE,
+)
+
+# Palabras que multiplican la cifra: "$40 mil", "500 lucas" (miles de pesos
+# en Chile), "2 millones". Una cifra escrita asi es una aproximacion, por eso
+# se compara con mas holgura (ver _HOLGURA_APROXIMADA).
+_MULTIPLICADORES = {
+    "mil millones": 1e9,
+    "millones": 1e6,
+    "millon": 1e6,
+    "millón": 1e6,
+    "mil": 1e3,
+    "luca": 1e3,
+    "lucas": 1e3,
+}
+_HOLGURA_APROXIMADA = 0.10
 
 # Numeros sin unidad hasta este valor no se revisan: suelen ser dias del mes,
 # conteos ("3 productos", "las 10 preguntas") o partes de una fecha.
@@ -54,7 +72,14 @@ def extraer_cifras(texto: str) -> list[tuple[str, float, str]]:
         valor = _a_numero(m.group(2))
         if valor is None:
             continue
-        tipo = "monto" if m.group(1) else "porcentaje" if m.group(3) else "numero"
+        palabra = (m.group(4) or "").strip().lower()
+        if palabra:
+            valor *= _MULTIPLICADORES[re.sub(r"\s+", " ", palabra)]
+        tipo = (
+            "monto"
+            if m.group(1) or palabra.startswith("luca")
+            else "porcentaje" if m.group(3) else "numero"
+        )
         if tipo == "numero":
             if valor <= _MAXIMO_SIN_UNIDAD_IGNORADO:
                 continue
@@ -88,9 +113,9 @@ def valores_de(objeto: Any) -> set[float]:
     return valores
 
 
-def _calza(valor: float, permitidos: Iterable[float]) -> bool:
+def _calza(valor: float, permitidos: Iterable[float], relativa: float = 0.005) -> bool:
     for p in permitidos:
-        tolerancia = max(0.6, abs(p) * 0.005)
+        tolerancia = max(0.6, abs(p) * relativa)
         # El valor tal cual, o expresado como porcentaje (0,152 -> 15,2 %).
         if abs(valor - p) <= tolerancia or abs(valor - p * 100) <= max(0.6, abs(p * 100) * 0.005):
             return True
@@ -110,6 +135,8 @@ def cifras_no_verificadas(texto: str, fuentes: Iterable[Any]) -> list[str]:
         permitidos |= valores_de(fuente)
     faltan: list[str] = []
     for original, valor, _ in extraer_cifras(texto):
-        if not _calza(valor, permitidos) and original not in faltan:
+        aproximada = re.search(r"mil|mill|luca", original, re.IGNORECASE)
+        relativa = _HOLGURA_APROXIMADA if aproximada else 0.005
+        if not _calza(valor, permitidos, relativa) and original not in faltan:
             faltan.append(original)
     return faltan

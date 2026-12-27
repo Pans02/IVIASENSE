@@ -142,6 +142,21 @@ export function Asistente() {
   const [cargandoLista, setCargandoLista] = useState(true);
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // Segundos que lleva esperando la respuesta: el aviso cambia con el tiempo,
+  // porque una pregunta con varias partes pide varias herramientas y tarda mas.
+  const [esperaSeg, setEsperaSeg] = useState(0);
+  useEffect(() => {
+    if (!enviando) {
+      setEsperaSeg(0);
+      return;
+    }
+    const inicio = Date.now();
+    const id = window.setInterval(
+      () => setEsperaSeg(Math.floor((Date.now() - inicio) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(id);
+  }, [enviando]);
   const [texto, setTexto] = useState("");
   // Mismo tope que el servidor (ia.esquemas.ts): se avisa antes de enviar.
   const largoPregunta = texto.trim().length;
@@ -493,7 +508,11 @@ export function Asistente() {
                     ))}
                     {enviando && (
                       <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-[var(--chat-fondo-2)] px-3.5 py-2.5 text-[0.85rem] italic text-[var(--chat-tenue)]">
-                        {t.asistente.pensando}
+                        {esperaSeg >= 25
+                          ? t.asistente.esperaLarga
+                          : esperaSeg >= 8
+                            ? t.asistente.esperaMedia
+                            : t.asistente.pensando}
                       </div>
                     )}
                   </>
@@ -542,6 +561,11 @@ export function Asistente() {
                     <Send className="size-4 text-[var(--chat-tenue)]" strokeWidth={1.75} />
                   </button>
                 </form>
+                {largoPregunta > 200 && !preguntaExcede && (
+                  <p className="mt-1.5 text-xs text-[var(--chat-tenue)]">
+                    {t.asistente.avisoPreguntaLarga}
+                  </p>
+                )}
                 {largoPregunta > MAXIMO_PREGUNTA - 100 && (
                   <p
                     aria-live="polite"

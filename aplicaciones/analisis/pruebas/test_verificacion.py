@@ -178,3 +178,20 @@ def test_chat_reintenta_si_el_modelo_inventa_una_herramienta(monkeypatch):
     monkeypatch.setattr(chat, "generar_respuesta", generar)
     assert chat.responder("negocio-1", "¿Cómo voy?") == "No tengo ventas cargadas todavia."
     assert len(intentos) == 2
+
+
+def test_entiende_mil_lucas_y_millones():
+    cifras = extraer_cifras("Supera $40 mil, tengo 500 lucas y vendió 2 millones.")
+    assert [(v, t) for _, v, t in cifras] == [(40000.0, "monto"), (500000.0, "monto"), (2000000.0, "numero")]
+
+
+def test_presupuesto_del_usuario_en_otra_forma_se_acepta():
+    # El usuario escribe "500 lucas" o "500 mil" y el modelo responde "$500.000".
+    assert cifras_no_verificadas("Con su presupuesto de $500.000...", ["tengo 500 lucas pa invertir"]) == []
+    assert cifras_no_verificadas("Con su presupuesto de $500.000...", ["tengo 500 mil de presupuesto"]) == []
+
+
+def test_cifra_redondeada_con_mil_se_acepta_pero_no_una_inventada():
+    datos = [{"ganancia_extra": 43500}]
+    assert cifras_no_verificadas("La ganancia adicional supera $40 mil.", datos) == []
+    assert cifras_no_verificadas("La ganancia adicional sería de $90 mil.", datos) == ["$90 mil"]
