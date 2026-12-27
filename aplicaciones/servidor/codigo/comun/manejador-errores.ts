@@ -77,13 +77,17 @@ export function manejadorErrores(
     typeof (error as { code: unknown }).code === "string" &&
     (error as { code: string }).code.startsWith("LIMIT_")
   ) {
+    const demasiadoGrande =
+      (error as { code: string }).code === "LIMIT_FILE_SIZE";
     const cuerpo: ErrorApi = {
       error: {
         codigo: "archivo_invalido",
-        mensaje: "El archivo es demasiado grande o no se pudo procesar",
+        mensaje: demasiadoGrande
+          ? "El archivo supera el tamaño máximo permitido (4 MB)."
+          : "Envía un solo archivo de hoja de cálculo por vez.",
       },
     };
-    res.status(413).json(cuerpo);
+    res.status(demasiadoGrande ? 413 : 400).json(cuerpo);
     return;
   }
 

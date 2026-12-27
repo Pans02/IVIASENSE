@@ -48,7 +48,7 @@ const esquema = z.object({
 
   // Carpeta local donde se guardan los archivos subidos y tamano maximo (MB).
   CARPETA_ALMACENAMIENTO: z.string().default("./almacenamiento"),
-  MAX_ARCHIVO_MB: z.coerce.number().int().positive().default(10),
+  MAX_ARCHIVO_MB: z.coerce.number().int().positive().default(4),
 
   // Almacenamiento en la nube (Supabase Storage), para el despliegue en
   // Vercel, donde no hay un disco compartido entre el servidor y el

@@ -83,6 +83,46 @@ function leerExcel(buffer: Buffer): Tabla {
   return { columnas: cabecera, filas, totalFilas: filas.length };
 }
 
+// Firmas binarias (los primeros bytes) de cada formato aceptado.
+const FIRMA_ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04]); // .xlsx es un ZIP
+const FIRMA_OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]); // .xls
+
+/**
+ * Comprueba que el CONTENIDO corresponda a la extension, para que un video,
+ * PDF, Word, etc. renombrado a .csv/.xlsx/.xls no se acepte:
+ *  - .xlsx: ZIP que contiene un libro de Excel (xl/workbook...). Un .docx o
+ *    .pptx tambien es ZIP, pero no tiene esa entrada.
+ *  - .xls: documento OLE de Office que contiene la hoja (Workbook o Book).
+ *  - .csv: texto plano, sin bytes nulos (los binarios casi siempre los tienen).
+ */
+export function contenidoCoincide(buffer: Buffer, extension: string): boolean {
+  const ext = extension.toLowerCase();
+  if (ext === ".xlsx") {
+    return (
+      buffer.subarray(0, 4).equals(FIRMA_ZIP) &&
+      buffer.includes("xl/workbook", 0, "latin1")
+    );
+  }
+  if (ext === ".xls") {
+    if (!buffer.subarray(0, 8).equals(FIRMA_OLE)) return false;
+    // Los nombres de los flujos OLE se guardan en UTF-16.
+    return (
+      buffer.includes(Buffer.from("Workbook", "utf16le")) ||
+      buffer.includes(Buffer.from("Book", "utf16le"))
+    );
+  }
+  if (ext === ".csv") {
+    if (buffer.length === 0) return false;
+    const muestra = buffer.subarray(0, 64 * 1024);
+    if (muestra.includes(0)) return false;
+    if (muestra.subarray(0, 4).equals(FIRMA_ZIP)) return false;
+    if (muestra.subarray(0, 8).equals(FIRMA_OLE)) return false;
+    if (muestra.subarray(0, 5).toString("latin1") === "%PDF-") return false;
+    return true;
+  }
+  return false;
+}
+
 export function leerTabla(buffer: Buffer, extension = ".csv"): Tabla {
   return extension.toLowerCase() === ".csv"
     ? leerCsv(buffer.toString("utf8"))

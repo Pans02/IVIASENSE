@@ -8,6 +8,7 @@
 // Pasan por "autenticado" y "negocioPropio": solo el dueño del negocio.
 
 import { Router } from "express";
+import { extname } from "node:path";
 import multer from "multer";
 import { config } from "../../configuracion/entorno.js";
 import { ipDe, registrarAuditoria, registrarHistorial } from "../../comun/auditoria.js";
@@ -21,10 +22,32 @@ import {
   obtenerImportacion,
   procesarImportacion,
 } from "./importaciones.servicio.js";
+import { EXTENSIONES } from "./lectura.js";
+
+// En Vercel el cuerpo de una peticion no puede superar ~4,5 MB: se limita a
+// 4 MB (en todo entorno, para que el comportamiento sea el mismo) y asi se
+// responde con un mensaje claro en vez del error de la plataforma.
+const LIMITE_VERCEL_BYTES = 4 * 1024 * 1024;
+const maximoBytes = Math.min(config.maxArchivoBytes, LIMITE_VERCEL_BYTES);
 
 const subida = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: config.maxArchivoBytes, files: 1 },
+  // Un solo archivo, sin campos extra: nada de lotes ni cuerpos inflados.
+  limits: { fileSize: maximoBytes, files: 1, fields: 5, parts: 6 },
+  // Rechazo inmediato por extension: un video o documento no llega a
+  // guardarse en memoria. El contenido real se revisa luego en el servicio.
+  fileFilter: (_req, archivo, cb) => {
+    const ext = extname(archivo.originalname).toLowerCase();
+    if (EXTENSIONES.includes(ext as (typeof EXTENSIONES)[number])) {
+      cb(null, true);
+    } else {
+      cb(
+        new ErrorDatosInvalidos(
+          "Formato no admitido. Solo se aceptan hojas de cálculo .csv, .xlsx o .xls.",
+        ),
+      );
+    }
+  },
 });
 
 export const rutasImportaciones = Router();

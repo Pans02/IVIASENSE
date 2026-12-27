@@ -17,7 +17,7 @@ import {
   hashDe,
   leerArchivo,
 } from "./almacenamiento.js";
-import { EXTENSIONES, leerTabla, tipoDe } from "./lectura.js";
+import { contenidoCoincide, EXTENSIONES, leerTabla, tipoDe } from "./lectura.js";
 
 const FILAS_EN_BRUTO = 200; // cuantas filas se guardan como muestra
 const FILAS_VISTA_PREVIA = 50;
@@ -109,6 +109,12 @@ export async function crearImportacion(
   if (!EXTENSIONES.includes(extension as (typeof EXTENSIONES)[number])) {
     throw new ErrorDatosInvalidos(
       "Formato no admitido. Sube un archivo .csv, .xlsx o .xls.",
+    );
+  }
+  if (!contenidoCoincide(archivo.buffer, extension)) {
+    throw new ErrorDatosInvalidos(
+      "El contenido del archivo no es una hoja de cálculo válida. Sube un " +
+        "archivo .csv, .xlsx o .xls exportado desde Excel u otra planilla.",
     );
   }
 

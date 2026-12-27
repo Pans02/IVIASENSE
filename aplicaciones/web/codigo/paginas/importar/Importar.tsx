@@ -10,6 +10,14 @@ import { Aviso } from "../../componentes/Formulario";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
 
 const EXTS = [".csv", ".xlsx", ".xls"];
+// Tipos MIME de hojas de calculo: el selector del sistema muestra solo estos.
+const TIPOS = [
+  "text/csv",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+];
+/** Tope de tamano (igual al del servidor: limite de Vercel). */
+const MAXIMO_BYTES = 4 * 1024 * 1024;
 
 function valido(nombre: string): boolean {
   return EXTS.some((e) => nombre.toLowerCase().endsWith(e));
@@ -31,6 +39,14 @@ export function Importar() {
     setError(null);
     if (!valido(archivo.name)) {
       setError(t.importar.soloFormatos);
+      return;
+    }
+    if (archivo.size > MAXIMO_BYTES) {
+      setError(t.importar.archivoGrande);
+      return;
+    }
+    if (archivo.size === 0) {
+      setError(t.importar.archivoVacio);
       return;
     }
     setSubiendo(true);
@@ -82,7 +98,7 @@ export function Importar() {
         <input
           ref={inputRef}
           type="file"
-          accept={EXTS.join(",")}
+          accept={[...EXTS, ...TIPOS].join(",")}
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
