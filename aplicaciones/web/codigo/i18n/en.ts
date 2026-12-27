@@ -512,6 +512,8 @@ export const en: Traducciones = {
     conversacionVacia: "You haven't asked anything yet. Try one of these:",
     pensando: "Thinking...",
     errorChat: "Couldn't get a response. Try again.",
+    preguntaLarga: (n: number) => `Your question has ${n} characters and the maximum is 500. Shorten it a bit or split it into two questions.`,
+    contadorPregunta: (n: number, max: number) => `${n} / ${max} characters`,
     nuevaConversacion: "New conversation",
     conversacionSinTitulo: "New conversation",
     eliminarConversacion: "Delete this conversation",

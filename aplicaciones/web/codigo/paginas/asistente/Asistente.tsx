@@ -28,6 +28,9 @@ import type {
 import { useSesion } from "../../contexto/SesionContexto";
 import { useT } from "../../i18n/contexto";
 import { ErrorPeticion, pedir } from "../../utilidades/cliente-api";
+
+/** Largo maximo de una pregunta al chat (igual que en el servidor). */
+const MAXIMO_PREGUNTA = 500;
 import { useNotificaciones } from "../../componentes/Notificaciones";
 
 // Un color estable por negocio (no aleatorio: el mismo negocio siempre pinta
@@ -140,6 +143,9 @@ export function Asistente() {
   const [cargandoHistorial, setCargandoHistorial] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [texto, setTexto] = useState("");
+  // Mismo tope que el servidor (ia.esquemas.ts): se avisa antes de enviar.
+  const largoPregunta = texto.trim().length;
+  const preguntaExcede = largoPregunta > MAXIMO_PREGUNTA;
   const [eligiendoNegocio, setEligiendoNegocio] = useState(false);
   // En celular la lista de conversaciones empieza cerrada y se abre encima del chat.
   const esCelular = () =>
@@ -256,6 +262,10 @@ export function Asistente() {
   async function enviar(pregunta: string) {
     const limpia = pregunta.trim();
     if (!limpia || enviando || cupoAgotado || !activa) return;
+    if (limpia.length > MAXIMO_PREGUNTA) {
+      notificar("error", t.asistente.preguntaLarga(limpia.length));
+      return; // el texto se conserva para que la persona lo acorte
+    }
 
     setTexto("");
     setEnviando(true);
@@ -290,6 +300,8 @@ export function Asistente() {
         .catch(() => {});
     } catch (err) {
       setMensajes((prev) => prev.filter((m) => m.id !== idOptimista));
+      // Se devuelve lo escrito a la caja: no se pierde la pregunta.
+      setTexto((actual) => actual || limpia);
       if (err instanceof ErrorPeticion && err.codigo === "cupo_ia_agotado") {
         setCupo((prev) => (prev ? { ...prev, restantes: 0 } : prev));
         notificar("error", t.asistente.cupoAgotado);
@@ -523,13 +535,25 @@ export function Asistente() {
                   />
                   <button
                     type="submit"
-                    disabled={enviando || cupoAgotado || cargandoHistorial || !texto.trim()}
+                    disabled={enviando || cupoAgotado || cargandoHistorial || !texto.trim() || preguntaExcede}
                     aria-label="Enviar"
                     className="-m-2 shrink-0 p-2 disabled:opacity-40"
                   >
                     <Send className="size-4 text-[var(--chat-tenue)]" strokeWidth={1.75} />
                   </button>
                 </form>
+                {largoPregunta > MAXIMO_PREGUNTA - 100 && (
+                  <p
+                    aria-live="polite"
+                    className={`mt-1.5 text-right text-xs ${
+                      preguntaExcede ? "font-medium text-red-500" : "text-[var(--chat-tenue)]"
+                    }`}
+                  >
+                    {preguntaExcede
+                      ? t.asistente.preguntaLarga(largoPregunta)
+                      : t.asistente.contadorPregunta(largoPregunta, MAXIMO_PREGUNTA)}
+                  </p>
+                )}
               </div>
             </>
           )}

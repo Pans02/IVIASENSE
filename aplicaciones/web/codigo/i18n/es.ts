@@ -523,6 +523,8 @@ export const es = {
     conversacionVacia: "Todavia no has preguntado nada. Prueba con una de estas:",
     pensando: "Pensando...",
     errorChat: "No se pudo obtener una respuesta. Intenta de nuevo.",
+    preguntaLarga: (n: number) => `Tu pregunta tiene ${n} caracteres y el máximo es 500. Resúmela un poco o divídela en dos preguntas.`,
+    contadorPregunta: (n: number, max: number) => `${n} / ${max} caracteres`,
     nuevaConversacion: "Nueva conversacion",
     conversacionSinTitulo: "Conversacion nueva",
     eliminarConversacion: "Eliminar esta conversacion",
